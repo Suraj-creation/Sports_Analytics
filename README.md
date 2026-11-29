@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/project-mark.svg" alt="Badminton AI project mark" width="112">
+  <img src="docs/readme/project-art.webp" alt="Review lamp locating a shuttle impact and opening its replay frames" width="220">
 </p>
 
 <h1 align="center">Badminton AI</h1>
