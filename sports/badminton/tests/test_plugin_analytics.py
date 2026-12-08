@@ -31,7 +31,7 @@ def plugin(store: EventStore) -> BadmintonSession:
     return session
 
 
-def write_tracks(tracks: TrackStore, *, moving: bool) -> None:
+def write_tracks(tracks: TrackStore, *, moving: bool, observed_context: bool = True) -> None:
     for kind in (TrackObject.PLAYER, TrackObject.CAMERA):
         rows = [
             TrackSample(
@@ -39,8 +39,12 @@ def write_tracks(tracks: TrackStore, *, moving: bool) -> None:
                 obj=kind,
                 track_id=1 if kind == TrackObject.PLAYER else 0,
                 player_id="P1" if kind == TrackObject.PLAYER else None,
-                court_x=(i / 30 if moving else 0),
-                court_y=-4,
+                participant_observation_id="test:episode:1" if kind == TrackObject.PLAYER else None,
+                context_id="test:shot0:content0:coordinate0" if observed_context else None,
+                detector_observed=True,
+                detector_matched=True if kind == TrackObject.PLAYER else None,
+                court_x=(i / 30 if moving else 0) if kind == TrackObject.PLAYER else None,
+                court_y=-4 if kind == TrackObject.PLAYER else None,
                 conf=0.9,
                 cam=(1, 0, 0, 0, 1, 0, 0, 0, 1) if kind == TrackObject.CAMERA else None,
             )
@@ -85,9 +89,16 @@ def test_live_analytics_matches_persisted_spatial_fold_and_caches_unchanged_stat
         write_tracks(tracks, moving=False)
         assert live.analytics()["players"]["P1"]["distance_m"] == 0
         assert fold.call_count == 2  # track-only revision, no new event
+        # Legacy/unknown context must invalidate the cached estimate, not turn
+        # unverified motion into a new distance or retain measured stillness.
+        write_tracks(tracks, moving=True, observed_context=False)
+        unknown = live.analytics()["players"]["P1"]
+        assert unknown["distance_m"] is None
+        assert unknown["distance_quality"]["status"] == "unavailable"
+        assert fold.call_count == 3
         store.append(stroke.correct(payload={"stroke": "drop"}))
         assert live.analytics()["players"]["P1"]["strokes"] == {"drop": 1}
-        assert fold.call_count == 3
+        assert fold.call_count == 4
     store.close()
 
 

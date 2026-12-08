@@ -199,3 +199,24 @@ def test_fresh_anonymous_court_side_is_geometric_not_a_named_actor(tmp_path, mat
     assert classifier.contexts[-1].player_id is None
     assert store.query(types=["stroke"])[0].actors.player_id is None
     assert store.query(types=["point"]) == []
+
+
+@pytest.mark.parametrize("match_format", ["singles", "doubles"])
+@pytest.mark.parametrize("selected", [None, "participant-test-000002", "participant-test-000001"])
+def test_optional_bracket_geometry_cannot_substitute_a_different_player(tmp_path, match_format, selected):
+    from dataclasses import replace
+
+    from bai_badminton.events.contact import build_contact_evidence
+
+    engine, store, window, classifier = _setup(tmp_path, match_format, enabled=True)
+    claim = ContactCandidate(frame=103, player_id=selected, p=.8, shuttle_xy=(110., 100.))
+    candidate = replace(claim, player_id=None, evidence=build_contact_evidence(window, claim))
+    engine._on_contact(candidate, window)
+    item = engine._open_contacts[-1]
+    context = item.event.payload["participant_geometry_context"]
+    if selected == "participant-test-000001":
+        assert context["status"] == "estimated"
+    else:
+        assert context["status"] == "unresolved"
+        assert context["estimate"] is None
+        assert context["reason"] == "selected_provider_attribution_disagreement"

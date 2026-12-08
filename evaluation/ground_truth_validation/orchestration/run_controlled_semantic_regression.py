@@ -23,14 +23,14 @@ sys.path.insert(0, str(ROOT))
 from evaluation.ground_truth_validation.orchestration.evaluate_test01_components import (  # noqa: E402
     reference_comparison,
 )
-from research.pipeline_repair_run_analysis import (  # noqa: E402
+from evaluation.tools.pipeline_repair_run_analysis import (  # noqa: E402
     audit_frames,
     event_summary,
     load_analysis_input,
     load_chunks,
     select_live_events,
 )
-from research.production_external_semantic_replay import (  # noqa: E402
+from evaluation.tools.production_external_semantic_replay import (  # noqa: E402
     REPLAY_SCHEMA,
     load_finished_input,
     read,
@@ -515,8 +515,8 @@ def main():
     snapshot_paths = [
         Path(__file__),
         ROOT / "evaluation/ground_truth_validation/orchestration/evaluate_test01_components.py",
-        ROOT / "research/pipeline_repair_run_analysis.py",
-        ROOT / "research/test2_evaluation.py",
+        ROOT / "evaluation/tools/pipeline_repair_run_analysis.py",
+        ROOT / "evaluation/tools/test2_evaluation.py",
         ROOT / "scripts/benchmarking/evaluate_rallies.py",
     ]
     preflight = {
@@ -602,7 +602,7 @@ def main():
         dump(output / "preflight.json", {**preflight, "helper_sha256": helper_hashes})
     command = [
         str(ROOT / ".venv/bin/python"),
-        str(ROOT / "research/production_external_semantic_replay.py"),
+        str(ROOT / "evaluation/tools/production_external_semantic_replay.py"),
         "--run",
         str(run),
         "--session",

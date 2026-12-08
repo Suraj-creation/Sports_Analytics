@@ -31,6 +31,7 @@ def _image_and_people(count):
             conf=0.95,
             kps=keypoints,
             detector_matched=True,
+            pose_frame_idx=0,
         )
     ]
     people.extend(
@@ -127,3 +128,19 @@ def test_missing_owner_evidence_or_disabled_racket_stage_cannot_manufacture_equi
     observed = perception.process(DecodedChunk(0, [image]), in_play=True).frames[0]
 
     assert all(person.racket is None for person in observed.persons)
+
+
+@pytest.mark.parametrize("discipline,count", [("singles", 2), ("doubles", 4)])
+@pytest.mark.parametrize("pose_stamp", [None, 0, 1])
+def test_equipment_acquisition_uses_only_current_pose_source(tmp_path, monkeypatch, discipline, count, pose_stamp):
+    image, people = _image_and_people(count)
+    people[0].pose_frame_idx = pose_stamp
+    perception = _perception(tmp_path, monkeypatch, discipline, people)
+    original = people[0].kps.copy()
+    observed = perception.process(DecodedChunk(1, [image]), in_play=True).frames[0]
+    # Do not turn an old or provenance-unknown wrist into current equipment.
+    assert (observed.persons[0].racket is not None) == (pose_stamp == 1)
+    assert observed.persons[0].racket_frame_idx == (1 if pose_stamp == 1 else None)
+    # The independently returned pose observation remains inspectable.
+    np.testing.assert_array_equal(observed.persons[0].kps, original)
+    assert observed.persons[0].pose_frame_idx == pose_stamp

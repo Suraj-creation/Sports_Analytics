@@ -70,16 +70,16 @@ def load_native_interfaces(producer_root, tool_root):
         != tool_root / "evaluation/ground_truth_validation/orchestration/analyse_native_completed_run.py"
     ):
         raise ValueError("Explicit tool_root does not identify this executed adapter")
-    original = importlib.import_module("research.pipeline_repair_run_analysis")
+    original = importlib.import_module("evaluation.tools.pipeline_repair_run_analysis")
     plugin = importlib.import_module("bai_badminton.plugin")
     if (
-        Path(original.__file__).resolve() != producer_root / "research/pipeline_repair_run_analysis.py"
+        Path(original.__file__).resolve() != producer_root / "evaluation/tools/pipeline_repair_run_analysis.py"
         or original.ROOT.resolve() != producer_root
     ):
         raise ValueError("Actual recorded producer ROOT required; imported modules cannot be rebased")
     if Path(plugin.__file__).resolve() != producer_root / "sports/badminton/src/bai_badminton/plugin.py":
         raise ValueError("Actual recorded producer decoder required")
-    auditor_path = tool_root / "research/scene_epoch_audit_v3.py"
+    auditor_path = tool_root / "evaluation/tools/scene_epoch_audit_v3.py"
     spec = importlib.util.spec_from_file_location("_explicit_scene_epoch_audit_v3", auditor_path)
     auditor = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(auditor)
@@ -137,7 +137,7 @@ def require_recorded_producer(bound, producer_root, original):
     plan = original.read(Path(bound["plan_path"]))
     executor = original.read(Path(bound["receipt_path"]).parent.with_suffix(".executor.json"))
     command = executor.get("command", [])
-    expected_worker = producer_root / "research/production_external_stress.py"
+    expected_worker = producer_root / "evaluation/tools/production_external_stress.py"
     source_files = plan["source_files_sha256"]
     if (
         len(command) < 2
@@ -219,7 +219,7 @@ def analyse_native_completed_run(
             target[key]["frames"] += len(chunk["frames"])
     models_verified = None
     if bound["completion_mode"] == "normal_completed_worker":
-        from research.pipeline_repair_completion import verify_models
+        from evaluation.tools.pipeline_repair_completion import verify_models
 
         declarations = {
             "loaded_models": {key: row["value"] for key, row in model_sets.items()},
@@ -419,9 +419,9 @@ def evaluate_native_components(run, output, producer_root, tool_root, coordinate
     helpers = [
         Path(components.__file__).resolve(),
         components.ROOT / "evaluation/ground_truth_validation/orchestration/evaluate_test01_components.py",
-        components.ROOT / "research/pipeline_repair_run_analysis.py",
+        components.ROOT / "evaluation/tools/pipeline_repair_run_analysis.py",
         components.ROOT / "scripts/benchmarking/evaluate_rallies.py",
-        components.ROOT / "research/test2_evaluation.py",
+        components.ROOT / "evaluation/tools/test2_evaluation.py",
     ]
     consumed.update({str(p): components.sha(p) for p in helpers})
     if coordinate_binding is not None:

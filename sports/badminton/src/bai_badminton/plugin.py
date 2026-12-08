@@ -1588,7 +1588,7 @@ class BadmintonSession:
 class BadmintonPlugin:
     name = "badminton"
     pipeline_id = "badminton-broadcast"
-    pipeline_version = "10"
+    pipeline_version = "15"
     stages = (
         (
             "perception",

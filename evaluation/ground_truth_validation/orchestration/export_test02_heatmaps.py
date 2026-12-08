@@ -24,8 +24,8 @@ from evaluation.ground_truth_validation.orchestration.evaluate_test02_components
     read,
     sha,
 )
-from research.production_external_semantic_replay import load_finished_input  # noqa: E402
-from research.production_external_stress import verify_inputs  # noqa: E402
+from evaluation.tools.production_external_semantic_replay import load_finished_input  # noqa: E402
+from evaluation.tools.production_external_stress import verify_inputs  # noqa: E402
 
 
 def export(artifact_root, output):

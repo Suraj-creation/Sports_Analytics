@@ -24,6 +24,8 @@ class RacketDetector:
         height, width = image.shape[:2]
         proposals: list[tuple[int, float, RacketObservation]] = []
         counts = Counter(person.track_id for person in persons)
+        shaft_kernel = np.ones((5, 5), np.uint8)
+        shaft_fractions = np.linspace(0.15, 0.9, 24)[:, None]
         for person in persons:
             if (
                 person.track_id < 0
@@ -53,6 +55,7 @@ class RacketDetector:
                 grey = cv2.cvtColor(image[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
                 edges = cv2.Canny(grey, 45, 130)
                 contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+                thick = None  # one dilation per ROI, only if a candidate reaches the shaft test
                 for contour in contours:
                     if len(contour) < 12:
                         continue
@@ -66,23 +69,28 @@ class RacketDetector:
                         continue
                     radians = np.deg2rad(angle)
                     rotation = np.array([[np.cos(radians), np.sin(radians)], [-np.sin(radians), np.cos(radians)]])
+                    # The same independent wrist-distance constraints can
+                    # reject an ellipse *before* scanning all contour samples.
+                    center = np.array([cx + x0, cy + y0])
+                    to_wrist = point[:2] - center
+                    length = float(np.linalg.norm(to_wrist))
+                    wrist_radius = float(np.linalg.norm(rotation @ to_wrist / (np.asarray(axes) / 2)))
+                    if wrist_radius < 1.4 or length > 0.7 * body:
+                        continue
                     normalized = (contour[:, 0] - [cx, cy]) @ rotation.T / (np.asarray(axes) / 2)
                     radial = np.linalg.norm(normalized, axis=1)
                     fit_error = float(np.median(np.abs(radial - 1)))
                     angles = np.arctan2(normalized[:, 1], normalized[:, 0])
                     coverage = len(np.unique(np.floor((angles + np.pi) * 12 / (2 * np.pi)))) / 12
-                    center = np.array([cx + x0, cy + y0])
-                    to_wrist = point[:2] - center
-                    length = float(np.linalg.norm(to_wrist))
-                    wrist_radius = float(np.linalg.norm(rotation @ to_wrist / (np.asarray(axes) / 2)))
-                    if fit_error > 0.16 or coverage < 0.75 or wrist_radius < 1.4 or length > 0.7 * body:
+                    if fit_error > 0.16 or coverage < 0.75:
                         continue
                     # Require an actual bright/dark shaft edge along the gap from
                     # the ellipse rim to the wrist, tolerating a few pixels of blur.
                     rim = center + to_wrist / wrist_radius
-                    sample = rim[None] + np.linspace(0.15, 0.9, 24)[:, None] * (point[:2] - rim)[None]
+                    sample = rim[None] + shaft_fractions * (point[:2] - rim)[None]
                     local = np.rint(sample - [x0, y0]).astype(int)
-                    thick = cv2.dilate(edges, np.ones((5, 5), np.uint8))
+                    if thick is None:
+                        thick = cv2.dilate(edges, shaft_kernel)
                     valid = (
                         (local[:, 0] >= 0)
                         & (local[:, 0] < grey.shape[1])

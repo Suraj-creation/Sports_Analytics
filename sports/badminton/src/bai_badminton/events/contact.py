@@ -18,6 +18,7 @@ heuristic support, not probabilities of physical racket contact.
 from __future__ import annotations
 
 import math
+from collections import deque
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
@@ -433,6 +434,48 @@ def _fit_residual_rms(
     return float(np.sqrt(np.mean(np.sum(residuals**2, axis=1))))
 
 
+def _local_peak_indices(
+    candidates: list[ContactCandidate],
+    *,
+    frame0: int,
+    segments: NDArray[np.int64],
+    radius: int,
+    proximity_split: float | None,
+) -> set[int]:
+    """Exactly the existing bounded local maximum, with linear candidate work.
+
+    Input candidates are in canonical frame order. A separate monotone deque
+    for each scene/proximity group admits each candidate once and expires it
+    once; later high scores cannot affect a center outside its radius. The
+    tuple order preserves the original larger score / earlier frame tie rule.
+    Equal-score duplicates at the same frame are not resolved here (provider
+    output admission owns that separate contract).
+    """
+    groups: dict[tuple[int, bool], list[int]] = {}
+    for index, candidate in enumerate(candidates):
+        segment = int(segments[candidate.frame - frame0])
+        body_supported = proximity_split is None or candidate.scores.get("proximity", 0.0) >= proximity_split
+        groups.setdefault((segment, body_supported), []).append(index)
+    priorities = [(candidate.p, -candidate.frame) for candidate in candidates]
+    peaks = set()
+    for group in groups.values():
+        maximum: deque[int] = deque()
+        right = 0
+        for index in group:
+            center = candidates[index].frame
+            while right < len(group) and candidates[group[right]].frame <= center + radius:
+                other = group[right]
+                while maximum and priorities[maximum[-1]] < priorities[other]:
+                    maximum.pop()
+                maximum.append(other)
+                right += 1
+            while maximum and candidates[maximum[0]].frame < center - radius:
+                maximum.popleft()
+            if maximum and priorities[maximum[0]] == priorities[index]:
+                peaks.add(index)
+    return peaks
+
+
 def detect_contacts(
     w: WindowObs,
     *,
@@ -479,22 +522,10 @@ def detect_contacts(
         for i in range(max(0, start - nms), min(w.n, stop + nms))
         if not w.replay[i] and (c := score(i)) is not None and c.p >= p_min
     ]
-    kept = [
-        c
-        for c in cands
-        if start <= c.frame - w.frame0 < stop
-        and not any(
-            abs(c.frame - other.frame) <= nms
-            and segments[c.frame - w.frame0] == segments[other.frame - w.frame0]
-            and (
-                proximity_split is None
-                or (c.scores.get("proximity", 0.0) >= proximity_split)
-                == (other.scores.get("proximity", 0.0) >= proximity_split)
-            )
-            and (other.p > c.p or (other.p == c.p and other.frame < c.frame))
-            for other in cands
-        )
-    ]
+    peaks = _local_peak_indices(
+        cands, frame0=w.frame0, segments=segments, radius=nms, proximity_split=proximity_split,
+    )
+    kept = [c for index, c in enumerate(cands) if index in peaks and start <= c.frame - w.frame0 < stop]
     # Attach bounded, immutable explanations only after numerical peak
     # selection. Legacy scores, NMS competition and provider identity remain
     # exact, and all freshness/association unknowns remain explicit.

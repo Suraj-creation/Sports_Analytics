@@ -272,11 +272,16 @@ class ScoreboardReader:
         return f"rapidocr@{self.runtime['package_version']}+{fingerprint}+{PARSER_POLICY}"
 
     @classmethod
-    def load(cls, every: int, *, backend: str = "onnx-cpu", num_threads: int | None = None) -> ScoreboardReader:
+    def load(
+        cls, every: int, *, backend: str = "onnx-cpu", num_threads: int | None = None,
+        rec_batch_num: int | None = None,
+    ) -> ScoreboardReader:
         if backend not in ("onnx-cpu", "onnx-cuda"):
             raise ValueError(f"unsupported RapidOCR backend: {backend}")
         if num_threads is not None and (type(num_threads) is not int or num_threads < 1):
             raise ValueError("RapidOCR num_threads must be a positive integer or None")
+        if rec_batch_num is not None and (type(rec_batch_num) is not int or rec_batch_num < 1):
+            raise ValueError("RapidOCR rec_batch_num must be a positive integer or None")
         from rapidocr import RapidOCR
 
         # Keep package-selected weights, thresholds and image preprocessing intact.
@@ -288,12 +293,15 @@ class ScoreboardReader:
                     "EngineConfig.onnxruntime.inter_op_num_threads": num_threads,
                 }
             )
+        if rec_batch_num is not None:
+            params["Rec.rec_batch_num"] = rec_batch_num
         ocr = RapidOCR(params=params)
         runtime: dict[str, Any] = {
             "package_version": version("rapidocr"),
             "requested_backend": backend,
             "parser_policy": PARSER_POLICY,
             "requested_num_threads": num_threads,
+            "requested_rec_batch_num": rec_batch_num,
             "stages": {},
         }
         for stage, section in (("det", "Det"), ("cls", "Cls"), ("rec", "Rec")):
@@ -335,6 +343,10 @@ class ScoreboardReader:
                     options.intra_op_num_threads != num_threads or options.inter_op_num_threads != num_threads
                 ):
                     raise RuntimeError("RapidOCR session did not honor explicit num_threads")
+        actual_batch = getattr(getattr(ocr, "text_rec", None), "rec_batch_num", None)
+        runtime["actual_rec_batch_num"] = actual_batch if type(actual_batch) is int else None
+        if rec_batch_num is not None and runtime["actual_rec_batch_num"] != rec_batch_num:
+            raise RuntimeError("RapidOCR recognition did not honor explicit rec_batch_num")
         expected = "CUDAExecutionProvider" if backend == "onnx-cuda" else "CPUExecutionProvider"
         runtime["backend_fallback"] = any(
             not info["providers"] or info["providers"][0] != expected for info in runtime["stages"].values()

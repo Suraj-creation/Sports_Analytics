@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from bai_badminton.events.stroke import post_contact_motion
+from bai_badminton.events.stroke import assess_smash, jump_features, post_contact_motion
 
 
 def motion(x, y, visible=None, interpolated=None, fps=30.0, height=1080.0):
@@ -155,3 +155,33 @@ def test_stationary_shuttle_observations_do_not_imply_a_shot_family(is_serve):
     ))
     assert prediction.top[0] == "unknown"
     assert prediction.abstention_reason == "missing_required_evidence"
+
+
+@pytest.mark.parametrize("fps", [25.0, 30.0, 60.0])
+def test_alternating_single_foot_lifts_cannot_manufacture_jump_smash_evidence(fps):
+    n = round(3 * fps)
+    contact = round(fps)
+    ankles = np.full((n, 2), 600.0)
+    hips = np.full(n, 500.0)
+    height = np.full(n, 100.0)
+    half = round(6 * fps / 30)
+    ankles[contact - half:contact, 0] -= 25
+    ankles[contact + 1:contact + half + 1, 1] -= 25
+    # A body shift during a step is not simultaneous two-ankle lift.
+    hips[contact - half:contact + half + 1] -= 15
+    features = jump_features(ankles, hips, height, contact, fps=fps)
+    assert features is not None
+    assert features["lift_min"] == 0.0
+    assessment = assess_smash(0.9, 2400, 720, True, features)
+    assert assessment.p_smash > 0.8
+    assert assessment.p_jump is not None and assessment.p_jump < 0.5
+
+
+def test_hip_and_ankle_lift_must_share_the_observed_action_frame():
+    ankles = np.full((60, 2), 600.0)
+    hips = np.full(60, 500.0)
+    height = np.full(60, 100.0)
+    ankles[28:31] -= 12
+    hips[33:36] -= 30  # unrelated body movement in the action window
+    features = jump_features(ankles, hips, height, 30)
+    assert features == pytest.approx({"lift_min": 0.12, "lift_max": 0.12, "hip_lift": 0.0})

@@ -144,6 +144,43 @@ def _build_torch_model(in_dim: int, out_dim: int):  # type: ignore[no-untyped-de
     return TrackNet(in_dim, out_dim)
 
 
+def _median_background(samples: deque[NDArray[np.uint8]]) -> NDArray[np.uint8]:
+    """Exact, bounded-scratch temporal median for RGB uint8 frames.
+
+    The temporal axis is contiguous within a small spatial tile. Sorting
+    uint8 values and reading the central order statistics avoids the two
+    full-resolution temporal stacks used by the former np.median call.
+    For an even population, floor((a + b) / 2) is exactly the former
+    float64 median followed by uint8 conversion; widen before adding.
+    """
+    n = len(samples)
+    if not n:
+        raise ValueError("background median requires at least one RGB uint8 sample")
+    shape = samples[0].shape
+    if len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 1 or any(
+        frame.shape != shape or frame.dtype != np.uint8 for frame in samples
+    ):
+        raise ValueError("background median samples must have matching nonempty RGB uint8 storage")
+    if n == 1:
+        return samples[0].copy()
+    result = np.empty_like(samples[0])
+    rows = 16
+    middle = n // 2
+    for y in range(0, result.shape[0], rows):
+        # Never sort reservoir frames in place. Only the current tile's
+        # temporary stack and its contiguous transpose are allocated.
+        block = np.stack([frame[y : y + rows] for frame in samples])
+        pixels = np.moveaxis(block, 0, -1).copy(order="C")
+        pixels.sort(axis=-1, kind="stable")
+        if n % 2:
+            result[y : y + rows] = pixels[..., middle]
+        else:
+            result[y : y + rows] = (pixels[..., middle - 1].astype(np.uint16) + pixels[..., middle]) // 2
+        # Drop references before building the next tile.
+        del block, pixels
+    return result
+
+
 @dataclass
 class BackgroundModel:
     """Per camera-shot median background (RGB, 512×288) from a bounded frame reservoir."""
@@ -165,7 +202,7 @@ class BackgroundModel:
         dq.append(rgb_small)
         self._since[shot] = self._since.get(shot, 0) + 1
         if shot not in self._median or self._since[shot] >= self.refresh:
-            self._median[shot] = np.median(np.stack(dq), axis=0).astype(np.uint8)
+            self._median[shot] = _median_background(dq)
             self._since[shot] = 0
 
     def seed(self, shot: int, frames: list[NDArray[np.uint8]]) -> None:
@@ -174,7 +211,7 @@ class BackgroundModel:
         for f in frames:
             dq.append(f)
         if dq:
-            self._median[shot] = np.median(np.stack(dq), axis=0).astype(np.uint8)
+            self._median[shot] = _median_background(dq)
 
     def get(self, shot: int, fallback: NDArray[np.uint8]) -> NDArray[np.uint8]:
         return self._median.get(shot, fallback)
@@ -480,6 +517,32 @@ class TrackNetV3:
             small.append(rgb)
         return small
 
+    def _pack_windows(
+        self,
+        small: list[NDArray[np.uint8]],
+        shots: list[int],
+        spans: list[list[int]],
+    ) -> NDArray[np.float32]:
+        """Pack the identical normalized RGB windows directly into the bounded model batch.
+
+        Each window is background followed by its frame indices (including any
+        repeated within-shot tail padding). The previous HWC uint8 stack,
+        transpose/reshape, second batch stack and float cast all allocated
+        intermediate windows. Fuse the float32 normalization into the destination's
+        CHW slice instead; the network receives exactly the same float32 bytes.
+        """
+        out = np.empty((len(spans), self.in_dim, HEIGHT, WIDTH), np.float32)
+        for batch_index, indices in enumerate(spans):
+            background = self.bg.get(shots[indices[0]], small[indices[0]])
+            for slot, rgb in enumerate([background, *(small[i] for i in indices)]):
+                np.divide(
+                    np.moveaxis(rgb, -1, 0),
+                    np.float32(255),
+                    dtype=np.float32,
+                    out=out[batch_index, slot * 3 : (slot + 1) * 3],
+                )
+        return out
+
     def _forward(self, x: NDArray[np.float32]) -> NDArray[np.float32]:
         if self._ort is not None:
             out = self._ort.run(None, {"frames": x})[0]
@@ -582,15 +645,7 @@ class TrackNetV3:
                 spans.append(idx)
         for b in range(0, len(spans), self.batch):
             batch_spans = spans[b : b + self.batch]
-            # Construct only the current batch. Retaining every RGB temporal
-            # stack until all forwards finish defeats the configured batch's
-            # host-memory bound, especially during overlapping refinement.
-            windows = []
-            for idx in batch_spans:
-                bg = self.bg.get(shots[idx[0]], small[idx[0]])
-                stack = np.concatenate([bg[None], np.stack([small[i] for i in idx])], axis=0)
-                windows.append(np.moveaxis(stack, -1, 1).reshape(self.in_dim, HEIGHT, WIDTH))
-            x = np.stack(windows).astype(np.float32) / 255.0
+            x = self._pack_windows(small, shots, batch_spans)
             with trace_span(
                 "shuttle_forward", backend=getattr(self, "backend", "unknown"),
                 input_shape=list(x.shape), input_dtype=str(x.dtype), window_count=len(batch_spans),

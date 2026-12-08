@@ -368,12 +368,13 @@ class BadmintonPerception:
             return None
         from bai_badminton.perception.racket import RacketDetector
 
-        self.models["racket"] = "racket_geometry_v1@1"
+        self.models["racket"] = "racket_geometry_v1@2"
         self.runtimes["racket"] = {
             "requested_backend": choice.backend,
             "actual_backend": "opencv-cpu",
             "backend_fallback": False,
             "method": "opencv_ellipse_shaft_v1",
+            "pose_provenance": "exact_current_source_stamp_or_no_pose_input",
         }
         return RacketDetector()
 
@@ -477,7 +478,7 @@ class BadmintonPerception:
             spec = reg.get(c.model)
             if spec.format != "package" or spec.source.get("package") != "rapidocr":
                 raise ModelError(f"{c.model} is not a RapidOCR package alias")
-            options = {"num_threads": c.params["num_threads"]} if "num_threads" in c.params else {}
+            options = {key: c.params[key] for key in ("num_threads", "rec_batch_num") if key in c.params}
             r = ScoreboardReader.load(
                 every=max(1, int(round(self.profile.ocr_every_s * fps))), backend=c.backend, **options
             )
@@ -609,8 +610,17 @@ class BadmintonPerception:
             persons = self.players.process(fidx, img, strides)
         racket_detector = getattr(self, "racket", None)
         if racket_detector is not None and persons and not replay:
+            # A tracking port may retain a pose from an earlier frame. Do
+            # not stamp an equipment observation obtained with that old wrist
+            # as current. Keep the original person observations inspectable,
+            # and retain all rows so duplicate-owner checks still see ambiguity.
+            racket_inputs = [
+                person if person.pose_frame_idx == fidx
+                else replace(person, kps=None, pose_frame_idx=None)
+                for person in persons
+            ]
             with trace_frames(fidx, fidx), trace_span("racket", input_count=len(persons)) as details:
-                observed_rackets = racket_detector.detect(img, persons)
+                observed_rackets = racket_detector.detect(img, racket_inputs)
                 details["output_count"] = len(observed_rackets)
             for person in persons:
                 person.racket = observed_rackets.get(person.track_id)
@@ -780,6 +790,12 @@ class BadmintonPerception:
                     acquire = getattr(self.players, "probe_detection", None)
                     geometry_valid = not replay[i] and states[i].value == "VALID"
                     if callable(acquire) and geometry_valid:
+                        # A layout probe is the detector execution for this
+                        # frame. Select its diagnostics before the inference,
+                        # not after it is reused by ordered tracking.
+                        configure = getattr(self.players, "set_diagnostics", None)
+                        if callable(configure):
+                            configure(i in diagnostic_indices, diagnostic_selection.top_k)
                         probe = acquire(frame, image)
                     layout_context = {}
                     if getattr(content, "supports_relative_layout", False):

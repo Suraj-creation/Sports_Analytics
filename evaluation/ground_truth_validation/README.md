@@ -1,6 +1,6 @@
 # Ground-truth validation and sequential diagnosis
 
-This is the new annotation-driven investigation, separate from the historical eight-video benchmark in `research/test_video_benchmarks/`.
+This is the annotation-driven investigation, separate from the historical eight-video benchmark. The old convenience `research/test_video_benchmarks/` view was retired on 4 December; its original manifests and link targets remain in [`historical_research_evidence/`](historical_research_evidence/). Current reusable commands and historical replay rules are in the [evaluation tooling index](../README.md).
 
 Sequence: inventory and annotation understanding → current-source Test1 fresh baseline → all-reference comparisons and synchronized visual diagnosis → isolated measured fixes where supported → before/after regression → Test2, continuing in order. No later video starts automatically before the previous test passes these gates. Original data, videos and historical baselines remain untouched.
 

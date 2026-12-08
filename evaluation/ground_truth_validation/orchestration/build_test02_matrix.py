@@ -21,7 +21,7 @@ from evaluation.ground_truth_validation.orchestration.evaluate_test02_components
     read,
     sha,
 )
-from research.pipeline_repair_run_analysis import load_analysis_input  # noqa: E402
+from evaluation.tools.pipeline_repair_run_analysis import load_analysis_input  # noqa: E402
 
 REFERENCES = {"Test2_Full.csv", "Test2_Full_rally.csv", "win_predictions.csv"}
 

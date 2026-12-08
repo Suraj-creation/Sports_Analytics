@@ -10,10 +10,11 @@ from synthetic_support import bind_labelled_synthetic_singles
 from bai_badminton.analytics.match import MatchAnalytics, RallyRecord
 from bai_badminton.components import _ContactEvidence
 from bai_badminton.engine import BadmintonMatchEngine, EngineConfig
-from bai_badminton.events.contact import detect_contacts
+from bai_badminton.events.contact import ContactCandidate, detect_contacts
 from bai_badminton.events.rally_fsm import RallyFSM, RallyParams, RallySegment, RallyState, RallyUpdate
 from bai_badminton.perception.association import ShuttleObservationEvidence
-from bai_badminton.perception_types import ChunkPerception
+from bai_badminton.perception_types import ChunkPerception, FramePerception
+from bai_badminton.rules import MatchConfig
 from bai_badminton.testing.synth import make_rally, to_frames
 from bai_engine.schema import ConfidenceBand
 from bai_engine.store import EventStore
@@ -159,6 +160,40 @@ def test_same_step_rally_finalization_preserves_both_start_references(tmp_path: 
     store.close()
 
 
+@pytest.mark.parametrize("discipline", ["singles", "doubles", "unknown"])
+@pytest.mark.parametrize("invalid_context", [{"replay": True}, {"view": "alt"}])
+def test_engine_contact_port_cannot_promote_candidates_from_known_invalid_context(
+    tmp_path: Path, discipline, invalid_context,
+) -> None:
+    class Provider:
+        def detect(self, window, *, start, stop, **kwargs):
+            selected = [
+                ContactCandidate(frame, None, 0.9, {"proximity": 0.9})
+                for frame in (10, 85)
+                if start <= window.idx(frame) < stop
+            ]
+            # Out-of-window hypotheses must not index an unrelated buffer or
+            # access nonexistent temporal context inside evidence enrichment.
+            return [*selected, ContactCandidate(-1, None, 0.9), ContactCandidate(1000, None, 0.9)]
+
+    config = EngineConfig(
+        fps=30, frame_width=1280, frame_height=720,
+        match=MatchConfig(discipline="singles" if discipline == "unknown" else discipline),
+        match_format_known=discipline != "unknown",
+    )
+    with EventStore(tmp_path / "provider-context.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine("S1", config, store, contact_inference=Provider())
+        frames = [
+            FramePerception(i, (float(i * 8), 200.0), 0.9, **(invalid_context if i >= 80 else {}))
+            for i in range(100)
+        ]
+        engine.ingest(ChunkPerception(0, len(frames) - 1, frames))
+        engine.flush()
+        contacts = store.query(types=["contact"], live_only=False)
+        assert {event.frame_start for event in contacts} == {10}
+        assert all(event.frame_start < 80 for event in store.query(types=["rally_start"], live_only=False))
+
+
 def test_contact_after_merge_deadline_starts_new_rally() -> None:
     fsm = RallyFSM(RallyParams(fps=30))
     fsm.state = RallyState.CLOSED
@@ -181,3 +216,83 @@ def test_stationary_buffer_cannot_end_exchange_before_accepted_contact() -> None
     assert fsm.tentative_end is None or fsm.tentative_end >= 80
     final = fsm.flush(100).finalized
     assert final is not None and final.end >= 80
+
+
+@pytest.mark.parametrize("discipline", ["singles", "doubles"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflicting_same_frame_provider_candidates_never_select_by_list_order(tmp_path, discipline, reverse):
+    class Provider:
+        def detect(self, window, *, start, stop, **kwargs):
+            candidates = [
+                ContactCandidate(10, None, .7, {"proximity": .8}, model="test-provider-a"),
+                ContactCandidate(10, None, .9, {"proximity": .8}, model="test-provider-b"),
+                ContactCandidate(30, None, .8, {"proximity": .8}),
+                ContactCandidate(30, None, .8, {"proximity": .8}),
+            ]
+            return [c for c in (candidates[::-1] if reverse else candidates) if start <= window.idx(c.frame) < stop]
+
+    with EventStore(tmp_path / "provider-conflict.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine(
+            "S1", EngineConfig(fps=30, frame_width=1280, frame_height=720, match=MatchConfig(discipline=discipline)),
+            store, contact_inference=Provider(),
+        )
+        frames = [FramePerception(i, (float(i * 8), 200.0), .9) for i in range(65)]
+        engine.ingest(ChunkPerception(0, len(frames) - 1, frames))
+        engine.flush()
+        conflicts = store.query(types=["contact_candidate_conflict"], live_only=False)
+        assert [e.frame_start for e in conflicts] == [10]
+        assert conflicts[0].payload["candidate_count"] == 2
+        assert conflicts[0].payload["models"] == ["test-provider-a", "test-provider-b"]
+        assert {e.frame_start for e in store.query(types=["contact"], live_only=False)} == {30}
+
+
+@pytest.mark.parametrize("discipline", ["singles", "doubles"])
+def test_provider_cannot_assert_actor_outside_supplied_observations(tmp_path, discipline):
+    class Provider:
+        def detect(self, window, *, start, stop, **kwargs):
+            # A replacement provider must use the selected window's IDs, not
+            # invent a roster actor. The valid unknown candidate is independent.
+            return [c for c in (
+                ContactCandidate(10, "P3", .9, {"proximity": .9}),
+                ContactCandidate(30, None, .8, {"proximity": .9}),
+            ) if start <= window.idx(c.frame) < stop]
+
+    with EventStore(tmp_path / "provider-actor.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine(
+            "S1", EngineConfig(fps=30, frame_width=1280, frame_height=720, match=MatchConfig(discipline=discipline)),
+            store, contact_inference=Provider(),
+        )
+        frames = [FramePerception(i, (float(i * 8), 200.0), .9) for i in range(65)]
+        engine.ingest(ChunkPerception(0, len(frames) - 1, frames))
+        engine.flush()
+        invalid = store.query(types=["contact_candidate_conflict"], live_only=False)
+        assert [e.frame_start for e in invalid] == [10]
+        assert invalid[0].payload["reason"] == "attribution_target_outside_observations"
+        assert {e.frame_start for e in store.query(types=["contact"], live_only=False)} == {30}
+
+
+@pytest.mark.parametrize("discipline", ["singles", "doubles"])
+def test_provider_cannot_supply_an_attribution_target_different_from_its_candidate(tmp_path, discipline):
+    from bai_badminton.events.contact import build_contact_evidence
+
+    class Provider:
+        def detect(self, window, *, start, stop, **kwargs):
+            if not start <= window.idx(10) < stop:
+                return []
+            claim = ContactCandidate(10, "other-episode", .9, {"proximity": .9})
+            bad = ContactCandidate(10, None, .9, {"proximity": .9},
+                                   evidence=build_contact_evidence(window, claim))
+            return [bad]
+
+    with EventStore(tmp_path / "contradictory-evidence.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine(
+            "S1", EngineConfig(fps=30, frame_width=1280, frame_height=720, match=MatchConfig(discipline=discipline)),
+            store, contact_inference=Provider(),
+        )
+        frames = [FramePerception(i, (float(i * 8), 200.0), .9) for i in range(65)]
+        engine.ingest(ChunkPerception(0, len(frames) - 1, frames))
+        engine.flush()
+        conflict = store.query(types=["contact_candidate_conflict"], live_only=False)
+        assert len(conflict) == 1
+        assert conflict[0].payload["reason"] == "candidate_evidence_attribution_mismatch"
+        assert not store.query(types=["contact"], live_only=False)

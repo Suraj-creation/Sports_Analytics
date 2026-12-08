@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[3] / "research/evaluation/validate_review_csv.py"
+SCRIPT = Path(__file__).resolve().parents[3] / "evaluation/tools/validate_review_csv.py"
 
 
 def _module():

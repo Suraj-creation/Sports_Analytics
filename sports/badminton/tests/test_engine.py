@@ -1,4 +1,4 @@
-
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -25,7 +25,14 @@ def run(tmp_path: Path) -> tuple[BadmintonMatchEngine, EventStore, list[Event]]:
     bind_labelled_synthetic_singles(eng)
     eng.set_calibration(0, m.homography)
     for ch in m.chunks:
-        eng.ingest(ch)
+        # The synthetic generator supplies current-image joints on every frame.
+        # Give those actual fixture observations their canonical source stamps;
+        # an unstamped pose must not support the initial launch/contact.
+        frames = [
+            replace(frame, persons=[replace(person, pose_frame_idx=frame.frame_idx) for person in frame.persons])
+            for frame in ch.frames
+        ]
+        eng.ingest(replace(ch, frames=frames))
     eng.flush()
     return eng, store, seen
 
@@ -56,7 +63,26 @@ def test_contacts_and_strokes(run: tuple[BadmintonMatchEngine, EventStore, list[
     cids = {c.payload.get("stroke_event_id") for c in contacts}
     assert sum(1 for s in strokes if s.event_id in cids) >= 0.8 * len(strokes)
     serves = [s for s in strokes if s.payload["is_serve"]]
-    assert len(serves) >= len(WINNERS) - 1
+    assert len(serves) == len(WINNERS)
+    assert all(s.payload["serve_evidence"]["status"] == "estimated" for s in serves)
+
+
+def test_unstamped_synthetic_pose_does_not_recover_service_launch(tmp_path: Path) -> None:
+    m = make_match(["P1"])
+    with EventStore(tmp_path / "unstamped.sqlite", "S1") as store:
+        eng = BadmintonMatchEngine(
+            "S1", EngineConfig(fps=m.fps, frame_width=1280, frame_height=720,
+                               phase=PhaseParams(allow_heuristic_official=True)), store,
+        )
+        bind_labelled_synthetic_singles(eng)
+        eng.set_calibration(0, m.homography)
+        for chunk in m.chunks:
+            eng.ingest(chunk)
+        eng.flush()
+        strokes = store.query(types=["stroke"])
+        assert strokes
+        assert not any(s.payload["is_serve"] for s in strokes)
+        assert strokes[0].payload["serve_evidence"]["reason"] == "observed_incoming_flight"
 
 
 def test_states_and_checkpoints(run: tuple[BadmintonMatchEngine, EventStore, list[Event]]) -> None:

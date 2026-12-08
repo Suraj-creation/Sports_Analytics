@@ -24,7 +24,7 @@ from evaluation.ground_truth_validation.orchestration.evaluate_test01_components
     rows,
     sha,
 )
-from research.pipeline_repair_run_analysis import (  # noqa: E402
+from evaluation.tools.pipeline_repair_run_analysis import (  # noqa: E402
     audit_frames,
     event_summary,
     load_analysis_input,
@@ -34,7 +34,7 @@ from research.pipeline_repair_run_analysis import (  # noqa: E402
     select_live_events,
     track_summary,
 )
-from research.test2_evaluation import distribution  # noqa: E402
+from evaluation.tools.test2_evaluation import distribution  # noqa: E402
 from scripts.benchmarking.evaluate_rallies import read_csv  # noqa: E402
 
 TEST2_SHA = "4d687b4240fd501fb723c50588ecd095b9d9863299108c9d43b77c9587ba3c0a"
@@ -241,15 +241,15 @@ def evaluate_components(run, output, completion_recovery=None, coordinate_bindin
     helpers = [
         Path(__file__).resolve(),
         ROOT / "evaluation/ground_truth_validation/orchestration/evaluate_test01_components.py",
-        ROOT / "research/pipeline_repair_run_analysis.py",
+        ROOT / "evaluation/tools/pipeline_repair_run_analysis.py",
         ROOT / "scripts/benchmarking/evaluate_rallies.py",
-        ROOT / "research/test2_evaluation.py",
+        ROOT / "evaluation/tools/test2_evaluation.py",
     ]
     consumed.update({str(p): sha(p) for p in helpers})
     if coordinate_binding is not None:
         consumed[str(coordinate_binding)] = sha(coordinate_binding)
     chunks, frames = load_chunks(bound["cache_dir"], bound["cache_sha256"], consumed)
-    from research.scene_epoch_audit_v3 import audit_completed_component_frames
+    from evaluation.tools.scene_epoch_audit_v3 import audit_completed_component_frames
 
     coverage, _ = (
         audit_completed_component_frames(frames, n, packets=chunks, consumed=consumed, producer_root=ROOT)

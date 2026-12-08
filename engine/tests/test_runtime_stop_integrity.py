@@ -101,6 +101,23 @@ def test_unexpected_media_worker_failure_reaches_terminal_session_state(tmp_path
         repo.close()
 
 
+def test_successful_encoder_exit_without_segments_does_not_wait_forever(tmp_path, monkeypatch):
+    cancelled = threading.Event()
+    runner, repo = make_runner(tmp_path, monkeypatch, SimpleNamespace(run=lambda: None, cancel=cancelled.set))
+    runner.start()
+    try:
+        runner.join(timeout=2)
+        assert not runner.is_alive(), "A missing playlist left the first-segment waiter active"
+        saved = repo.get(runner.session_id)
+        assert saved.status is SessionStatus.FAILED
+        assert "complete HLS playlist" in saved.status_detail
+        assert cancelled.is_set()
+    finally:
+        runner.stop()
+        runner.join(timeout=3)
+        repo.close()
+
+
 def test_cancelled_job_does_not_start_a_new_process(monkeypatch):
     job = FFmpegJob(["unused-ffmpeg"])
     job.cancel()

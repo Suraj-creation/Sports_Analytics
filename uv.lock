@@ -349,7 +349,7 @@ provides-extras = ["cpu", "gpu"]
 [[package]]
 name = "bai-research"
 version = "0.1.0"
-source = { editable = "research" }
+source = { editable = "evaluation" }
 dependencies = [
     { name = "bai-badminton" },
     { name = "bai-engine" },

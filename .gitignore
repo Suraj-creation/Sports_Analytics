@@ -49,6 +49,8 @@ apps/web/e2e/.tmp/
 # ---- research outputs
 research/runs/
 research/datasets/cache/
+evaluation/runs/
+evaluation/datasets/cache/
 mlruns/
 
 # ---- tooling scratch

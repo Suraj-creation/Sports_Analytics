@@ -9,6 +9,7 @@ from bai_badminton.engine import BadmintonMatchEngine, EngineConfig
 from bai_badminton.events.contact import ContactCandidate
 from bai_badminton.events.contact_evidence import (
     ContactEvidenceInputs,
+    ContactMotionEvidence,
     ContactReview,
     Reliability,
     assess_contact_evidence,
@@ -195,3 +196,52 @@ def test_cue_frames_cannot_escape_context_or_available_frontier(kind, frames):
         ContactEvidenceInputs(
             frame=10, available_through=13, context_start=7, context_stop=14, provider="fixture", **{kind: frames}
         )
+
+
+@pytest.mark.parametrize(
+    "intermediate,expected",
+    [
+        (("ambiguous", "static_candidate"), "ambiguous"),
+        (("invalid", "rejected"), "rejected"),
+        (("missing", "unknown"), "unknown"),
+        (("observed", "reacquisition"), "reacquisition"),
+        (None, "unknown"),
+        (("observed", "tracked"), "tracked"),
+    ],
+)
+def test_physical_motion_cannot_bridge_excluded_intermediate_association(engine, intermediate, expected):
+    window, frames, candidate = cue_window(1)
+    rows = [
+        ShuttleObservationEvidence(
+            frame_idx=i, epoch=0, status="observed", association_status="tracked",
+            raw_xy=(float(i*10), 0.), selected_xy=(float(i*10), 0.), raw_model_support=.9,
+        )
+        for i in range(window.n)
+    ]
+    if intermediate is None:
+        rows[3] = None
+    else:
+        status, assoc = intermediate
+        rows[3] = ShuttleObservationEvidence(
+            frame_idx=3, epoch=0, status=status, association_status=assoc,
+            raw_xy=None if status == "missing" else (30., 0.),
+            selected_xy=(30., 0.) if status == "observed" else None, raw_model_support=.9,
+        )
+    window = replace(window, shuttle_evidence=tuple(rows))
+    motion = ContactMotionEvidence(
+        before_frames=(1, 2, 4), after_frames=(4, 5, 7), speed_before=12, speed_after=14,
+        spatial_sigma_px=1., incoming_direction_support=.9, outgoing_direction_support=.9,
+        redirect_support=.9,
+    )
+    ev = assess_contact_evidence(ContactEvidenceInputs(
+        frame=4, available_through=7, context_start=1, context_stop=8,
+        provider="control", motion=motion, context_valid=True, proximity_support=.9,
+        swing_support=.8, attribution_target="episode",
+    ))
+    result = engine._contact_with_observation_evidence(replace(candidate, evidence=ev), window, frames)
+    assert result.evidence.inputs.association_status == expected
+    if expected == "tracked":
+        assert result.evidence.impact.reliability is Reliability.PROBABLE
+    else:
+        assert result.evidence.impact.reliability not in (Reliability.PROBABLE, Reliability.CONFIRMED)
+    assert result.p == candidate.p and result.scores == candidate.scores

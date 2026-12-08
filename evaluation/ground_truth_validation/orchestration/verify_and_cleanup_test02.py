@@ -25,7 +25,7 @@ from evaluation.ground_truth_validation.orchestration.build_test02_consolidated_
     Inputs,
     load_bundle,
 )
-from research.pipeline_repair_run_analysis import audit_frames, load_analysis_input, load_chunks  # noqa: E402
+from evaluation.tools.pipeline_repair_run_analysis import audit_frames, load_analysis_input, load_chunks  # noqa: E402
 
 TEST = ROOT / "evaluation/ground_truth_validation/test_02"
 EXTERNAL = ROOT.parent / "ground-truth-validation-artifacts-20261110/test_02"

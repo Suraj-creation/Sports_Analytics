@@ -4,8 +4,10 @@ import threading
 from types import SimpleNamespace
 
 import msgpack
+import numpy as np
 import pytest
 
+from bai_engine.decode import DecodedChunk
 from bai_engine.runtime import runner as runtime
 
 
@@ -57,7 +59,7 @@ class Sport:
 
 class Decoder:
     def decode_segment(self, segment):
-        return SimpleNamespace(start=segment * 64, end=segment * 64 + 63)
+        return DecodedChunk(segment * 64, [np.zeros((1, 1, 3), dtype=np.uint8)] * 64)
 
 
 def runner(tmp_path, sport):
@@ -103,7 +105,7 @@ def test_only_stateless_mode_runs_seek_ahead_preview(tmp_path, monkeypatch, sequ
     sport = Sport(sequential)
     value = runner(tmp_path, sport)
     value.shared.playhead = 320
-    monkeypatch.setattr(runtime, "load_profile", lambda *_: SimpleNamespace(lead_buffer_s=1))
+    monkeypatch.setattr(runtime, "load_profile", lambda *_: SimpleNamespace(name="test", lead_buffer_s=1))
     monkeypatch.setattr(runtime, "SegmentDecoder", lambda *_: Decoder())
     monkeypatch.setattr(runtime, "hls_status", lambda *_: SimpleNamespace(segments=6, ended=True))
     value._analyse()
@@ -125,9 +127,52 @@ def test_cold_stateful_runner_rebuilds_every_chunk_instead_of_mixing_cached_birt
         value._cache_path(segment).write_bytes(
             sport.encode_perception(SimpleNamespace(start=segment * 64, end=segment * 64 + 63, origin="cached"))
         )
-    monkeypatch.setattr(runtime, "load_profile", lambda *_: SimpleNamespace(lead_buffer_s=1))
+    monkeypatch.setattr(runtime, "load_profile", lambda *_: SimpleNamespace(name="test", lead_buffer_s=1))
     monkeypatch.setattr(runtime, "SegmentDecoder", lambda *_: Decoder())
     monkeypatch.setattr(runtime, "hls_status", lambda *_: SimpleNamespace(segments=3, ended=True))
     value._analyse()
     assert sport.fresh == [0, 64, 128]
     assert sport.cached == []
+
+
+@pytest.mark.parametrize("start,end", [(64, 127), (0, 64), (0, 30), (False, 63)])
+def test_cache_with_wrong_interval_is_recomputed(tmp_path, start, end):
+    sport = Sport(False)
+    value = runner(tmp_path, sport)
+    value._cache_path(0).write_bytes(
+        sport.encode_perception(SimpleNamespace(start=start, end=end, origin="cached"))
+    )
+    result = value._perceive(Decoder(), 0, require_full=True)
+    assert (result.start, result.end, result.origin) == (0, 63, "fresh")
+    assert sport.fresh == [0]
+
+
+def test_fresh_perception_must_cover_decoded_interval_before_cache_write(tmp_path):
+    sport = Sport(True)
+    value = runner(tmp_path, sport)
+    sport.perceive = lambda _: SimpleNamespace(start=0, end=30, origin="bad")
+    with pytest.raises(ValueError, match="does not cover decoded segment"):
+        value._perceive(Decoder(), 0)
+    assert not value._cache_path(0).exists()
+
+
+def test_seek_preview_uses_actual_final_interval(tmp_path, monkeypatch):
+    class PartialDecoder(Decoder):
+        def decode_segment(self, segment):
+            chunk = super().decode_segment(segment)
+            if segment == 5:
+                chunk.frames = chunk.frames[:11]
+            return chunk
+
+    sport = Sport(False)
+    value = runner(tmp_path, sport)
+    value.shared.playhead = 320
+    published = []
+    value._publish_tracks = lambda samples, start, end, **kwargs: published.append((start, end))
+    monkeypatch.setattr(runtime, "load_profile", lambda *_: SimpleNamespace(name="test", lead_buffer_s=1))
+    monkeypatch.setattr(runtime, "SegmentDecoder", lambda *_: PartialDecoder())
+    monkeypatch.setattr(runtime, "hls_status", lambda *_: SimpleNamespace(segments=6, ended=True))
+    value._analyse()
+    assert published[0] == (320, 330)  # preview, not planned frame 383
+    assert published[-2:] == [(320, 330), (320, 330)]  # ingest and flush
+    assert sport.cached == [320]

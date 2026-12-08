@@ -225,7 +225,10 @@ def jump_features(
     ``ankles_y``: (n, 2) left/right ankle image y; ``hips_y``: (n,) hip-centre y; ``heights``: (n,)
     body heights (px). At 30 FPS the baseline is [-20, -8) frames and the action
     window is [-6, +6]; the same durations are preserved at other FPS values.
-    Image y grows downward, so a lift is ``baseline_y - y``.
+    Image y grows downward, so a lift is ``baseline_y - y``. All three
+    action features use the same observed frame of greatest joint ankle lift;
+    independent extrema could combine alternating steps or unrelated hip motion
+    into a jump that was never observed.
     """
     ankles_y = np.asarray(ankles_y, dtype=float)
     hips_y = np.asarray(hips_y, dtype=float)
@@ -250,14 +253,16 @@ def jump_features(
     if len(baseline) < 3 or len(action) < 3:
         return None
     h = float(np.median(heights[np.concatenate((baseline, action))]))
-    base_l = np.median(ankles_y[baseline, 0])
-    base_r = np.median(ankles_y[baseline, 1])
-    lift_l = (base_l - np.min(ankles_y[action, 0])) / h
-    lift_r = (base_r - np.min(ankles_y[action, 1])) / h
+    base = np.median(ankles_y[baseline], axis=0)
+    lifts = (base - ankles_y[action]) / h
+    # Both ankles are measured in the same pose; choose the earliest frame
+    # on an exact tie rather than maximising unrelated anatomical cues.
+    witness = int(np.argmax(np.min(lifts, axis=1)))
+    lift_l, lift_r = lifts[witness]
     if not (np.isfinite(lift_l) and np.isfinite(lift_r)):
         return None
     hip_base = np.median(hips_y[baseline])
-    hip_lift = (hip_base - np.min(hips_y[action])) / h
+    hip_lift = (hip_base - hips_y[action[witness]]) / h
     return {
         "lift_min": float(min(lift_l, lift_r)),
         "lift_max": float(max(lift_l, lift_r)),
@@ -283,6 +288,9 @@ def assess_smash(
         s_lift = float(np.clip((jump["lift_min"] - 0.03) / 0.10, 0.0, 1.0))  # both feet left the ground
         s_lift_max = float(np.clip((jump["lift_max"] - 0.05) / 0.12, 0.0, 1.0))
         s_hip = float(np.clip((jump["hip_lift"] - 0.03) / 0.10, 0.0, 1.0))
-        p_jump = _sig(-3.0 + 3.5 * s_lift + 1.5 * s_lift_max + 2.0 * s_hip)
+        # A high single foot or hip alone cannot supply simultaneous lift.
+        # Reuse the existing 0.03 body-height lift support boundary; do not
+        # introduce a fitted threshold or treat image lift as physical truth.
+        p_jump = _sig(-3.0 + (3.5 * s_lift + 1.5 * s_lift_max + 2.0 * s_hip if s_lift > 0 else 0.0))
         comps.update({"lift_min": s_lift, "lift_max": s_lift_max, "hip": s_hip})
     return SmashAssessment(p_smash=p_smash, p_jump=p_jump, components=comps)

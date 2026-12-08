@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from research.compare_rally_experiments import compare_experiment, validate_disjoint
+from evaluation.tools.compare_rally_experiments import compare_experiment, validate_disjoint
 from scripts.benchmarking.evaluate_rallies import POLICY, Rally, read_csv, save_evaluation, write_predictions
 
 

@@ -19,7 +19,7 @@ Event flow::
 
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from copy import deepcopy
@@ -87,6 +87,7 @@ from bai_badminton.events.stroke import (
     RuleStrokeClassifier,
     StrokeClassifier,
     StrokeContext,
+    StrokePrediction,
     assess_smash,
     jump_features,
     post_contact_motion,
@@ -1053,7 +1054,9 @@ class BadmintonMatchEngine:
         # Pending positive tracks are visual people before the participant
         # admission streak matures; do not mistake two mature episodes for two people.
         self._participant_visible_counts.append(len(persons))
-        identity_unresolved = any(person.track_id < 0 for person in persons)
+        track_counts = Counter(person.track_id for person in persons)
+        ambiguous_tracks = {track for track, count in track_counts.items() if count > 1}
+        identity_unresolved = any(track < 0 for track in track_counts) or bool(ambiguous_tracks)
         self._participant_identity_unresolved.append(identity_unresolved)
         detector_coverage_valid = coverage_valid and fp.detector_observed is True
         reason = None
@@ -1101,7 +1104,10 @@ class BadmintonMatchEngine:
         )
         # Keep only the current observation of each provisional tracker episode.
         # Episode IDs never become durable roster IDs without explicit review.
-        persons_by_track = {person.track_id: person for person in persons}
+        persons_by_track = {
+            person.track_id: person for person in persons
+            if person.track_id >= 0 and person.track_id not in ambiguous_tracks
+        }
         snapshots: dict[str, ParticipantSnapshot] = {}
         for participant in participant_frame.participants:
             person = persons_by_track.get(participant.track_id)
@@ -1146,11 +1152,11 @@ class BadmintonMatchEngine:
         # Movement is a supporting visual cue, not evidence of match intent.
         positions = {
             p.track_id: (float((p.bbox[0] + p.bbox[2]) / 2), float(p.bbox[3]))
-            for p in persons
+            for p in persons_by_track.values()
             if np.isfinite(p.conf) and p.conf >= 0.5 and np.isfinite(p.bbox).all()
         }
         movement = None
-        if coverage_valid:
+        if coverage_valid and not identity_unresolved:
             if self._activity_positions and self._activity_positions[-1][0] != fp.frame_idx - 1:
                 self._activity_positions.clear()
             if len(self._activity_positions) >= 2:
@@ -1185,7 +1191,7 @@ class BadmintonMatchEngine:
         )
         self._emit_activity(activity_interval)
         # Doubles hypotheses require actual court-relative positions, not image-side fallback.
-        by_track = {p.track_id: p for p in persons}
+        by_track = persons_by_track
         team_geometry_valid = geometry_valid and not identity_unresolved and len(participant_frame.participants) == 4
         if team_geometry_valid:
             for participant in participant_frame.participants:
@@ -1258,6 +1264,7 @@ class BadmintonMatchEngine:
             self.identity.assign(persons, {k: v.value for k, v in self.state.ends.items()}, fp.frame_idx)
             if geometry_valid
             and not fp.replay
+            and not identity_unresolved
             and not self._multi_person_identity_ambiguous
             and self.match_cfg.discipline != "doubles"
             else {}
@@ -1281,12 +1288,13 @@ class BadmintonMatchEngine:
                 model=self._provenance.get("shuttle", ""),
             )
         )
-        raw = {q.track_id: q for q in fp.persons}
+        raw = {q.track_id: q for q in fp.persons if q.track_id >= 0 and q.track_id not in ambiguous_tracks}
         if geometry_valid and not fp.replay:
             for person in fp.persons:
                 racket = person.racket
                 if (
-                    racket is None or person.track_id < 0 or person.detector_matched is not True
+                    racket is None or person.track_id < 0 or person.track_id in ambiguous_tracks
+                    or person.detector_matched is not True
                     or person.racket_frame_idx != fp.frame_idx
                 ):
                     continue
@@ -1330,15 +1338,19 @@ class BadmintonMatchEngine:
                     if geometry_valid and snapshot is not None and has_target_court_provenance(snapshot)
                     else None
                 )
+                duplicate = p.track_id >= 0 and p.track_id in ambiguous_tracks
+                display_id = p.track_id
+                if p.track_id < 0 or duplicate:
+                    display_id = -int(p.raw_track_id) - 2 if p.raw_track_id is not None and p.raw_track_id >= 0 else -1
                 self._track_out.append(
                     TrackSample(
                         frame_idx=fp.frame_idx,
                         obj=TrackObject.PLAYER,
                         context_id=f"{fp.shot_id}:{fp.content_epoch}:{self._coordinate_epoch}",
-                        track_id=p.track_id if p.track_id >= 0 else -int(p.raw_track_id) - 2,
+                        track_id=display_id,
                         raw_track_id=p.raw_track_id,
                         detector_matched=p.detector_matched,
-                        identity_method=p.identity_method,
+                        identity_method="ambiguous_duplicate_track" if duplicate else p.identity_method,
                         player_id=None,
                         participant_observation_id=observation_by_track.get(p.track_id),
                         detector_observed=fp.detector_observed,
@@ -1513,6 +1525,56 @@ class BadmintonMatchEngine:
             return False
         return not self._segment_breaks(first, last)[1:].any()
 
+    @staticmethod
+    def _select_contact_candidates(
+        candidates: list[ContactCandidate], window: WindowObs,
+    ) -> tuple[list[ContactCandidate], dict[int, dict[str, Any]]]:
+        """One hypothesis per frame, independent of provider output order.
+
+        A replacement provider may abstain, but its non-null attribution must
+        reference a body actually present in its input window. Competing
+        hypotheses require reconciliation by the provider, not last-write-wins
+        selection in the host. Preserve conflicts as diagnostic evidence.
+        """
+        groups: dict[int, list[ContactCandidate]] = {}
+        for candidate in candidates:
+            groups.setdefault(candidate.frame, []).append(candidate)
+        selected, rejected = [], {}
+        for frame, group in sorted(groups.items()):
+            reasons: set[str] = set()
+            index = window.idx(frame)
+            for candidate in group:
+                target = candidate.player_id
+                if candidate.evidence is not None and candidate.evidence.inputs.attribution_target != target:
+                    reasons.add("candidate_evidence_attribution_mismatch")
+                if target is not None:
+                    body = window.players.get(target) if isinstance(target, str) else None
+                    if body is None or not np.isfinite(body.bbox[index]).all() or body.height[index] <= 1:
+                        reasons.add("attribution_target_outside_observations")
+                if (
+                    not isinstance(candidate.p, (int, float, np.floating))
+                    or isinstance(candidate.p, bool)
+                    or not np.isfinite(candidate.p) or not 0 <= candidate.p <= 1
+                    or not isinstance(candidate.scores, dict)
+                    or any(not isinstance(v, (int, float, np.floating)) or not np.isfinite(v)
+                           for v in candidate.scores.values())
+                ):
+                    reasons.add("invalid_candidate_support")
+            if not reasons and any(candidate != group[0] for candidate in group[1:]):
+                reasons.add("conflicting_same_frame_candidates")
+            if not reasons:
+                selected.append(group[0])
+            else:
+                rejected[frame] = {
+                    "reason": sorted(reasons)[0],
+                    "reasons": sorted(reasons),
+                    "candidate_count": len(group),
+                    "models": sorted({candidate.model for candidate in group}),
+                    "contact_eligible": False,
+                    "policy": "one_valid_hypothesis_per_canonical_frame_v1",
+                }
+        return selected, rejected
+
     # ================================================================== frame advance
     def _advance(self, upto: int) -> None:
         start = self._final + 1
@@ -1558,7 +1620,28 @@ class BadmintonMatchEngine:
                 contact_window, start=i0, stop=i1,
                 enforce_alternation=False, proximity_split=ATTRIBUTION_MIN_PROXIMITY,
             ))
-            execution.update(output_count=len(detected))
+            # A replacement contact provider may emit a hypothesis in an
+            # excluded view or outside its requested selection. Context is
+            # owned by the engine, so reject these before constructing
+            # semantic evidence, changing the rally FSM or publishing events.
+            output_count = len(detected)
+            detected = [
+                candidate for candidate in detected
+                if type(candidate.frame) is int and i0 <= w.idx(candidate.frame) < i1
+                and not w.replay[w.idx(candidate.frame)]
+                and 0 <= candidate.frame - self._buf0 < len(self._temporal_valid)
+                and self._temporal_valid[candidate.frame - self._buf0]
+            ]
+            eligible_count = len(detected)
+            detected, conflicts = self._select_contact_candidates(detected, contact_window)
+            execution.update(
+                output_count=output_count,
+                context_excluded_count=output_count - eligible_count,
+                conflict_frame_count=len(conflicts),
+                deduplicated_count=eligible_count - len(detected) - sum(
+                    item["candidate_count"] for item in conflicts.values()
+                ),
+            )
         if use_episodes:
             # Contact evidence depends on visible bodies/poses, not whether a
             # human has assigned durable names. Singles previously discarded
@@ -1601,6 +1684,11 @@ class BadmintonMatchEngine:
             if scene_breaks[i]:
                 # Close the old evidence before accepting a current-frame hit.
                 self._handle_fsm(self.fsm.on_discontinuity(f), f)
+            if f in conflicts:
+                self._emit([self._event(
+                    "contact_candidate_conflict", f, f, payload=conflicts[f],
+                    model="contact_candidate_admission_v1", status=EventStatus.PROVISIONAL,
+                )])
             c = contacts.get(f)
             if c is not None and c.scores.get("proximity", 0.0) < ATTRIBUTION_MIN_PROXIMITY:
                 # A shuttle redirect/acceleration alone is not a stroke-producing
@@ -1770,14 +1858,35 @@ class BadmintonMatchEngine:
             status = "fresh_observed" if observation.status == "observed" else observation.status
             association = observation.association_status
             if inputs.motion is not None:
-                # Reacquisition inside a fit is not evidence of a physical turn.
-                for frame in inputs.motion.before_frames + inputs.motion.after_frames:
-                    item = window.shuttle_evidence[window.idx(frame)]
-                    if item is None or item.association_status == "unknown":
-                        association = "unknown"
-                        break
-                    if item.association_status == "reacquisition":
-                        association = "reacquisition"
+                # Least-squares fits can skip excluded positions between their
+                # witnesses. A coherent numerical fit is not a continuous
+                # physical trajectory if an intermediate association contradicts
+                # it. Inspect the inclusive witness span, not only used samples.
+                witnesses = inputs.motion.before_frames + inputs.motion.after_frames
+                if witnesses:
+                    statuses = set()
+                    for frame in range(min(witnesses), max(witnesses) + 1):
+                        item = window.shuttle_evidence[window.idx(frame)]
+                        if item is None:
+                            statuses.add("unknown")
+                        elif item.status == "invalid" or item.association_status == "rejected":
+                            statuses.add("rejected")
+                        elif item.status == "ambiguous":
+                            statuses.add("ambiguous")
+                        elif item.status != "observed" or item.association_status == "unknown":
+                            statuses.add("unknown")
+                        elif item.association_status == "static_candidate" and association != "static_candidate":
+                            # A static competitor is not support for a moving
+                            # trajectory. Retain the explicitly static launch
+                            # assessment when the candidate itself is static.
+                            statuses.add("ambiguous")
+                        else:
+                            statuses.add(item.association_status)
+                    statuses.add(association)
+                    for barrier in ("rejected", "ambiguous", "unknown", "reacquisition"):
+                        if barrier in statuses:
+                            association = barrier
+                            break
         player_frames, pose_frames, racket_frames = [], [], []
         for frame in range(inputs.context_start, inputs.context_stop):
             j = window.idx(frame)
@@ -1873,7 +1982,7 @@ class BadmintonMatchEngine:
         if not 0 <= lo <= hi <= len(self._participant_frames):
             return ParticipantGeometryResult("unresolved", cand.frame, "retained_geometry_context_missing")
         try:
-            return estimate_participant_geometry(
+            result = estimate_participant_geometry(
                 window,
                 self._participant_frames[lo:hi],
                 cand.frame - window.frame0,
@@ -1885,6 +1994,15 @@ class BadmintonMatchEngine:
             )
         except ValueError:
             return ParticipantGeometryResult("unresolved", cand.frame, "unaligned_geometry_context")
+        if (
+            cand.evidence is not None and result.estimate is not None
+            and result.estimate.participant_id != cand.evidence.inputs.attribution_target
+        ):
+            # Estimated bracket geometry is a different evidence source. It
+            # must not lend another body's features to this physical candidate.
+            return replace(result, status="unresolved", estimate=None,
+                           reason="selected_provider_attribution_disagreement")
+        return result
 
     def _on_contact(self, c: ContactCandidate, w: WindowObs) -> None:
         i = c.frame - self._buf0
@@ -1933,6 +2051,17 @@ class BadmintonMatchEngine:
                     self._participant_frames[lo:hi],
                     c.frame - w.frame0,
                     restrict_target_court=self.match_cfg.discipline == "doubles",
+                )
+        hypothesis = payload.get("participant_hypothesis")
+        if c.evidence is not None and isinstance(hypothesis, dict) and hypothesis.get("status") == "provisional":
+            selected = c.evidence.inputs.attribution_target
+            independent = hypothesis.get("participant_id")
+            if selected != independent:
+                hypothesis.update(
+                    status="unresolved", participant_id=None, track_id=None, observation_id=None,
+                    reason="selected_provider_attribution_abstained" if selected is None
+                    else "selected_provider_attribution_disagreement",
+                    selected_provider_target=selected, independent_candidate=independent,
                 )
         geometry_context = self._participant_geometry_at(c, w)
         if c.model != CONTACT_MODEL and isinstance(payload.get("participant_hypothesis"), dict):
@@ -2015,6 +2144,29 @@ class BadmintonMatchEngine:
             return None, None, None
         b = self._players[pid]
         return b["bbox"][i], b["kps"][i], b["court"][i]
+
+    def _admit_stroke_prediction(
+        self, prediction: StrokePrediction,
+    ) -> tuple[StrokePrediction, dict[str, float] | None]:
+        """Canonical class or explicit abstention, independent of score-map order."""
+        model = getattr(prediction, "model", None) or self.stroke_clf.name
+        scores = getattr(prediction, "probs", None)
+        if not isinstance(scores, dict) or not scores or any(
+            key not in self.ont.strokes or not isinstance(value, (int, float, np.floating))
+            or isinstance(value, bool) or not np.isfinite(value) or not 0 <= value <= 1
+            for key, value in scores.items()
+        ):
+            return StrokePrediction({"unknown": 0.0}, model, "invalid_classifier_output"), None
+        # Preserve valid raw support for review when the provider abstained or
+        # tied. Lexical order is only for serialization, never an actor/class vote.
+        ordered = dict(sorted(scores.items(), key=lambda item: (-item[1], item[0])))
+        reason = prediction.abstention_reason
+        best = next(iter(ordered.values()))
+        if reason is None and sum(value == best for value in ordered.values()) > 1:
+            reason = "classifier_top_score_tie"
+        if reason is not None:
+            return StrokePrediction({"unknown": 0.0}, model, reason), dict(list(ordered.items())[:4])
+        return replace(prediction, probs=ordered), None
 
     def _classify(self, c: _Contact, next_frame: int | None, is_serve: bool, receiver: ContactCandidate | None) -> None:
         cand = c.cand
@@ -2150,13 +2302,13 @@ class BadmintonMatchEngine:
             contact_event_id=c.event.event_id, endpoint_event_id=endpoint_event,
             endpoint_status=endpoint.reliability.value, supported_endpoint_frame=next_frame,
         ) as execution:
-            pred = self.stroke_clf.predict(ctx)
+            pred, provider_scores = self._admit_stroke_prediction(self.stroke_clf.predict(ctx))
             execution.update(model=pred.model, top_class=pred.top[0], scores=pred.probs)
         stroke, p = pred.top
         payload: dict[str, Any] = {
             "stroke": stroke,
             "label": self.ont.stroke(stroke).label,
-            "probs": dict(sorted(pred.probs.items(), key=lambda kv: -kv[1])[:4]),
+            "probs": dict(sorted(pred.probs.items(), key=lambda kv: (-kv[1], kv[0]))[:4]),
             "is_serve": serve,
             "serve_evidence": serve_evidence,
             "contact_status": "estimated",
@@ -2173,6 +2325,8 @@ class BadmintonMatchEngine:
             "contact_event_id": c.event.event_id,
             "receiver_id": receiver.player_id if receiver else None,
         }
+        if provider_scores is not None:
+            payload["abstained_provider_scores"] = provider_scores
         if geometry_context is not None:
             payload["participant_geometry_context"] = loads(dumps(asdict(geometry_context), allow_nan=False))
         if context_source is not None:
@@ -2194,7 +2348,9 @@ class BadmintonMatchEngine:
             payload["landing_court_xy"] = list(rc) if rc else None
             payload["landing_source"] = "receiver_position"
         comps: dict[str, float] = {}
-        if stroke == "smash" or pred.probs.get("smash", 0.0) > 0.3:
+        if stroke == "smash" or (
+            stroke != "unknown" and pred.model == RuleStrokeClassifier.name and pred.probs.get("smash", 0.0) > 0.3
+        ):
             jf = self._jump_features(cand.player_id, cand.frame)
             sa = assess_smash(pred.probs.get("smash", 0.0), speed, float(self.cfg.frame_height), above_head, jf)
             payload["p_smash"] = round(sa.p_smash, 3)

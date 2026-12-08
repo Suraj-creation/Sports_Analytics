@@ -11,8 +11,10 @@ from bai_badminton.perception import offline_reid
 class FakeEmbedder:
     def __init__(self, *, variant, weights, device):
         self.last = None
+        self.last_contiguous = None
 
     def __call__(self, image, boxes):
+        self.last_contiguous = image.flags.c_contiguous
         self.last = (image.copy(), boxes.copy())
         value = np.zeros((len(boxes), 512), dtype=np.float32)
         value[:, :2] = [3.0, 4.0]
@@ -43,6 +45,22 @@ def test_rgb_preprocessing_and_normalized_embeddings(tmp_path, monkeypatch):
     assert features.shape == (2, 512)
     assert np.linalg.norm(features, axis=1) == pytest.approx([1.0, 1.0])
     assert model._embedder.last[0][0, 0].tolist() == [0, 0, 9]
+
+
+@pytest.mark.parametrize(
+    "view",
+    [lambda x: x, lambda x: x[::2, ::2], lambda x: x[:, ::-1], lambda x: x[..., ::-1]],
+)
+def test_rgb_preprocessing_exact_parity_for_strided_images(tmp_path, monkeypatch, view):
+    model = make_reviewer(tmp_path, monkeypatch)
+    original = np.random.default_rng(123).integers(0, 256, (24, 32, 3), dtype=np.uint8)
+    before = original.copy()
+    frame = view(original)
+    expected = np.ascontiguousarray(frame[:, :, ::-1])
+    model.embed(frame, [[0, 0, frame.shape[1], frame.shape[0]]])
+    assert model._embedder.last_contiguous is True
+    np.testing.assert_array_equal(model._embedder.last[0], expected)
+    np.testing.assert_array_equal(original, before)
 
 
 @pytest.mark.parametrize("boxes", [[[0, 0, 0, 2]], [[-1, 0, 5, 5]], [[0, 0, 5, 30]], [[0, 0, float("nan"), 5]]])

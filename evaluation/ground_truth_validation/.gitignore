@@ -53,3 +53,16 @@ regression_tests/**/executed*/
 regression_tests/**/execution.lock
 component_evaluations/**/source_snapshots/
 regression_tests/**/source_snapshots/
+
+# These compact structured records were already versioned in research/; retain
+# their exact bytes in the evidence directory rather than dropping them from Git.
+!historical_research_evidence/PRODUCTION_READINESS_FAILURE_INVENTORY.json
+!historical_research_evidence/benchmark_audit.json
+!historical_research_evidence/sample-rally-draft.json
+!historical_research_evidence/evidence_registry.json
+!historical_research_evidence/experiment_results.json
+!historical_research_evidence/next_evidence_audit_results.json
+!historical_research_evidence/next_session_experiment_results.json
+!historical_research_evidence/next_session_failure_inventory.json
+!historical_research_evidence/production_readiness_dataset_manifest.json
+!historical_research_evidence/production_readiness_exposure_history.json

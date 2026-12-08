@@ -17,7 +17,7 @@ from bai_badminton.perception.shuttle_post import Track
 
 def fixture(*, people=2, poses=False, fresh=True, stride=1, frame0=0):
     frames = []
-    for _ in range(12):
+    for index in range(12):
         snapshots = {}
         for person in range(people):
             box = np.array([100.0 + person * 150, 100.0, 180.0 + person * 150, 300.0])
@@ -30,6 +30,7 @@ def fixture(*, people=2, poses=False, fresh=True, stride=1, frame0=0):
                 f"birth-{person}",
                 fresh,
                 fresh,
+                pose_frame_idx=frame0 + index if poses else None,
             )
         frames.append(snapshots)
     shuttle = Track.from_arrays(np.arange(12.0) * 20, np.arange(12.0), np.ones(12, dtype=bool))
@@ -61,6 +62,50 @@ def test_current_scheduled_pose_can_move_on_carried_boxes():
     window, frames = fixture(poses=True, fresh=False)
     for index, frame in enumerate(frames):
         frame["episode-0"].kps[[5, 6], 0] += 5 * index
+    assert observed_participant_motion(refresh(window, frames), frames, 11) is True
+
+
+@pytest.mark.parametrize("people", [2, 4])
+@pytest.mark.parametrize("stamp", [None, 10, 12])
+def test_stale_future_or_unstamped_pose_does_not_assert_current_motion(people, stamp):
+    window, frames = fixture(people=people, poses=True, fresh=False)
+    current = frames[-1]["episode-0"]
+    current.kps[[5, 6], 0] += 200
+    frames[-1]["episode-0"] = replace(current, pose_frame_idx=stamp)
+    refreshed = refresh(window, frames)
+    assert np.isnan(refreshed.players["episode-0"].kps[-1]).all()
+    assert observed_participant_motion(refreshed, frames, 11) is None
+
+
+def test_stale_pose_at_intermediate_scheduled_frame_breaks_motion_bracket():
+    window, frames = fixture(poses=True, fresh=False)
+    frames[8]["episode-0"] = replace(frames[8]["episode-0"], pose_frame_idx=7)
+    frames[-1]["episode-0"].kps[[5, 6], 0] += 200
+    assert observed_participant_motion(refresh(window, frames), frames, 11) is None
+
+
+def test_shorter_qualified_bracket_can_begin_after_old_missing_pose():
+    window, frames = fixture(poses=True, fresh=False)
+    frames[4]["episode-0"] = replace(frames[4]["episode-0"], pose_frame_idx=None)
+    frames[-1]["episode-0"].kps[[5, 6], 0] += 200
+    assert observed_participant_motion(refresh(window, frames), frames, 11) is True
+
+
+def test_shorter_qualified_bracket_can_begin_after_old_detector_miss():
+    window, frames = fixture()
+    frames[4]["episode-0"] = replace(frames[4]["episode-0"], detector_matched=False)
+    current = frames[-1]["episode-0"]
+    frames[-1]["episode-0"] = replace(current, bbox=current.bbox + [40, 0, 40, 0])
+    assert observed_participant_motion(refresh(window, frames), frames, 11) is True
+
+
+def test_independent_fresh_boxes_remain_motion_evidence_when_pose_is_stale():
+    window, frames = fixture(poses=True)
+    for index, frame in enumerate(frames):
+        current = frame["episode-0"]
+        frame["episode-0"] = replace(
+            current, bbox=current.bbox + [5 * index, 0, 5 * index, 0], pose_frame_idx=None,
+        )
     assert observed_participant_motion(refresh(window, frames), frames, 11) is True
 
 

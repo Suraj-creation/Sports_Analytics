@@ -11,10 +11,10 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
-from research.pipeline_repair_run_analysis import load_analysis_input,load_chunks,audit_frames
+from evaluation.tools.pipeline_repair_run_analysis import load_analysis_input,load_chunks,audit_frames
 from scripts.benchmarking.evaluate_rallies import Rally,read_csv,evaluate
-from research.test2_evaluation import distribution
-from research.pipeline_repair_run_analysis import select_live_events
+from evaluation.tools.test2_evaluation import distribution
+from evaluation.tools.pipeline_repair_run_analysis import select_live_events
 TEST1_SHA='877c6d39d34ccfb302865ed44f7e08949b0f72be2833f71777066f837e6b8bd6'
 
 def sha(p):
@@ -99,7 +99,7 @@ def evaluate_components(run,output,completion_recovery=None,coordinate_binding=N
  consumed={str(p):sha(p) for p in bound['input_paths']};consumed[str(run/'predicted_rallies.csv')]=sha(run/'predicted_rallies.csv');consumed.update({str(p):hashes[p.name] for p in paths})
  if coordinate_binding is not None:consumed[str(coordinate_binding)]=sha(coordinate_binding)
  chunks,frames=load_chunks(bound['cache_dir'],bound['cache_sha256'],consumed)
- from research.scene_epoch_audit_v3 import audit_completed_component_frames
+ from evaluation.tools.scene_epoch_audit_v3 import audit_completed_component_frames
  coverage,_=(audit_completed_component_frames(frames,n,packets=chunks,consumed=consumed,producer_root=ROOT) if any(chunk['v']>=24 for chunk in chunks) else audit_frames(frames,n))
  pred=read_csv(run/'predicted_rallies.csv',fps)
  evpath=bound['events_path'];consumed[str(evpath)]=sha(evpath);live=select_live_events([json.loads(x) for x in evpath.read_text().splitlines() if x.strip()],session['session_id'])

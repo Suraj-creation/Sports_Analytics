@@ -29,10 +29,10 @@ from evaluation.ground_truth_validation.orchestration.evaluate_test01_components
     sha,
 )
 from evaluation.ground_truth_validation.orchestration.evaluate_test02_components import UNAVAILABLE  # noqa: E402
-from research import pipeline_repair_run_analysis as analysis  # noqa: E402
-from research import production_external_semantic_replay as replay  # noqa: E402
-from research.pipeline_repair_completion import verify_models  # noqa: E402
-from research.test2_evaluation import distribution  # noqa: E402
+from evaluation.tools import pipeline_repair_run_analysis as analysis  # noqa: E402
+from evaluation.tools import production_external_semantic_replay as replay  # noqa: E402
+from evaluation.tools.pipeline_repair_completion import verify_models  # noqa: E402
+from evaluation.tools.test2_evaluation import distribution  # noqa: E402
 from scripts.benchmarking.evaluate_rallies import read_csv  # noqa: E402
 
 ROLES = {"interval_reference", "dense_generated_players", "dense_generated_shuttle", "manual_court", "supporting"}
@@ -160,7 +160,7 @@ def native_scene_coverage(frames, chunks, expected_frames):
     original, auditor, decoder, provenance = load_native_interfaces(ROOT, ROOT)
     if (
         original is not analysis
-        or Path(original.__file__).resolve() != ROOT / "research/pipeline_repair_run_analysis.py"
+        or Path(original.__file__).resolve() != ROOT / "evaluation/tools/pipeline_repair_run_analysis.py"
         or Path(original.ROOT).resolve() != ROOT
         or provenance.get("producer_root") != str(ROOT)
         or provenance.get("tool_root") != str(ROOT)

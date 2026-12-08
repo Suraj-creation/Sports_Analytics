@@ -14,7 +14,8 @@ execution providers and the TensorRT engine cache are controlled per profile.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from numpy.typing import NDArray
 
 from bai_badminton.court import HALF_LEN, WIDTH_DOUBLES, Homography
 from bai_badminton.identity import hsv_signature
+from bai_badminton.perception.diagnostics import _copy_bounded_json
 from bai_badminton.perception.foreground import CourtForegroundMemory
 from bai_badminton.perception.player_association import PersistentPlayerAssociator
 from bai_badminton.perception.scene_change import ForegroundRegion
@@ -52,6 +54,9 @@ class PlayerDetectionProbe:
     admitted_indices: tuple[int, ...]
     court_polygon: tuple[tuple[float, float], ...] = ()
     court_indices: tuple[int, ...] = ()
+    # This optional report describes acquisition; it is not part of the
+    # semantic observation's identity/equality and is never a layout vote.
+    detector_diagnostic: dict[str, Any] | None = field(default=None, compare=False, hash=False, repr=False)
 
     def __post_init__(self) -> None:
         if type(self.frame_idx) is not int or self.frame_idx < 0:
@@ -85,6 +90,10 @@ class PlayerDetectionProbe:
             or self.court_indices != strict_court_indices(self.boxes, self.court_polygon)
         ):
             raise ValueError("detector probe strict court membership disagrees with source geometry")
+        if self.detector_diagnostic is not None:
+            if not isinstance(self.detector_diagnostic, dict):
+                raise ValueError("detector probe diagnostic must be a bounded mapping")
+            object.__setattr__(self, "detector_diagnostic", _copy_bounded_json(self.detector_diagnostic))
 
 
 def strict_court_indices(boxes, polygon) -> tuple[int, ...]:
@@ -136,8 +145,23 @@ class CourtROI:
 
     def contains_feet(self, bbox: NDArray[np.float64], *, allow_runoff: bool = True) -> bool:
         feet = (float((bbox[0] + bbox[2]) / 2), float(bbox[3]))
+        if not np.isfinite(feet).all():
+            return False
         if self.homography is not None:
-            x, y = self.homography.image_to_court(np.array([feet]))[0]
+            try:
+                inverse = self.homography.H_inv
+            except (np.linalg.LinAlgError, ValueError):
+                return False
+            if inverse.shape != (3, 3) or not np.isfinite(inverse).all():
+                return False
+            # OpenCV perspectiveTransform returns (0, 0) instead of an absent
+            # observation when |w| <= FLT_EPSILON. That placeholder would pass
+            # the court-centre bounds. Reject it explicitly before projection;
+            # keep the existing backend and exact bounds for ordinary points.
+            denominator = float(inverse[2, 0] * feet[0] + inverse[2, 1] * feet[1] + inverse[2, 2])
+            if not np.isfinite(denominator) or abs(denominator) <= np.finfo(np.float32).eps:
+                return False
+            x, y = cv2.perspectiveTransform(np.array([[feet]], dtype=np.float64), inverse).reshape(2)
             return bool(
                 np.isfinite([x, y]).all()
                 and abs(x) <= WIDTH_DOUBLES / 2 + (self.side_margin_m if allow_runoff else 0.0)
@@ -485,8 +509,10 @@ class PlayerPerception:
             "policy": self._associator.policy_fingerprint if self._associator else "bytetrack_birth_activation_v2",
             "tracking_activation": TRACKER_ACTIVATION_POLICY,
             "court_membership": "court_origin_observed_continuity_v3",
+            "court_projection": "finite_nonplaceholder_projection_v2",
             "scene_foreground": "court_origin_image_continuity_v2",
             "pose_output": "coco17_per_crop_validated_v2",
+            "appearance_output": "unique_current_detector_matched_identity_v2",
         }
 
     def set_roi(self, roi: CourtROI | None) -> None:
@@ -532,6 +558,9 @@ class PlayerPerception:
             tuple(int(i) for i in np.flatnonzero(keep)),
             polygon,
             strict_court_indices(detached_boxes, polygon),
+            detector_diagnostic=(
+                getattr(self.detector, "last_diagnostic", None) if self._diagnostic_top_k else None
+            ),
         )
 
     def _roi_admission(self, boxes: NDArray, frame_idx: int) -> tuple[NDArray[np.bool_], set[int]]:
@@ -616,7 +645,12 @@ class PlayerPerception:
                 reason="detector_ran",
                 crop_origin=[x0, y0],
                 pre_roi_count=len(boxes),
-                detector=getattr(self.detector, "last_diagnostic", None),
+                # Layout-probe detections were already acquired before the
+                # tracker cut/reset and diagnostic configure calls. Use the
+                # exact detached evidence, never a cleared or stale last call.
+                detector=detection_probe.detector_diagnostic
+                if detection_probe is not None
+                else getattr(self.detector, "last_diagnostic", None),
             )
         self._court_tracks = {
             tid: (last, box) for tid, (last, box) in self._court_tracks.items() if frame_idx - last <= self.fps
@@ -817,7 +851,15 @@ class PlayerPerception:
                         observed = False
                     if observed:
                         p.pose_frame_idx = frame_idx
+        # Every existing histogram consumer requires a current reliable
+        # identity observation. Skip work and avoid persisting weak appearance
+        # cues for carried boxes, unresolved IDs and contradictory duplicates.
+        # Pose above is independent image evidence and retains its own cadence.
+        counts = Counter(person.track_id for person in persons)
         for p in persons:
+            p.appearance = None
+            if p.detector_matched is not True or p.track_id < 0 or counts[p.track_id] != 1:
+                continue
             x1, y1, x2, y2 = (int(v) for v in p.bbox)
             crop = img[max(0, y1) : max(0, y2), max(0, x1) : max(0, x2)]
             p.appearance = hsv_signature(crop) if crop.size else None

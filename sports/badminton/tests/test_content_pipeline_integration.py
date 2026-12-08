@@ -277,6 +277,7 @@ def test_current_detector_probe_precedes_tracking_decision_and_is_reused(tmp_pat
     from hashlib import sha256
 
     from bai_badminton.perception.content import ContentContinuityProviderV2
+    from bai_badminton.perception.diagnostics import DiagnosticSelection
     from bai_badminton.perception.players import PlayerDetectionProbe
     from bai_badminton.perception.scene_change import RegionContinuity
 
@@ -286,8 +287,13 @@ def test_current_detector_probe_precedes_tracking_decision_and_is_reused(tmp_pat
         def __init__(self):
             super().__init__(events, 2)
             self.probes, self.reuses = [], []
+            self.diagnostic_enabled = False
+
+        def set_diagnostics(self, enabled, top_k=3):
+            self.diagnostic_enabled = enabled
 
         def probe_detection(self, frame, image):
+            assert self.diagnostic_enabled, "selected diagnostics must be enabled before the only detector call"
             events.append(("probe", frame))
             self.probes.append(frame)
             boxes = tuple(
@@ -334,6 +340,7 @@ def test_current_detector_probe_precedes_tracking_decision_and_is_reused(tmp_pat
     content.observe = observe
     p.players, p.content_continuity = tracking, content
     p.models["player_detector"] = "controlled@1"
+    p.diagnostic_selection = DiagnosticSelection(ranges=((3, 3),))
     result = p.process(chunk(0, 8), in_play=True)
     assert tracking.probes == tracking.reuses == [3]
     assert events.index(("probe", 3)) < events.index(("people", 3))

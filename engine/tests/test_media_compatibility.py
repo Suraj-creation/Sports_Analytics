@@ -8,7 +8,7 @@ from importlib import import_module
 import pytest
 
 from bai_engine.media import Tools, probe
-from research.production_media_probe import make_source
+from evaluation.tools.production_media_probe import make_source
 
 
 def test_real_matroska_variable_pts_cannot_be_declared_cfr_by_equal_header_rates(tmp_path):
@@ -100,7 +100,7 @@ def test_hls_presentation_origin_matches_canonical_proxy_and_decoder(tmp_path, r
     from bai_engine.decode import SegmentDecoder
     from bai_engine.media import hls_status, plan_proxy, transcode
     from bai_engine.store.sessions import MediaPaths
-    from research.production_media_probe import identity, inspect
+    from evaluation.tools.production_media_probe import identity, inspect
 
     tools = Tools.resolve()
     original = tmp_path / "original.mp4"

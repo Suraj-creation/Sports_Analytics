@@ -90,6 +90,46 @@ def test_detector_carried_box_can_still_have_actual_current_frame_pose():
     assert carried[0].pose_frame_idx == 11
 
 
+@pytest.mark.parametrize("fresh_count", [2, 4])
+def test_appearance_is_only_acquired_for_fresh_resolved_rows_without_suppressing_pose(
+    monkeypatch, fresh_count,
+):
+    from bai_badminton.perception import players
+
+    calls = []
+
+    def histogram(crop):
+        calls.append(crop.shape)
+        return np.ones(64, np.float32) / 64
+
+    monkeypatch.setattr(players, "hsv_signature", histogram)
+    pose = Pose()
+    pipeline = PlayerPerception(None, pose, 30, max_players=fresh_count)
+    rows = [
+        PersonObs(
+            track_id=i + 1, bbox=np.asarray([2.0, 2.0, 12.0, 22.0]), conf=0.9,
+            raw_track_id=i + 1, detector_matched=True,
+        )
+        for i in range(fresh_count)
+    ]
+    rows.extend([
+        PersonObs(30, np.asarray([2.0, 2.0, 12.0, 22.0]), 0.9, detector_matched=False),
+        PersonObs(-1, np.asarray([2.0, 2.0, 12.0, 22.0]), 0.9, detector_matched=True),
+        PersonObs(40, np.asarray([2.0, 2.0, 12.0, 22.0]), 0.9, detector_matched=None),
+        PersonObs(50, np.asarray([2.0, 2.0, 12.0, 22.0]), 0.9, detector_matched=True),
+        PersonObs(50, np.asarray([2.0, 2.0, 12.0, 22.0]), 0.9, detector_matched=True),
+    ])
+    # Reused observations may carry old histograms; these must not survive.
+    for row in rows:
+        row.appearance = np.ones(64, np.float32)
+    pipeline._attach(12, np.zeros((30, 30, 3), np.uint8), rows, 1)
+    assert len(calls) == fresh_count
+    assert all(row.appearance is not None for row in rows[:fresh_count])
+    assert all(row.appearance is None for row in rows[fresh_count:])
+    assert len(pose.calls) == 1 and len(pose.calls[0][1]) == len(rows)
+    assert all(row.pose_frame_idx == 12 for row in rows)
+
+
 def test_carried_box_does_not_inherit_previous_pose_on_unscheduled_frame():
     pose = Pose()
     pipeline = PlayerPerception(None, pose, 30)

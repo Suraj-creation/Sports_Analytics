@@ -640,8 +640,8 @@ def register_domain_components(registry: ComponentRegistry) -> None:
                 kind=kind,
                 implementation=BASELINE_IMPLEMENTATIONS[kind],
                 version=(
-                    "4" if kind == "rally" else "3" if kind == "contact"
-                    else "2" if kind in {"identity", "stroke", "analytics"} else "1"
+                    "6" if kind == "contact" else "4" if kind == "rally" else "3" if kind == "stroke"
+                    else "2" if kind in {"identity", "analytics"} else "1"
                 ),
                 input_schema=f"badminton-{kind}-input:v1",
                 output_schema=f"badminton-{kind}-output:v3" if kind == "contact" else f"badminton-{kind}-output:v1",
@@ -690,7 +690,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
         ComponentContract(
             kind="contact",
             implementation="contact-motion-reliability-v1",
-            version="3",
+            version="6",
             input_schema="badminton-contact-input:v1",
             output_schema="badminton-contact-output:v3",
             interface=ContactInference,
@@ -710,7 +710,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
         ComponentContract(
             kind="contact",
             implementation="contact-evidence-v1",
-            version="2",
+            version="5",
             input_schema="badminton-contact-input:v1",
             output_schema="badminton-contact-output:v3",
             interface=ContactInference,
@@ -730,7 +730,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
         ComponentContract(
             kind="rally",
             implementation="rally-evidence-tracklets-v1",
-            version="4",
+            version="5",
             input_schema="badminton-rally-evidence:v2",
             output_schema="badminton-rally-output:v1",
             interface=AssociatedExitRallySegmentation,
@@ -745,6 +745,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
                     "qualified_event_singleton_exit_association:v1",
                     "optional_observed_bracket_image_curve:v1",
                     "typed_contact_temporal_admission:v1",
+                    "source_stamped_participant_motion:v1",
                 ],
                 "limitations": [
                     "VOD_available_window_only",
@@ -760,7 +761,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
         ComponentContract(
             kind="rally",
             implementation="rally-evidence-v2",
-            version="5",
+            version="6",
             input_schema="badminton-rally-evidence:v2",
             output_schema="badminton-rally-output:v1",
             interface=EvidenceRallySegmentation,
@@ -773,7 +774,7 @@ def register_domain_components(registry: ComponentRegistry) -> None:
                 "required_evidence": ["typed_frame_aligned_observation_quality"],
                 "optional_evidence": [
                     "bounded_estimated_trajectory",
-                    "independently_observed_body_motion",
+                    "source_stamped_participant_motion:v1",
                     "observed_image_top_exit_reentry",
                 ],
                 "image_exit_max_gap_s": 2.0,

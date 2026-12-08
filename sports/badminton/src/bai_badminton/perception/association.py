@@ -250,6 +250,10 @@ class _Hypothesis:
         return all(float(np.hypot(x - centre[0], y - centre[1])) <= spread for _, x, y, _ in samples)
 
 
+class _UnprojectablePointError(ValueError):
+    """A valid registration has no finite coordinate at this image point."""
+
+
 class CausalShuttleAssociation:
     """Bounded concurrent candidate memory, with explicit lifecycle and abstention.
 
@@ -341,10 +345,14 @@ class CausalShuttleAssociation:
         def mapped(point: tuple[float, float]) -> np.ndarray:
             if transform is None:
                 return np.asarray(point, dtype=float)
-            out = transform @ np.r_[point, 1.0]
-            if abs(out[2]) < 1e-12:
-                raise ValueError("association registration maps a point to infinity")
-            return out[:2] / out[2]
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                out = transform @ np.r_[point, 1.0]
+                if not np.isfinite(out).all() or abs(out[2]) < 1e-12:
+                    raise _UnprojectablePointError("association registration maps a point to infinity")
+                result = out[:2] / out[2]
+            if not np.isfinite(result).all():
+                raise _UnprojectablePointError("association registration maps a point to infinity")
+            return result
 
         context = epoch, transform is not None
         if self._context != context or (self._last_frame is not None and frame != self._last_frame + 1):
@@ -427,23 +435,43 @@ class CausalShuttleAssociation:
                 track.witnesses.popleft()
         self._tracks = [track for track in self._tracks if track.samples]
         allowed = [c for c in candidates if c.mask_allows_peak and c.peak_support > 0]
-        candidate_points = [mapped(c.peak_xy) for c in allowed]
 
         def mapped_spread(candidate: HeatmapCandidate, point: np.ndarray) -> float:
             spread = max(candidate.spread_px, 1e-6)
             if transform is None:
                 return spread
-            return max(
-                float(np.linalg.norm(mapped((candidate.peak_xy[0] + spread, candidate.peak_xy[1])) - point)),
-                float(np.linalg.norm(mapped((candidate.peak_xy[0], candidate.peak_xy[1] + spread)) - point)),
-                1e-6,
-            )
+            with np.errstate(over="ignore", invalid="ignore"):
+                horizontal = float(
+                    np.linalg.norm(mapped((candidate.peak_xy[0] + spread, candidate.peak_xy[1])) - point)
+                )
+                vertical = float(np.linalg.norm(mapped((candidate.peak_xy[0], candidate.peak_xy[1] + spread)) - point))
+            if not isfinite(horizontal) or not isfinite(vertical):
+                raise _UnprojectablePointError("association registration maps a spread to infinity")
+            return max(horizontal, vertical, 1e-6)
 
-        candidate_spreads = [mapped_spread(c, point) for c, point in zip(allowed, candidate_points, strict=True)]
+        # A nonsingular homography can still have a projective horizon inside
+        # the image. An unprojectable raw centroid, candidate peak or spread
+        # cannot authorize registered association. Preserve the raw image-space
+        # observation and reset only continuity; malformed matrices still
+        # fail the provider contract above.
+        try:
+            raw_point = mapped(raw) if raw is not None else None
+            candidate_points = [mapped(c.peak_xy) for c in allowed]
+            candidate_spreads = [mapped_spread(c, point) for c, point in zip(allowed, candidate_points, strict=True)]
+        except _UnprojectablePointError:
+            self._tracks.clear()
+            self._primary.clear()
+            self._candidate_history.clear()
+            self._moving_footprints.clear()
+            self._unavailable = True
+            return result("observed" if raw else "missing", "unknown", reason="registration_point_unavailable")
+        # All distances below compare the same pre-update hypothesis state.
+        # Compute its median descriptor once per track rather than once per
+        # candidate/track pair; assignment order and distance gates are exact.
+        descriptors = [track.descriptor() for track in self._tracks] if candidate_points else []
         pairs = []
         for ci, point in enumerate(candidate_points):
-            for ti, track in enumerate(self._tracks):
-                centre, spread = track.descriptor()
+            for ti, (centre, spread) in enumerate(descriptors):
                 scale = candidate_spreads[ci]
                 distance = float(np.linalg.norm(point - centre))
                 radius = float(np.hypot(spread, max(scale, 1e-6)))
@@ -469,25 +497,35 @@ class CausalShuttleAssociation:
                 assigned[ci] = track
             spread = candidate_spreads[ci]
             track.samples.append((frame, float(point[0]), float(point[1]), spread))
-        selected = None
-        if raw is not None and diagnostic.selected_masked_peak_xy is not None:
-            target = mapped(diagnostic.selected_masked_peak_xy)
-            distances = [(float(np.linalg.norm(point - target)), ci) for ci, point in enumerate(candidate_points)]
-            if distances:
-                distance, ci = min(distances)
-                if distance <= candidate_spreads[ci]:
-                    selected = assigned.get(ci)
-        contradictory = (
-            selected is not None
-            and selected.compact(self.stationary_samples)
-            and len(selected.witnesses) >= self.witness_samples
-        )
         if raw is None:
             self._primary.clear()
             self._candidate_history.clear()
             self._moving_footprints.clear()
             self._unavailable = True
             return result("missing", "unknown", reason="no_accepted_raw_observation")
+
+        # The masked argmax may be inside a component whose global maximum
+        # lies outside the mask or outside the retained top-K. The raw model
+        # coordinate is still a valid current observation, but a nearby
+        # component is not proof of which hypothesis produced it. Bind static
+        # contradictions and continuous association to the exact eligible peak.
+        target = _provider_point(diagnostic.selected_masked_peak_xy)
+        exact = [
+            ci for ci, candidate in enumerate(allowed)
+            if threshold is not None
+            and candidate.selected_peak
+            and candidate.above_inference_threshold
+            and candidate.peak_support >= threshold
+            and _provider_point(candidate.peak_xy) == target
+        ]
+        selected = assigned.get(exact[0]) if len(exact) == 1 else None
+        if selected is None:
+            self._primary.clear()
+            self._candidate_history.clear()
+            self._moving_footprints.clear()
+            self._unavailable = True
+            return result("observed", "unknown", reason="selected_masked_peak_binding_unavailable")
+        contradictory = selected.compact(self.stationary_samples) and len(selected.witnesses) >= self.witness_samples
 
         # Retain actual above-threshold candidates, never floor centroids or
         # extrapolations. Four observed frames establish positive motion;
@@ -577,7 +615,8 @@ class CausalShuttleAssociation:
                     if continuation_ambiguity or len(choices) > 1 or len(paths) > 1
                     else "coobserved_competing_static_hypothesis",
                 )
-        point = mapped(alternative.peak_xy) if alternative is not None else mapped(raw)
+        point = mapped(alternative.peak_xy) if alternative is not None else raw_point
+        assert point is not None
         self._primary.append((frame, point))
         if len(self._primary) == 4 and self._primary[-1][0] - self._primary[0][0] == 3:
             displacement = float(np.linalg.norm(self._primary[-1][1] - self._primary[0][1])) / 3

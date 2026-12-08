@@ -12,6 +12,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 
 CHECKPOINT_SHA256 = "ce171fe160b3608f5e4c19489774991419be965b1d6f4bdccc4b4cfd2ef95347"
@@ -98,7 +99,10 @@ class OSNetAppearanceEmbedder:
         rounded = np.rint(b)
         if np.any(rounded[:, 2] <= rounded[:, 0]) or np.any(rounded[:, 3] <= rounded[:, 1]):
             raise ValueError("crop is empty")
-        rgb = np.ascontiguousarray(frame[:, :, ::-1])
+        # OpenCV performs this byte-exact channel permutation in optimized native
+        # code. The vendor still receives a contiguous RGB uint8 frame and keeps
+        # the same crop, resize, and normalization contract.
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         result = np.asarray(self._embedder(rgb, b), dtype=np.float32)
         if result.shape != (len(b), 512) or not np.isfinite(result).all():
             raise ValueError("model returned invalid embeddings")

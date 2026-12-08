@@ -41,6 +41,7 @@ def fake_rapidocr(monkeypatch, tmp_path, providers):
                 intra_op_num_threads=params.get("EngineConfig.onnxruntime.intra_op_num_threads", 0),
                 inter_op_num_threads=params.get("EngineConfig.onnxruntime.inter_op_num_threads", 0),
             )
+        components["text_rec"].rec_batch_num = params.get("Rec.rec_batch_num", 6)
         return SimpleNamespace(cfg=SimpleNamespace(**cfg), **components)
 
     monkeypatch.setattr(rapidocr, "RapidOCR", create, raising=False)
@@ -125,7 +126,8 @@ def test_ignored_explicit_thread_count_is_rejected(monkeypatch, tmp_path):
         ScoreboardReader.load(25, num_threads=4)
 
 
-@pytest.mark.parametrize("params", [{}, {"num_threads": 4}])
+@pytest.mark.parametrize("params", [{}, {"num_threads": 4}, {"rec_batch_num": 1},
+                                    {"num_threads": 4, "rec_batch_num": 1}])
 def test_pipeline_passes_backend_records_actual_ref_and_exposes_fallback(monkeypatch, params):
     perception = BadmintonPerception.__new__(BadmintonPerception)
     perception.models, perception.degraded = {}, []
@@ -197,3 +199,43 @@ def test_capability_reports_actual_ocr_versions_weights_and_fallback(tmp_path):
     assert capability["runtime"] == session.perception.scoreboard.runtime
     assert "PP-OCRv6_det_small.onnx via CPUExecutionProvider" in capability["reason"]
     assert "onnx-cuda" in capability["reason"]
+
+
+@pytest.mark.parametrize("value", [0, -1, True, 1.5, "1"])
+def test_invalid_recognition_batch_rejected(value):
+    with pytest.raises(ValueError, match="positive integer"):
+        ScoreboardReader.load(30, rec_batch_num=value)
+
+
+def test_explicit_recognition_batch_retains_weights_and_verifies_actual_runtime(monkeypatch, tmp_path):
+    calls = fake_rapidocr(monkeypatch, tmp_path, ["CUDAExecutionProvider", "CPUExecutionProvider"])
+    reader = ScoreboardReader.load(30, backend="onnx-cuda", rec_batch_num=1)
+    assert calls == [{"EngineConfig.onnxruntime.use_cuda": True, "Rec.rec_batch_num": 1}]
+    assert reader.runtime["requested_rec_batch_num"] == 1
+    assert reader.runtime["actual_rec_batch_num"] == 1
+    assert reader.ocr.text_rec.rec_batch_num == 1
+
+
+def test_recognition_batch_not_honored_is_not_silently_accepted(monkeypatch, tmp_path):
+    fake_rapidocr(monkeypatch, tmp_path, ["CUDAExecutionProvider"])
+    original = sys.modules["rapidocr"].RapidOCR
+
+    def ignored(*, params):
+        result = original(params=params)
+        result.text_rec.rec_batch_num = 6
+        return result
+
+    monkeypatch.setattr(sys.modules["rapidocr"], "RapidOCR", ignored)
+    with pytest.raises(RuntimeError, match="did not honor explicit rec_batch_num"):
+        ScoreboardReader.load(30, backend="onnx-cuda", rec_batch_num=1)
+
+
+def test_pascal_vod_profile_changes_only_recognition_batch():
+    from bai_engine.config import REPO_ROOT, load_profile
+
+    directory = REPO_ROOT / "config" / "profiles"
+    baseline = load_profile("gpu-rtx4000", directory).model_dump(mode="json", exclude={"name", "description"})
+    candidate = load_profile("gpu-pascal-vod", directory).model_dump(mode="json", exclude={"name", "description"})
+    assert "rec_batch_num" not in baseline["ocr"]["params"]
+    baseline["ocr"]["params"]["rec_batch_num"] = 1
+    assert candidate == baseline

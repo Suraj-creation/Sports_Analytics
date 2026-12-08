@@ -2,8 +2,8 @@
 
 import pytest
 
-from research import validate_redis_runtime as harness
-from research.validate_redis_runtime import Report, ValidationRuntimeError, fresh_output, validate_redis_url
+from evaluation.tools import validate_redis_runtime as harness
+from evaluation.tools.validate_redis_runtime import Report, ValidationRuntimeError, fresh_output, validate_redis_url
 
 
 def test_redis_harness_requires_explicit_private_service_confirmation():

@@ -30,7 +30,17 @@ def _valid_box(snapshot: ParticipantSnapshot) -> bool:
 def _pose(snapshot: ParticipantSnapshot, window: WindowObs, index: int) -> NDArray[np.float64] | None:
     assert window.pose_stride is not None
     stride = int(window.pose_stride[index])
-    if stride <= 0 or (window.frame0 + index) % stride or snapshot.kps is None:
+    frame = window.frame0 + index
+    # A scheduled pose tick is not evidence that a retained result was
+    # measured on this frame. Match the source-stamp contract of the other
+    # temporal consumers even when a pose array remains on a carried box.
+    if (
+        stride <= 0
+        or frame % stride
+        or type(snapshot.pose_frame_idx) is not int
+        or snapshot.pose_frame_idx != frame
+        or snapshot.kps is None
+    ):
         return None
     pose = np.asarray(snapshot.kps)
     if pose.shape != (17, 3):
@@ -38,42 +48,73 @@ def _pose(snapshot: ParticipantSnapshot, window: WindowObs, index: int) -> NDArr
     return np.asarray(pose[np.asarray(_JOINTS)], dtype=np.float64)
 
 
-def _pair_motion(window: WindowObs, snapshots: list[ParticipantSnapshot], left: int, right: int) -> float | None:
-    first, last = snapshots[0], snapshots[-1]
-    height = (float(first.bbox[3] - first.bbox[1]) + float(last.bbox[3] - last.bbox[1])) / 2
-    if height <= 0:
-        return None
-    measures = []
-    # A scheduled detector miss may not be bridged by a stale box.
-    if all(s.detector_observed is True and s.detector_matched is True for s in (first, last)) and all(
-        s.detector_observed is not True or s.detector_matched is True for s in snapshots
-    ):
-        center0 = (first.bbox[:2] + first.bbox[2:]) / 2
-        center1 = (last.bbox[:2] + last.bbox[2:]) / 2
-        measures.append(float(np.linalg.norm(center1 - center0)) / height)
-    pose0, pose1 = _pose(first, window, left), _pose(last, window, right)
-    if pose0 is not None and pose1 is not None:
-        assert window.pose_stride is not None
-        usable = np.isfinite(pose0).all(axis=1) & np.isfinite(pose1).all(axis=1)
-        usable &= (pose0[:, 2] >= 0.3) & (pose1[:, 2] >= 0.3)
-        # At least two joints must remain supported through every scheduled pose.
-        for offset, snapshot in enumerate(snapshots):
-            index = left + offset
-            stride = int(window.pose_stride[index])
+def _episode_motion(
+    window: WindowObs,
+    frames: list[dict[str, ParticipantSnapshot]],
+    participant_id: str,
+    lo: int,
+    right: int,
+    minimum_span: int,
+    min_body_fraction: float,
+) -> bool | None:
+    """Evaluate every eligible left endpoint with one backward context scan.
+
+    All candidate brackets share the same right endpoint. A broken episode
+    excludes every longer bracket; a scheduled detector miss or missing joint
+    similarly invalidates only its own evidence channel for longer brackets.
+    Reusing this suffix state avoids repeatedly validating the same snapshots.
+    """
+    last = frames[right][participant_id]
+    pose1 = _pose(last, window, right)
+    usable = np.isfinite(pose1).all(axis=1) & (pose1[:, 2] >= 0.3) if pose1 is not None else None
+    box_contiguous = last.detector_observed is True and last.detector_matched is True
+    known = False
+    for left in range(right, lo - 1, -1):
+        first = frames[left].get(participant_id)
+        if (
+            first is None
+            or first.track_id != last.track_id
+            or first.observation_id != last.observation_id
+            or not has_target_court_provenance(first)
+            or not _valid_box(first)
+        ):
+            break
+        box_contiguous &= first.detector_observed is not True or first.detector_matched is True
+
+        # At least two joints must remain supported through every scheduled
+        # current-source pose; an unscheduled frame contributes neither a
+        # measurement nor a contradiction.
+        pose0 = None
+        if usable is not None:
+            assert window.pose_stride is not None
+            stride = int(window.pose_stride[left])
             if stride <= 0:
-                usable[:] = False
-                break
-            if (window.frame0 + index) % stride == 0:
-                pose = _pose(snapshot, window, index)
-                if pose is None:
-                    usable[:] = False
-                    break
-                usable &= np.isfinite(pose).all(axis=1) & (pose[:, 2] >= 0.3)
-        if usable.sum() >= 2:
+                usable = None
+            elif (window.frame0 + left) % stride == 0:
+                pose0 = _pose(first, window, left)
+                if pose0 is None:
+                    usable = None
+                else:
+                    usable &= np.isfinite(pose0).all(axis=1) & (pose0[:, 2] >= 0.3)
+
+        if right - left < minimum_span:
+            continue
+        height = (float(first.bbox[3] - first.bbox[1]) + float(last.bbox[3] - last.bbox[1])) / 2
+        if height <= 0:
+            continue
+        if box_contiguous and first.detector_observed is True and first.detector_matched is True:
+            known = True
+            center0 = (first.bbox[:2] + first.bbox[2:]) / 2
+            center1 = (last.bbox[:2] + last.bbox[2:]) / 2
+            if float(np.linalg.norm(center1 - center0)) / height >= min_body_fraction:
+                return True
+        if pose0 is not None and pose1 is not None and usable is not None and usable.sum() >= 2:
+            known = True
             displacement = np.linalg.norm(pose1[usable, :2] - pose0[usable, :2], axis=1) / height
             # One jittering wrist cannot establish independent body motion.
-            measures.append(float(np.partition(displacement, -2)[-2]))
-    return max(measures) if measures else None
+            if float(np.partition(displacement, -2)[-2]) >= min_body_fraction:
+                return True
+    return False if known else None
 
 
 def observed_participant_motion(
@@ -89,7 +130,8 @@ def observed_participant_motion(
     Two to four current target-court episodes are required. Pairs span at least
     half the configured window and share uninterrupted episode/track/birth and
     court provenance. Fresh matched boxes or actually scheduled confident poses
-    support displacement; carried boxes alone never do. ``False`` means adequate
+    stamped with the current source frame support displacement; carried boxes
+    alone never do. ``False`` means adequate
     observed displacement below the guard, not proof of inactivity or rally end.
     The defaults are prespecified exploratory guards, not calibrated confidence.
     """
@@ -116,25 +158,11 @@ def observed_participant_motion(
     ):
         return None
     adequate = 0
-    for participant_id, last in current.items():
-        known = False
-        for left in range(lo, index - minimum_span + 1):
-            snapshots = [frame.get(participant_id) for frame in frames[left : index + 1]]
-            if any(
-                s is None
-                or s.track_id != last.track_id
-                or s.observation_id != last.observation_id
-                or not has_target_court_provenance(s)
-                or not _valid_box(s)
-                for s in snapshots
-            ):
-                continue
-            motion = _pair_motion(window, [s for s in snapshots if s is not None], left, index)
-            if motion is not None:
-                known = True
-                if motion >= min_body_fraction:
-                    return True
-        adequate += int(known)
+    for participant_id in current:
+        motion = _episode_motion(window, frames, participant_id, lo, index, minimum_span, min_body_fraction)
+        if motion is True:
+            return True
+        adequate += int(motion is not None)
     return False if adequate == len(current) else None
 
 

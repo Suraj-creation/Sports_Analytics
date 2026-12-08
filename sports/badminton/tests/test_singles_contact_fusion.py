@@ -40,6 +40,7 @@ def setup(tmp_path: Path, count: int = 2):
     store = EventStore(tmp_path / "events.sqlite", "S1")
     engine = BadmintonMatchEngine("S1", EngineConfig(fps=30, frame_width=1280, frame_height=720), store)
     engine._participant_frames = frames
+    engine._temporal_valid = [True] * n  # controlled same-view observation context
     engine._last_frame = n - 1
     engine._window = lambda *_: window
     engine._handle_fsm = lambda *_: None
@@ -136,6 +137,7 @@ def test_stronger_trajectory_only_peak_cannot_hide_a_supported_neighbor(tmp_path
     with EventStore(tmp_path / "peak.sqlite", "S1") as store:
         engine = BadmintonMatchEngine("S1", EngineConfig(fps=30, frame_width=1280, frame_height=720), store)
         engine._window = lambda *_: window
+        engine._temporal_valid = [True] * window.n
         engine._last_frame = 59
         engine._handle_fsm = lambda *_: None
         accepted = []

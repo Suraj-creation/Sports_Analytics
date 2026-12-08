@@ -26,7 +26,13 @@ class SportSession(Protocol):
         """Warm start from frames sampled across the video (background models, calibration proposal)."""
 
     def perceive(self, chunk: DecodedChunk) -> Any:
-        """Run perception on a decoded chunk (GPU-heavy, may run out of order for seek previews)."""
+        """Return a plugin-owned payload with integer inclusive ``start``/``end``.
+
+        Bounds (attributes or mapping keys) must match the decoded canonical
+        interval, including an incomplete final segment. Missing observations
+        are represented inside that interval, not by shortening it. Stateless
+        plugins may receive seek previews out of order; sequential plugins opt out.
+        """
 
     def ingest(self, perception: Any) -> None:
         """Feed perception **in frame order** to the temporal engine."""

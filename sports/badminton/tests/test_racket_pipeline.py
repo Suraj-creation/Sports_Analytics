@@ -14,11 +14,11 @@ from bai_badminton.plugin import BadmintonSession
 from bai_engine.config import ModelChoice
 
 
-def window():
+def window(*, frame0=0):
     track = Track.from_arrays(np.array([70, 80, 90, 100, 90, 80, 70.0]), np.full(7, 100.0), np.ones(7, bool))
     person = PlayerSeries.empty(7)
     person.bbox[:] = [80, 180, 120, 380]
-    return WindowObs(0, 30, track, {"one": person})
+    return WindowObs(frame0, 30, track, {"one": person})
 
 
 def racket():
@@ -39,11 +39,15 @@ def test_racket_overlap_contributes_actual_equipment_evidence_and_hitter():
 
 
 def test_episode_window_preserves_observed_racket_without_holding_it():
-    w = window()
+    w = window(frame0=100)
     frames = [
         {
             "episode": ParticipantSnapshot(
-                1, w.players["one"].bbox[i], None, (0, -3), "birth", True, True, racket=racket() if i == 3 else None
+                1, w.players["one"].bbox[i], None, (0, -3), "birth", True, True,
+                racket=racket() if i in (3, 4, 5) else None,
+                # Frame 104 carries the older equipment observation; frame 105
+                # has legacy geometry with no source stamp. Neither is new evidence.
+                racket_frame_idx=103 if i in (3, 4) else None,
             )
         }
         for i in range(7)
@@ -51,6 +55,8 @@ def test_episode_window_preserves_observed_racket_without_holding_it():
     episode = participant_window(w, frames, restrict_target_court=True)
     assert episode.players["episode"].racket[3] == racket()
     assert episode.players["episode"].racket[2] is None
+    assert episode.players["episode"].racket[4] is None
+    assert episode.players["episode"].racket[5] is None
 
 
 def test_diagnostic_codec_retains_equipment_observation():
@@ -70,7 +76,7 @@ def test_explicit_builtin_racket_stage_never_touches_registry():
     perception.models, perception.runtimes, perception.degraded = {}, {}, []
     detector = perception._load_racket(ModelChoice(model="racket_geometry_v1", backend="opencv-cpu"))
     assert detector is not None
-    assert perception.models["racket"] == "racket_geometry_v1@1"
+    assert perception.models["racket"] == "racket_geometry_v1@2"
     assert perception.runtimes["racket"]["actual_backend"] == "opencv-cpu"
     assert perception._load_racket(None) is None
 

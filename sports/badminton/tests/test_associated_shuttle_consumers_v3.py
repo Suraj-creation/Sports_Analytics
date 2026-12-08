@@ -101,7 +101,9 @@ def _encoded_selection(tmp_path):
 
 def test_codec_preserves_raw_and_distinct_current_selected_peak(tmp_path):
     session, record = _encoded_selection(tmp_path)
-    assert record["v"] == 25
+    # The later observed-context codec retained the selected/current raw
+    # association contract. This assertion was stale after that promotion.
+    assert record["v"] == 26
     decoded = session.decode_perception(msgpack.packb(record, use_bin_type=True), diagnostic=True).frames[0]
     assert decoded.shuttle_xy == (500.0, 400.0)
     assert decoded.shuttle_conf == 0.92

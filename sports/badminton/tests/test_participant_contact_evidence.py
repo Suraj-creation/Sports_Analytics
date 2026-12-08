@@ -6,6 +6,7 @@ import importlib.util
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from bai_badminton.events.contact import ContactCandidate
 from bai_badminton.observations import WindowObs
@@ -171,3 +172,31 @@ def test_engine_requires_consistent_observed_motion_before_classification(tmp_pa
     )
     engine._shuttle_around = lambda frame: (track, 0)
     assert engine._post_contact_kinematics(0) == (None, None)
+
+
+@pytest.mark.parametrize("selected", [None, "participant-epoch-000002", "participant-epoch-000001"])
+def test_independent_geometry_cannot_override_selected_provider_attribution(tmp_path, selected):
+    from dataclasses import replace
+
+    from bai_badminton.engine import BadmintonMatchEngine, EngineConfig
+    from bai_badminton.events.contact import build_contact_evidence
+    from bai_engine.store import EventStore
+
+    with EventStore(tmp_path / "attribution.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine("S1", EngineConfig(fps=30, frame_width=1280, frame_height=720), store)
+        engine._participant_frames = _frames([0, 100, 200, 300])
+        window = _window()
+        proposed = ContactCandidate(frame=3, player_id=selected, p=.8, shuttle_xy=(100., 100.))
+        candidate = replace(proposed, player_id=None, evidence=build_contact_evidence(window, proposed))
+        engine._on_contact(candidate, window)
+        contact = store.query(types=["contact"])[0]
+        result = contact.payload["participant_hypothesis"]
+        assert contact.actors.player_id is None
+        if selected == "participant-epoch-000001":
+            assert result["status"] == "provisional"
+            assert result["participant_id"] == selected
+        else:
+            assert result["status"] == "unresolved"
+            assert result["participant_id"] is None
+            assert result["selected_provider_target"] == selected
+            assert result["independent_candidate"] == "participant-epoch-000001"

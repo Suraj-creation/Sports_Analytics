@@ -242,7 +242,75 @@ def test_masked_raw_target_is_retained_even_when_not_a_retained_candidate_peak()
     )
     assert value.raw_masked_peak_xy == target
     assert value.selected_xy == target and value.selected_candidate_rank is None
+    assert value.status == "observed" and value.association_status == "unknown"
     assert ShuttleObservationEvidence.from_dict(value.to_dict()).raw_masked_peak_xy == target
+
+
+def test_exact_masked_peak_binding_does_not_borrow_nearby_static_hypothesis():
+    provider = taught()
+    # A nearby retained component peak is not the actual masked maximum.
+    # Proximity alone cannot attach its static contradiction to this raw peak.
+    target = (501.0, 400.0)
+    d = ShuttleDiagnostic(
+        (candidate(1, FLOOR), candidate(2, (280.0, 100.0))),
+        0.95, 0.7, 0.5, 0.1, "accepted", 1,
+        decoded_xy=target, selected_masked_peak_xy=target,
+    )
+    result = provider.update(15, epoch=0, raw_xy=target, raw_support=0.7, diagnostic=d, image_valid=True)
+    assert result.raw_xy == result.selected_xy == target
+    assert result.status == "observed" and result.association_status == "unknown"
+    assert result.selection_coordinate_source == "raw_model_coordinate"
+    assert not result.competing_motion_frames
+    assert not provider._primary and not provider._candidate_history and not provider._moving_footprints
+    assert update(provider, 16, (292.0, 100.0), (FLOOR,)).association_status == "reacquisition"
+
+
+def test_recorded_mask_edge_observation_does_not_claim_continuous_candidate_binding():
+    # Model coordinates at canonical Test1 candidate-v7 frame713; not physical
+    # GT. The component maximum at y670 is outside the mask while its masked
+    # maximum at y665 remains a real observation. Retained peaks cannot bind it.
+    raw = (400.01911974207087, 664.0542600784784)
+    target = (400.0, 665.0)
+    d = ShuttleDiagnostic(
+        (
+            candidate(1, (400.0, 670.0), support=0.8, mask=False),
+            candidate(2, (615.0, 322.5), support=0.2, above=False),
+            candidate(3, (575.0, 307.5), support=0.2, above=False),
+        ),
+        0.8, 0.7, 0.5, 0.1, "accepted", 1,
+        decoded_xy=raw, selected_masked_peak_xy=target,
+    )
+    provider = CausalShuttleAssociation(fps=30)
+    result = provider.update(713, epoch=0, raw_xy=raw, raw_support=0.7, diagnostic=d, image_valid=True)
+    assert result.raw_xy == result.selected_xy == raw
+    assert result.association_status == "unknown"
+    assert result.raw_masked_peak_xy == target and result.selected_model_support == 0.7
+
+
+@pytest.mark.parametrize("exclude_global_peak", [False, True])
+def test_real_decoder_and_component_summary_agree_on_selected_peak_authority(exclude_global_peak):
+    from bai_badminton.perception.tracknet import heatmap_to_point
+
+    heatmap = np.zeros((6, 6), dtype=np.float32)
+    heatmap[2, 3] = 0.9
+    heatmap[2, 2] = 0.8
+    mask = np.ones_like(heatmap, dtype=np.uint8)
+    mask[2, 3] = 0 if exclude_global_peak else 1
+    raw = heatmap_to_point(heatmap, 0.5, mask)
+    assert raw is not None
+    diagnostic = summarize_heatmap(
+        heatmap, 0.5, mask, scale=(1.0, 1.0),
+        selection=DiagnosticSelection(top_k=3), window_votes=1, decoded_xy=raw[:2],
+    )
+    assert diagnostic.reason == "accepted" and len(diagnostic.candidates) == 1
+    assert diagnostic.candidates[0].selected_peak is not exclude_global_peak
+    assert diagnostic.candidates[0].mask_allows_peak is not exclude_global_peak
+    result = CausalShuttleAssociation(fps=30).update(
+        0, epoch=0, raw_xy=raw[:2], raw_support=raw[2], diagnostic=diagnostic, image_valid=True,
+    )
+    assert result.raw_xy == result.selected_xy == raw[:2]
+    assert result.raw_model_support == result.selected_model_support == raw[2]
+    assert result.association_status == ("unknown" if exclude_global_peak else "tracked")
 
 
 def test_missing_diagnostic_keeps_unknown_raw_mask_target_and_legacy_cannot_claim_it():

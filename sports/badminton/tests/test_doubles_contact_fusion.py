@@ -55,6 +55,7 @@ def test_advance_uses_four_episodes_for_contact_scoring_without_named_actor(tmp_
                                   EventStore(tmp_path / "events.sqlite", "S1"))
     engine._multi_person_identity_ambiguous = True
     engine._participant_frames = frames()
+    engine._temporal_valid = [True] * 7  # controlled same-view observation context
     engine._last_frame = 6
     engine._window = lambda *_: window()
     engine._handle_fsm = lambda *_: None
@@ -175,6 +176,7 @@ def test_ambiguous_singles_does_not_enable_doubles_contact_fusion(tmp_path: Path
     )
     engine._multi_person_identity_ambiguous = True
     engine._participant_frames = frames()
+    engine._temporal_valid = [True] * 7
     engine._last_frame = 6
     engine._window = lambda *_: window()
     engine._handle_fsm = lambda *_: None

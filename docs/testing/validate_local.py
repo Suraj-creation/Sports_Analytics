@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_ROOTS = (".", "engine/src", "sports/badminton/src", "apps/api/src", "agents/src", "research/src")
+SOURCE_ROOTS = (".", "engine/src", "sports/badminton/src", "apps/api/src", "agents/src", "evaluation/src")
 PACKAGES = (
     "pytest",
     "numpy",

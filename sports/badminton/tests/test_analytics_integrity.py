@@ -104,22 +104,39 @@ def test_heatmap_does_not_bridge_nonfinite_gap_or_admit_below_margin() -> None:
 def samples(
     xs: list[float | None], frames: list[int], *, quality: float = 0.9, tracks: list[int] | None = None
 ) -> list[TrackSample]:
+    # These are synthetic fresh detector matches in one valid camera/context
+    # epoch. A track switch implies a new observed episode, not durable identity.
+    context = "test:shot0:content0:coordinate0"
     out = []
     for i, (frame, x) in enumerate(zip(frames, xs, strict=True)):
+        track = tracks[i] if tracks else 1
         out.append(
             TrackSample(
                 frame_idx=frame,
                 obj=TrackObject.PLAYER,
-                track_id=tracks[i] if tracks else 1,
+                track_id=track,
                 player_id="P1",
+                participant_observation_id=f"test:episode:{track}",
+                context_id=context,
+                detector_observed=True,
+                detector_matched=True,
                 court_x=x,
                 court_y=0 if x is not None else None,
                 conf=0.9,
             )
         )
+    # Keep camera observations and detector ticks across dropped player rows.
+    # A missing player on a detector tick is not an intentionally skipped tick.
+    for frame in range(min(frames), max(frames) + 1):
         out.append(
             TrackSample(
-                frame_idx=frame, obj=TrackObject.CAMERA, track_id=0, conf=quality, cam=(1, 0, 0, 0, 1, 0, 0, 0, 1)
+                frame_idx=frame,
+                obj=TrackObject.CAMERA,
+                track_id=0,
+                context_id=context,
+                detector_observed=True,
+                conf=quality,
+                cam=(1, 0, 0, 0, 1, 0, 0, 0, 1),
             )
         )
     return out
@@ -172,7 +189,28 @@ def test_spatial_estimate_keeps_measured_stillness_and_suppresses_jitter(tmp_pat
 def test_spatial_distance_accepts_continuous_measured_motion(tmp_path: Path) -> None:
     result = spatial_fold(tmp_path, samples([i / 30 for i in range(31)], list(range(31))))
     assert 0.8 <= result["distance_m"] <= 1
-    assert result["distance_quality"]["method"] == "court_path_v2"
+    assert result["distance_quality"]["method"] == "court_path_v3_observed_context"
+
+
+@pytest.mark.parametrize(
+    "obj,field",
+    [
+        (TrackObject.PLAYER, "context_id"),
+        (TrackObject.CAMERA, "context_id"),
+        (TrackObject.PLAYER, "participant_observation_id"),
+        (TrackObject.PLAYER, "detector_observed"),
+        (TrackObject.PLAYER, "detector_matched"),
+    ],
+)
+def test_spatial_distance_withholds_without_current_observation_context(
+    tmp_path: Path, obj: TrackObject, field: str
+) -> None:
+    rows = samples([i / 30 for i in range(31)], list(range(31)))
+    rows = [row.model_copy(update={field: None}) if row.obj == obj else row for row in rows]
+    result = spatial_fold(tmp_path, rows)
+    assert result["distance_m"] is None
+    assert result["distance_quality"]["status"] == "unavailable"
+    assert result["distance_quality"]["segments"] == 0
 
 
 def test_receiver_feet_are_not_reported_as_a_shuttle_landing(tmp_path: Path) -> None:

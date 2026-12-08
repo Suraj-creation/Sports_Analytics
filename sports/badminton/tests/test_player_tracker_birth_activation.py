@@ -128,10 +128,17 @@ def test_tracking_contract_and_cache_identity_record_new_algorithm(tmp_path):
         Profile(name="birth-contract"), ModelRegistry(model_dir), 30.0, model_dir, match_format="unknown"
     )
     try:
-        # The birth policy is retained, while the scene-only foreground policy
-        # changes the registered component/cache identity independently.
-        assert perception.component_metadata["tracking"]["contract"]["version"] == "5"
-        assert perception.models["tracking"] == "court-player-episodes-v1@5"
+        # The birth policy is retained. The current detector probe diagnostic
+        # snapshot changes the registered component/cache identity, not the
+        # tracking evidence admission or birth policy.
+        contract = perception.component_metadata["tracking"]["contract"]
+        assert contract["version"] == "9"
+        assert (
+            contract["declaration"]["layout_probe_diagnostics"]
+            == "optional_current_probe_snapshot_no_duplicate_forward"
+        )
+        assert perception.models["tracking"] == "court-player-episodes-v1@9"
+        assert contract["declaration"]["appearance_output"] == "unique_current_detector_matched_identity_v2"
         assert perception.identity_policy["policy"] == "bytetrack_birth_activation_v2"
         assert perception.identity_policy["tracking_activation"] == "initial_observation_counts_v2"
         assert perception.identity_policy["court_membership"] == "court_origin_observed_continuity_v3"

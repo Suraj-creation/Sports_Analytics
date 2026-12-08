@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from bai_badminton.court import fit_homography
+from bai_badminton.court import Homography, fit_homography
 from bai_badminton.perception.players import CourtROI
 from bai_badminton.perception.tracknet import heatmap_to_point
 
@@ -25,6 +25,27 @@ def test_player_margin_is_in_metres_at_both_ends():
         for x, expected in ((3.2, True), (4.1, False), (8.0, False)):
             px, py = h.court_to_image(np.array([[x, y]]))[0]
             assert roi.contains_feet(np.array([px - 10, py - 80, px + 10, py])) == expected
+
+
+@pytest.mark.parametrize("feet_x", [100.0, 100.0 + 1e-6])
+@pytest.mark.parametrize("allow_runoff", [False, True])
+def test_projective_horizon_is_not_an_observed_player_at_court_center(feet_x, allow_runoff):
+    # The inverse is invertible, but this pixel lies on (or within the
+    # backend's zero-denominator region around) the projective horizon.
+    inverse = np.array([[0.01, 0, -0.9], [0, 0.01, -0.5], [0.01, 0, -1.0]], float)
+    h = Homography(np.linalg.inv(inverse), 0, 4)
+    roi = CourtROI(np.array([[0, 0], [300, 0], [300, 100], [0, 100]], np.float32), homography=h)
+    # OpenCV returns the placeholder (0,0) rather than a finite measurement.
+    np.testing.assert_array_equal(h.image_to_court(np.array([[feet_x, 50.0]])), [[0.0, 0.0]])
+    assert not roi.contains_feet(np.array([feet_x - 10, 10, feet_x + 10, 50]), allow_runoff=allow_runoff)
+    # Ordinary finite points keep the original runoff admission.
+    assert roi.contains_feet(np.array([190.0, 10.0, 210.0, 50.0]), allow_runoff=allow_runoff)
+
+
+def test_singular_roi_projection_abstains_instead_of_throwing():
+    h = Homography(np.zeros((3, 3)), 0, 4)
+    roi = CourtROI(np.array([[0, 0], [300, 0], [300, 100], [0, 100]], np.float32), homography=h)
+    assert not roi.contains_feet(np.array([90.0, 10.0, 110.0, 50.0]))
 
 
 def test_airborne_region_retains_high_shuttle_and_excludes_other_side():

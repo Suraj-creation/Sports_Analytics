@@ -93,7 +93,7 @@ def main():
         HERE / "run_pre_test03_regression.py",
         HERE / "analyse_native_completed_run.py",
         HERE / "export_native_completed_heatmaps.py",
-        TOOL_ROOT / "research/scene_epoch_audit_v3.py",
+        TOOL_ROOT / "evaluation/tools/scene_epoch_audit_v3.py",
     ]
     tool_hashes = {str(p): sha(p) for p in source_tool_paths}
     output.mkdir(parents=True)

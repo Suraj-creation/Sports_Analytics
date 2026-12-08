@@ -207,3 +207,45 @@ def test_evidence_schema_roundtrip_and_immutable_source_identity():
         ShuttleObservationEvidence.from_dict({**value.to_dict(), "schema": "unversioned"})
     with pytest.raises(ValueError):
         ShuttleObservationEvidence.from_dict({**value.to_dict(), "selected_xy": [500, 400]})
+
+
+@pytest.mark.parametrize("kind", ["raw", "candidate_peak", "spread_endpoint"])
+def test_unprojectable_registration_preserves_raw_image_observation_without_continuity(kind):
+    provider = CausalShuttleAssociation(fps=30)
+    transform = np.array([[1., 0., 0.], [0., 1., 0.], [1., 0., -100.]])
+    assert np.linalg.det(transform) != 0
+    # Build ordinary registered history, then cross the projective horizon.
+    assert update(provider, 0, (200., 30.), image_to_reference=transform).association_status == "tracked"
+    if kind == "raw":
+        # The raw weighted centroid can differ from a diagnostic peak.
+        point, diag = (100., 30.), diagnostic((101., 30.))
+    elif kind == "candidate_peak":
+        point, diag = (200., 30.), diagnostic((200., 30.), ((100., 50.),))
+    else:
+        # Candidate spread=6, so the x+spread projection is undefined.
+        point, diag = (94., 30.), diagnostic((94., 30.))
+    result = provider.update(
+        1, epoch=0, raw_xy=point, raw_support=.8, diagnostic=diag,
+        image_valid=True, image_to_reference=transform,
+    )
+    assert result.status == "observed"
+    assert result.raw_xy == result.selected_xy == point
+    assert result.association_status == "unknown"
+    assert result.reasons == ("registration_point_unavailable",)
+    assert provider.retained_tracks == 0 and provider.retained_samples == 0
+    following = update(provider, 2, (200., 30.), image_to_reference=transform)
+    assert following.association_status == "reacquisition"
+    # Abstention does not reset chronology: duplicate updates are still invalid.
+    with pytest.raises(ValueError, match="increasing frame order"):
+        update(provider, 2, (200., 30.), image_to_reference=transform)
+
+
+def test_unprojectable_registration_with_no_raw_observation_remains_missing():
+    provider = CausalShuttleAssociation(fps=30)
+    transform = np.array([[1., 0., 0.], [0., 1., 0.], [1., 0., -100.]])
+    result = provider.update(
+        0, epoch=0, raw_xy=None, raw_support=0.,
+        diagnostic=diagnostic(None, ((100., 30.),)), image_valid=True, image_to_reference=transform,
+    )
+    assert result.status == "missing" and result.association_status == "unknown"
+    assert result.raw_xy is None and result.selected_xy is None

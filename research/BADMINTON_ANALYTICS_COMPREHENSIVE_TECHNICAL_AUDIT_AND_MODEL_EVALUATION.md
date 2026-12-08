@@ -1,6 +1,1323 @@
 # Badminton Analytics Comprehensive Technical Audit and Model Evaluation
 
-**Research access and runtime inspection:** 10 November 2026, Asia/Kolkata. **Repository:** `/home/administrator/Desktop/sport-analytics/Sports_Analytics`. **Branch:** `repair/pipeline-generalization-20261105`. **HEAD:** `caa91761948d09f2cfe4937b0db743fff8643a12`, plus inherited modified/untracked implementation. **Deliverable:** this single consolidated Markdown document.
+**Maintained master audit and component/evaluation matrix — updated 4 December 2026.** Current source baseline: `main` at `b43e06a06e722a4b4b2b24225d159f07c4caaf15` plus this cleanup's working-tree changes. Read the newest two-video engineering continuation immediately below first; preceding December supplements and all frozen measurements remain historical. The original Sections 1–22 are preserved as a frozen technical and model-comparison baseline; their words “current”, “latest” and runtime claims refer to that original inspection, not December. Do not overwrite measured historical values with estimates from source inspection.
+
+**4 December evaluation organization update.** `/research` is documentation-only (four Markdown files, no executable files). Earlier reports are synthesized in the [historical evidence supplement](HISTORICAL_EVALUATION_AND_RESEARCH_EVIDENCE.md), frozen original reports and scripts remain at the pinned Git revision, and maintained offline tools are in [evaluation/](../evaluation/README.md). Current codec-26 completed-run validation now uses the native diagnostic decoder without weakening legacy codec-21-only recovery or source/hash/coverage guards. Historical exposed-reference metric helpers were consolidated without changing metric arithmetic; new receipts identify their executing sources. The focused second-pass evaluation/benchmarking and affected tests passed 897 checks, with ten source-bound integration cases explicitly skipped. No new physical accuracy, model selection, end-to-end latency or energy result is implied by the organizational change.
+
+## Two-video engineering continuation (4 December 2026) — CUDA recovery, exact-parity inference preparation, evidence consistency
+
+**Reading order and scope.** This is the latest iteration; the earlier advanced supplement below remains historical. We continued from precisely the previous dirty tree on Git `b43e06a06e722a4b4b2b24225d159f07c4caaf15`, not a new architecture, model or dataset. The earlier research/evaluation findings were used as the starting matrix, and the actual current paths and model registry were checked against them. Hereafter `D` denotes `artifacts/benchmarking/experiments/two_video_continuation_v1/` relative to Sports_Analytics. New experimental records are there; no new master specification or executable research files were created. Historical measurements, checkpoints, originals, references and previous experiment folders were left unchanged. The pre-source snapshot contains 209 source/config/package files, with SHA-index `pre_source_manifest.json`, archive `pre_source.tar.gz` (SHA256 `ad5556c5fe8a0fe4293473a3a6593a5f47eccd3122ba8c53fc0556e79b9a415f`), and dirty status `git_status_before.txt`. All fresh runs use pinned source trees, explicit same profile and inspected actual installed runtime. The prior C01–34 matrix is the pre-intervention inventory; the new before/after matrix below supersedes the **current** statuses only.
+
+### What we fixed, in straightforward terms
+
+The previous pipeline was conservative about score, names and physical impact; it was already able to preserve uncertain observations and replay an append-only ledger. But image preprocessing still used avoidable memory copies, and unusual geometry or identity disagreements could produce inconsistent evidence. We removed three redundant CPU work patterns without changing their numeric results on controlled real-video inputs. We also hardened three paths against invalid geometry, old wrist observations, and contradictory hitter evidence. We did **not** loosen shot/identity/score acceptance gates, train a classifier, change a threshold, change model weights, add a dependency, or claim that a track ID identifies a human. The purpose is faster preparation and safer evidence, not merely a more populated UI.
+
+**Measured result in one paragraph:** recovered actual CUDA on a GTX1080Ti and executed four fresh complete production runs (13,800 total processed source frames: A/B baseline and final). Video A doubles 277.46→268.32s (12.97→13.42 fps), Video B singles 204.17→198.61s (16.16→16.62 fps); elapsed -3.29%/-2.72%, a single pair each. Every one of the 6,900 paired native observation payloads and all 115 paired OCR packets were exactly equal, and seven normalized event-kind signatures unchanged. All 70 final shot classifications and named hitters still unknown, both accepted-point counts zero. Draft ±6-frame contact F1 A .6420, B .7123 unchanged, joint class/hitter/contact F1 remains zero. Two-video engineering/reliability improvement, **not physical accuracy or production/real-time readiness**. Benchmark B was match-disjoint and sealed for selection in this iteration, but prior historical exposure is disclosed.
+
+### Frozen A development and B benchmark protocol
+
+| Role | Match, prepared clip and source SHA-256 | Actual frame contract | Evidence and independence |
+|---|---|---|---|
+| A development | DShuttleNet Indonesia Masters 2022 men's doubles final, set1 rally144–147, `data/research/pluggable-pipeline-20261103/dshuttlenet-v7/prepared-v1/proxy.mp4`, `dbb07d82af5574d96d4d4363870fe674c9804c6c09733e5c31dce6eb833161e1` | 1280×720, 30/1 fps, 3600 frames / 120 s; original decode-index [12000,15600) | 45 published draft aligned shot anchors, 4 rally intervals; four-player development only, previous match/exposure preserved |
+| B frozen comparison | Denmark Open professional ShuttleSet singles, `data/research/pluggable-pipeline-20261103/benchmarks/denmark/prepared-v2/proxy.mp4`, `d6c1e907ed0a2997f044957ae4a2f520d75af86ce911a72748db6404d72c41e6` | 1280×720, 30/1 fps, 3300 frames / 110 s | Match-disjoint from A and frozen for this iteration; historical project exposure means **not a never-seen test or independent physical holdout**; publisher-bound draft anchors, no independent rally boundaries |
+
+Both are entire supplied clips, not entire source matches. Exactly these two primary inputs are used. `video_A_manifest.json`, `video_B_manifest.json`, `frozen_inputs/video_{A,B}/source_{pts,ffprobe}.json` define source/prepared CFR alignment; the new runtime proxies must preserve every rational frame PTS. We do not claim reconstructed native broadcaster PTS or arbitrary VFR. The evaluation-only freeze manifests bind copied references, partitions and provenance (A `3f19a36591c194fb62805de4e51adac25f8afbe333f875259d22e3e69bc73bff`; B `ec98ec2eb1cfe08602a21af2e4590f631a638027e70eed420cd6d007dc53ad17`). B labels were not inputs to tuning, inference, calibration, registration, roster setup or candidate selection in this iteration; an evaluation agent prepared the freeze separately. B worker checks the final pre-release receipt and both source/profile hashes before launching. No B pilot or threshold selection. No fresh physical labels were manufactured; all publisher agreement numbers remain diagnostic. Existing original report documents broadcast/licensing restrictions; neither code license nor published labels grants redistribution or commercial footage/model rights.
+
+### Hardware preflight and safe recovery (actual GPU)
+
+Initially `nvidia-smi` returned driver/library version mismatch, Torch CUDA error804 and no device. Loaded NVIDIA kernel module 580.178.04, installed user-space 580.196.07 (package upgrade). The recovery agent verified Ubuntu archive signed InRelease, package hashes and the loaded module, downloaded the matching 580.178.04 driver libraries and extracted them *only* to `D/gpu_recovery/extracted/usr/lib/x86_64-linux-gnu`. No system install, driver reload, dependency change, reboot or unrelated process stop. Use the receipt-bound `use_recovered_gpu.sh` after `../gpu-env.sh`; this checks the current loaded version, prepends the exact verified local libraries. See `receipt.json` (SHA `52855f95c6f1b855537d2ded8470ddadafa3b6d3d74b1cace9eed2f229edac33`), `recover_from_official_archive.sh` and signed evidence. After recovery: two GTX1080 Ti, 11,264 MiB each, CUDA device0 reserved (unrelated GPU1 Python workload untouched); Python3.12.12, Torch2.14.1+cu126, ORT GPU1.29.0, OpenCV5.0.0. Postflight (`gpu_postflight.log`) at 11:36 IST: GPU0 idle, 74MiB desktop memory; GPU1 still had the unrelated 1722MiB compute process. Actual CUDA FP16/FP32 tensor and matmul succeeded, GPU inference executed TrackNet parameters cuda:0 FP16. RF-DETR Small and RTMPose M observed CUDA then CPU ORT providers; provider lists are not proof every node is on GPU (no fresh all-node placement audit). OCR rec batch1, OSNet CPU appearance and classical wrist/racket CPU stages; retained `gpu-pascal-vod.yaml` SHA `c59d0347216b77583270626e44ce72aa4af134c598266524c86e13f994db8b8f`. All model hashes/dependencies bound by `frozen_inputs/{model_hashes,installed_dependencies}.json`, actual workers record loaded capabilities/backend options and GPU samples. FFmpeg prepares canonical HLS/proxy, CPU BGR decode; not zero-copy NVDEC. No precision switch, inference stride, scheduling or model swap was promoted.
+
+### Changed production code and controlled decisions
+
+| Area / source | Before and root cause | Technical change; simple explanation | Controlled evidence and result | Decision / limitation |
+|---|---|---|---|---|
+| C17 `perception/tracknet.py` | Each window assembled large uint8 temporaries, cast then transposed. | Preallocate float32 CHW batch, divide directly into output with same arithmetic. Simply prepare model inputs in their destination instead of copying repeatedly. | `shuttle/pack_ablation.json`: 7 actual A HLS chunks, 420 frames, 14 batches, 5 alternating timed pairs, identical tensor SHA `f00643b8fd50be0440a7f5403753ef3cba82d848b666240a087ac8ed68ad9d52`. Aggregate 3.848→1.762s (-54.2%); per-batch median 48.27→21.20ms; traced peak 147,310,756→63,739,156 bytes (-56.7%). | Exact local computation validated; not a detection accuracy claim. |
+| C12 `perception/offline_reid.py` | Negative-stride NumPy BGR/RGB reverse then contiguous copy. | Use vectorized OpenCV color conversion instead of slow reversed copy; same pixels, crop/normalization and model. | `player/appearance_control.json`: 24/24 real A images identical; 10/10 pinned CPU OSNet descriptors equal (max abs0) across 3 frames. Median conversion 5.8993→0.4623ms (12.76×, 11 alternating pairs). | Exact local optimization validated; no named identity accuracy measured. |
+| C20 `perception/racket.py` | Expensive contour calculations and repeated edge dilation for contours outside wrist radius. | Cheap mathematically equivalent radial gate before normalization/angles; lazily dilate edges once per wrist ROI. Don't do costly work on irrelevant contours; same accepted shaft samples/parameters. | `racket_control.json`: 64 uniformly selected actual fresh A baseline frames from 639 eligible, 173/173 identical output observations in all 3 alternating pairs. Median aggregate 2885.248→2563.741ms (-11.14%). | Exact local output parity validated; geometric racket proposals are not independent racket truth. |
+| C18 `perception/association.py` | Finite invertible homography can send an otherwise finite point to projective infinity, causing entire update to raise. | Reject unsupported projection conservatively; keep raw observed shuttle, return unknown association, clear continuity before next valid frame; still reject invalid registration matrix explicitly. If camera geometry cannot map an observation, don't lose the valid pixel or invent association. | 4 red→green horizon/reacquisition cases; 3600 historical source-bound A association replay unchanged SHA `35f02075…`, zero such horizons in real replay. `shuttle/registration_ablation_final.json`. | Reliability guard tested. Optional association not enabled in default A/B; accuracy NR. |
+| C20/C14 `perception/pipeline.py` | A fresh image plus carried/missing wrist could be presented to equipment provider as current pose evidence. | Remove stale/unsupported pose from provider input for that frame, preserve original person and ambiguity rows. Current wrist requirement does not forbid independent image-only detector. A past wrist cannot make a new frame's racket evidence. | Missing/stale singles/doubles red→green (4), current positive (2), actual A original raw 1734/1734 current poses, so no measured recovery of real physical contacts expected. `contact_racket_pre_red.log`, `contact_racket_focused.log`; `test_racket_observation_acquisition.py`, `test_racket_pipeline.py`. | Contract reliability improved, physical precision NR. |
+| C13/C21/C22 `engine.py` | Typed physical assessment could name a different provisional target than candidate; independent bracket scorer could supplant selected provider's abstention or actor context. | Reject contradictory typed candidate before FSM; record conflict, do not accept contact. Separate selected and independently rescored candidate IDs in diagnostics, withhold provisional identity/geometry if disagreement or selected provider abstains. Neither score-slot nor alternate participant substitutes hitter geometry. | Source red controls: 6 consistency failures plus positive controls, green with focused suite 127 tests. Tests `test_streaming_contact_integrity.py`, `test_participant_contact_evidence.py`, `test_engine_geometry_context.py`; `consensus_pre_red.log`. Any genuine independent actor binding still requires reviewed identity. | Correct contradictory paths; no evidence of greater real physical hit precision from this control alone. |
+| C05 / C32 versions | Silent reuse of earlier component version would confuse receipts. | Increment selected provider/schema version identifiers in `components.py`, `perception/components.py`, `perception/pipeline.py`, `plugin.py`; pipeline14→15, shuttle3→4, reID1→2, racket1→2, association3→4, contact5→6, motion5→6, evidence4→5. Native cache stays codec26. | Frozen candidate differs in exactly nine production source paths, `candidate_source_manifest.json`. | Auditable change set; no persisted historical cache rewritten. |
+
+**Rejected controlled experiment — do not promote overlapping TrackNet windows.** `shuttle/temporal_window_cpu.json` and heatmaps preserve actual pinned model CPU FP32 on exact A model inputs near two draft missed contacts (308 and343), identical background/mask/checkpoint. Step8→4 changed visibility from 8/24→8/24 and 23/24→20/24, both anchors remained missing, center posterior .1257→.0763 and .3919→.2514, forward time10.826→17.955s (+65.85%), 6→10 windows. Limited samples do not establish generalization; no improvement justified, so production step8 retained.
+
+### Research decisions carried forward, with focused new evidence
+
+The preceding comprehensive dataset/alternative matrix remains authoritative for SportsMOT/DanceTrack/MOT17/20, MSMT17/Market1501, COCO, pose, ShuttleSet/ShuttleSet22, FineBadminton/TAL, BST, DShuttleNet, ShuttleHitFormer and court/score resources, split/rights/overlap limitations. Do not rerun or replace those investigations wholesale. This iteration reviewed code/actual available media and focused on the smallest evidence-supported opportunities:
+
+| Candidate | Compatible input/output / primary evidence | Decision and evaluation requirement |
+|---|---|---|
+| [TrackNetV3 official](https://github.com/qaz812345/TrackNetV3) vs [WASB BMVC23](https://arxiv.org/html/2311.05237v2), [WASB code](https://github.com/nttcom/WASB-SBDT) | TrackNetV3 author F1 98.56%,25.11fps including rectification; WASB ~1.5M parameters, 3 RGB 288×512 frames, 4px tolerance F1 91.6%/70.4fps (step3),93.1/34.3 (step1), reported four V100s, TrackNetV2 26/3 match split,78558/12656 frames. Different metrics/hardware; MIT code does not settle footage/weight rights. | Retain V3 with exact preprocessing; shadow WASB only once reviewed pixel visibility truth, verified rights, matched input frames and actual available weights. Smaller input could reduce cost, not yet a local comparison. |
+| [TrackNetV4](https://arxiv.org/abs/2409.14543) | Motion-aware frame differences; authors' table V3 F1 97.5→97.9 with V4, equal 15.1fps script. Distinct evaluation from V3 repo; potential clutter robustness. | Benchmark-only pending usable weight/checkpoint/license/dataset pins and reviewed visibility frames. |
+| [RacketVision AAAI26](https://arxiv.org/html/2511.17045v3), [repository](https://github.com/OrcustD/RacketVision), [dataset](https://huggingface.co/datasets/linfeng302/RacketVision) | 461 badminton clips, 114753 frames, sparse 23003 ball and10578 racket annotations (~20% frames), authors RTMDet/RTMPose mAP@.5 75.5,PCK@.2 88.5,MPJPE5px. Dataset page MIT tag is not broadcaster permission, physical impact not annotated by every visible racket. | Benchmark-only with sparse-label adapter and source-overlap review; never treat unlabelled images as negatives. Cost of dedicated model vs current CPU geometry needs controlled racket+contact comparison. |
+| ByteTrack/OC-SORT/BoT-SORT and OSNet | Existing same detector and previous source-bound tracking comparisons plus new RGB exact parity. Motion and appearance can restore episodes, cannot authorize named humans. | No unexplained tracker/model churn; gold dense per-player frame IDs first. |
+| BST, ShuttleHitFormer, temporal multimodal classifier | Existing families and contact witnesses reviewed, default physical chain abstains upstream. Different hit labels, class definitions, pose/shuttle windows, rights and pretraining overlap. | Shadow only after precise frame/hitter/racket labels, match-disjoint physical gold and matched-window causal comparisons. Missing shuttle evidence will not be repaired by class-only classifier. |
+
+### Updated evidence-chain architecture
+
+```mermaid
+flowchart LR
+ A["C01–05 source / rational PTS / ordered HLS / pinned profile"] --> B["C06–09 view / geometry / format"]
+ B --> C["C10–14 observations / track / participant / fresh pose"]
+ B --> D["C17 exact-packed TrackNet on CUDA"]
+ D --> E["C18 optional association; invalid projection => unknown"]
+ E --> F["C19 trajectory (observed vs imputed)"]
+ C --> G["C20 exact racket geometry; current wrist only"]
+ G --> H["C21 candidate and physical witnesses"]
+ F --> H
+ C --> H
+ H --> I["Reject contradictory target; preserve abstention"]
+ I --> J["C22 family; actor geometry only on agreement"]
+ I --> K["C23–24 activity / rally"]
+ J --> K
+ L["C25 observed OCR"] --> M["C26 legal scoring, unknown when unbound"]
+ K --> M
+ M --> N["C27–30 ledger/revision fold / analytics / API / WS / UI"]
+ J --> N
+ N --> O["C31 read-only insights"]
+ A -. "C32–34 source hashes, trace, controlled trials" .-> P["A dev → freeze → B test"]
+ H -. "candidate/witness/reason" .-> P
+```
+
+Continued deterministic constraints: no LLM in frame path, no unreviewed names from track IDs or court sides, no airborne coordinate truth from floor homography, no imputed shuttle as impact proof, no OCR row→point or shot→point shortcut. Observed/inferred/carried/unknown distinct. The new receipt and offline renderer verify native codec, source frames, data and decisions; they do not add hot-path inferencing.
+
+### Controlled actual CUDA precision study (not promoted)
+
+With GPU0 exclusive after A final, the experiment applied the same pinned TrackNetV3 checkpoint to six exact A step8 input windows (48 frames, batches4+2) with FP16 and FP32 CUDA parameters; warm-up and five repeated synchronized forward measurements in each mode. No B access. Receipt `shuttle/precision_cuda.json` SHA `ec350ec51a4e0ee5d51809059d2d166aed1df8ab7ba7dd324e500c9432ce5bd8`; heatmaps `precision_cuda_heatmaps.npz` SHA `03c45b7d5aab63b5a3e394d20e734687990e35d4ad096a60ed0eff0556b78236`. Actual Torch2.14.1+cu126/CUDA12.6/cuDNN91002, GTX1080Ti driver580.178.04. Timings are synchronized kernel CUDA-event model-forward and synchronized production host forward including transfers; not complete decoding/postprocessing.
+
+| Metric | FP16 production | FP32 shadow |
+|---|---:|---:|
+| Observed / missing frames | 31 / 17 | 31 / 17 |
+| Batch4 model-only p50/p95/p99 ms | 98.366 / 99.120 / 99.133 | 88.934 / 89.446 / 89.494 |
+| Batch4 transfer-inclusive p50/p95/p99 ms | 125.826 / 131.343 / 132.288 | 100.523 / 101.358 / 101.375 |
+| Batch2 transfer-inclusive p50/p95/p99 ms | 55.316 / 55.443 / 55.468 | 47.876 / 48.426 / 48.534 |
+| Peak Torch allocated bytes | 1,133,421,056 | 1,356,062,720 |
+| Peak Torch reserved bytes | 1,614,807,040 | 1,830,813,696 |
+
+Five outputs per arm byte-identical within that arm; 31/31 observed xy values differ across arms, max absolute displacement .000716 px, confidence max delta .000586, heatmap MAE 9.02e-6; zero observed/missing status differences. FP32 was faster in the isolated GTX1080Ti model experiment but required ~19.64% more allocated memory. **Keep FP16**, because numerical differences, untested full pipeline memory/performance and missing independent physical accuracy prevent promotion. Next test on A with a full separately frozen FP32 arm, independent pixel/contact labels, and verified whole-session scheduling; not B-driven development. No claim of model-only speed translating directly to end-to-end FPS. No average power measured in this bounded study; boundary samples only.
+
+#### Selected actual models and placement
+
+In all four fresh workers, TrackNetV3 `tracknetv3@3.0`, checkpoint SHA `df867641a02712b021f04548ff4b1208ddfdb47f629ab2094ceb978667e83b1a` executed native torch-cuda (cuda:0, float16, backend_fallback=false); producer version changed, not checkpoint. Detector `rfdetr_small@1.4.2` graph SHA `fcd3c3c4e0d3d5533ee9c3a174deb7f02dfe4b042b6fdd3d29040f3c6da7845e`, pose `rtmpose_m_body7@1.0` graph SHA `5c0a4bf67953e6d2ac43ce15e77dc9d5d354ae18430a47d2c5963a7bc5683e3c`. OSNet `osnet_ain_x0_25@1` loaded CPU on A doubles, disabled default singles on B (explicit capability; no appearance timing claim B). RapidOCR3.10.0 det/cls/rec actual graphs and artifact SHA in frozen model manifest, CUDA then CPU prioritized. Racket geometric `racket_geometry_v1@2`, contact heuristic `contact_fusion_v2`, `stroke_rules_v0`, existing court/format/activity/rally/outcome/scoring/analytics providers. Optional association/content continuity disabled; BST doubles unsupported and no alternate stroke provider selected; source-bound registry fingerprints and full runtime configurations are in each worker manifest. No shadow model silently promoted.
+
+After the timed four arms and candidate freeze, a bounded independent **actual ORT placement diagnostic on A only** checked the recovered driver/runtime, not a B-selected change. `profile_A_player_ort_placement.py`, `A_player_ort_placement_inputs.json`, `A_player_ort_placement/report.json` (SHA `f8a30820439fe80d4440da7047b0be1325fe83e6b644ba65eb5c8af42330281c`), raw ORT profiles. Exact HLS frames324/342/360, real production court crops and four actual pose crops per frame; imports frozen candidate adapter, same pinned model graphs/provider options. All 12 admitted box/score rows and all 612 finite pose components matched saved A final exactly, source/input/model hashes unchanged.
+
+| Component | Actual profiled CUDA/CPU node invocations | Unique optimized CUDA/CPU nodes | Logged summed CUDA/CPU node duration |
+|---|---:|---:|---:|
+| RF-DETR (3 actual calls) | 2274 / 0 | 758 / 0 | 294753 / 0 µs |
+| RTMPose (12 actual crops) | 2220 / 24 | 185 / 2 (Slice, Concat) | 185819 / 476 µs |
+
+This confirms actual CUDA operator placement for these runs despite an ORT plugin-device warning; the two CPU pose nodes are explicitly observed. These are profiler node-duration sums, not synchronized end-to-end inference or full-pipeline placement percentages; concurrent CPU tests, instrumented and limited population. No timing comparison inferred from this isolated study. Full-run wall timing (above) already includes decode, host pre/postprocessing and provider transfer overhead; separate live device transfer time remains NR.
+
+Additional isolated actual OCR node diagnostic: first three scheduled exact A HLS frames0/30/60, existing stateful corner crops and rec batch1, runtime metadata matches A final. `profile_A_ocr_placement.py`, `A_ocr_placement_inputs.json`, `A_ocr_placement/receipt.json` SHA `6e3c1d08d5ce8f7e6e1ea5a46ca56da4eddbe89562fd99028ea50a509a00c407`, raw profiles/crops/parser outputs. No accepted parser readings, identical to A final prefix, canonical output SHA `ffa2cd420b84f7746e799c32503c94c65b8b2bfe5968188a80f4c3f01c3c7210`.
+
+| Actual OCR graph | CUDA / CPU node invocations | Logged summed CUDA / CPU node duration |
+|---|---:|---:|
+| Detection | 570 / 0 | 1,826,479 / 0 µs |
+| Angle classification | 537 / 0 | 146,484 / 0 µs |
+| Recognition | 1086 / 12 | 3,413,445 / 231 µs |
+
+This demonstrates actual CUDA operator use in OCR too, not only configured priorities. Same instrumentation limitations: node timings under concurrent CPU tests, not a wall-time performance comparison or full-video graph placement certification. OCR still has large tail latency in the real runs; only reviewed text/row/score evidence can establish production correctness.
+
+### Actual fresh GPU end-to-end baseline → candidate results
+
+All four arms ran the full production SessionRunner on one exclusive recovered CUDA device with the same frozen model bytes/profile/input per role, exact frame coverage; B baseline and B candidate launched only after candidate freeze. Baseline and candidate are immutable separate trees. The A decision receipt `final_candidate_freeze.json` SHA `a214f339fb2c388dbebf4aa4f18096a0954e4852bfee20a411d8fe0a65ddbf70` binds source/profile and development evidence. The B worker separately verifies that receipt pre-inference. Each arm is a single wall-time sample, not a repeated paired population; host scheduling/thermal variance may affect comparisons. Host trace inclusive spans are nested and not additive. Full stage counts/p50/p95/p99/max, context-lag and sample series: `two_video_comparison.json`, each `traces/`, `publication.jsonl`, `resources.jsonl`.
+
+| Metric | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| Frames / duration s | 3600 / 120 | 3600 / 120 | 3300 / 110 | 3300 / 110 |
+| Wall seconds | 277.459 | 268.323 | 204.166 | 198.605 |
+| Source FPS | 12.975 | 13.417 | 16.163 | 16.616 |
+| Real-time factor (>1 slower) | 2.312 | 2.236 | 1.856 | 1.806 |
+| Mean wall ms per source frame | 77.072 | 74.534 | 61.869 | 60.183 |
+| Trace errors | 0 | 0 | 0 | 0 |
+| GPU utilization avg % | 15.06 | 15.24 | 15.93 | 16.66 |
+| GPU utilization p50/p95/p99 % | 4/41/52 | 0/44/63 | 0/51/63 | 0/50/72 |
+| Sampled whole-board VRAM peak / mean MiB | 2908 / 2740.02 | 2882 / 2708.36 | 2898 / 2636.77 | 2868 / 2594.23 |
+| Process-tree sampled peak RSS MiB | 2721.64 | 2669.37 | 2516.74 | 2592.12 |
+| Worker CPU s / average utilized logical cores | 1184.31 / 4.27 | 1198.35 / 4.47 | 947.01 / 4.66 | 950.19 / 4.81 |
+| Selected board sampled watts p50/p95/p99 | 62.57/109.11/141.89 | 63.20/109.61/164.03 | 63.22/117.91/172.55 | 63.96/124.23/173.21 |
+| Integrated board Wh / Wh per source min | 5.321 / 2.661 | 5.317 / 2.659 | 4.135 / 2.255 | 4.063 / 2.216 |
+| Valid/invalid board resource samples | 267/0 | 258/0 | 195/0 | 190/0 |
+
+Video A: elapsed change -3.29%, throughput change +3.40%.
+Video B: elapsed change -2.72%, throughput change +2.80%.
+
+All measured VOD throughput must be compared to 30 FPS / 33.33 ms per frame, not GPU kernel-only throughput. GPU utilization and power are **whole selected board** (includes idle/desktop); trapezoid integration across samples, not process-attributed or system power. CPU core estimate = process CPU seconds / sample duration, not whole-host utilization. Live capture, queue/backpressure latency, network latency, display latency, system energy and concurrency are NR.
+
+#### Stage-level inclusive host timings
+
+Each cell: count / total seconds / p50–p95–p99 milliseconds (nearest rank). Timing scopes differ; nested children must not be added to their parents. No stage that is absent is silently counted as zero.
+
+| Trace component | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| media_preparation | 1 / 1.347 / 1347.3–1347.3–1347.3 | 1 / 1.051 / 1051.3–1051.3–1051.3 | 1 / 1.255 / 1254.6–1254.6–1254.6 | 1 / 1.296 / 1296.5–1296.5–1296.5 |
+| component_initialization | 1 / 5.595 / 5594.9–5594.9–5594.9 | 1 / 6.124 / 6124.1–6124.1–6124.1 | 1 / 6.005 / 6005.0–6005.0–6005.0 | 1 / 5.720 / 5719.7–5719.7–5719.7 |
+| warm_start | 1 / 10.256 / 10255.6–10255.6–10255.6 | 1 / 10.288 / 10288.5–10288.5–10288.5 | 1 / 9.557 / 9557.4–9557.4–9557.4 | 1 / 10.248 / 10247.7–10247.7–10247.7 |
+| decode | 60 / 10.977 / 170.6–240.9–270.7 | 60 / 10.912 / 172.2–242.0–250.2 | 55 / 10.165 / 175.5–252.4–277.1 | 55 / 10.110 / 172.9–246.3–282.0 |
+| court_and_camera | 60 / 31.426 / 414.6–1263.2–1822.1 | 60 / 30.399 / 377.6–1214.4–1738.8 | 55 / 45.844 / 429.8–2159.1–2481.4 | 55 / 46.827 / 416.0–2375.7–2393.1 |
+| shuttle_preprocess | 39 / 10.394 / 253.6–436.5–460.9 | 39 / 10.566 / 263.3–369.6–483.9 | 44 / 11.898 / 254.9–416.1–431.9 | 44 / 12.261 / 269.1–355.7–447.7 |
+| shuttle_forward | 81 / 9.434 / 116.3–125.8–278.8 | 81 / 9.759 / 117.9–135.9–313.0 | 89 / 10.850 / 118.2–132.9–296.4 | 89 / 10.850 / 117.2–133.3–315.2 |
+| shuttle | 39 / 28.779 / 726.1–912.9–1072.0 | 39 / 27.031 / 684.8–907.6–916.8 | 44 / 33.506 / 749.0–932.0–978.9 | 44 / 29.665 / 671.2–781.8–864.7 |
+| player_detector | 644 / 16.911 / 25.9–27.2–28.5 | 644 / 16.812 / 25.6–27.6–28.6 | 654 / 16.969 / 25.4–27.7–28.9 | 654 / 17.025 / 25.6–26.9–28.3 |
+| tracking | 644 / 0.498 / 0.8–1.0–1.1 | 644 / 0.493 / 0.7–1.0–1.2 | 654 / 0.368 / 0.6–0.7–0.9 | 654 / 0.370 / 0.6–0.7–0.8 |
+| appearance | 644 / 20.961 / 31.9–36.0–45.0 | 644 / 17.879 / 26.1–33.9–43.3 | NR | NR |
+| pose | 1120 / 28.118 / 25.1–25.6–26.5 | 1120 / 28.654 / 25.3–26.7–27.6 | 1136 / 14.379 / 12.6–13.2–14.0 | 1136 / 14.413 / 12.6–13.2–13.8 |
+| racket | 1912 / 33.984 / 0.0–71.8–86.1 | 1912 / 30.962 / 0.1–66.7–79.0 | 1881 / 17.919 / 0.0–34.6–54.6 | 1881 / 15.186 / 0.1–29.2–50.4 |
+| players | 60 / 103.885 / 1317.9–5265.5–5761.7 | 60 / 98.161 / 1158.7–4972.9–5459.6 | 55 / 51.458 / 686.1–2487.1–2624.4 | 55 / 48.871 / 646.4–2367.6–2433.3 |
+| ocr | 60 / 63.064 / 228.7–4571.9–8160.8 | 60 / 63.222 / 259.1–4562.8–7943.3 | 55 / 28.064 / 267.0–2350.2–5707.1 | 55 / 27.110 / 231.8–2266.0–6166.2 |
+| perception | 60 / 241.993 / 3146.9–10148.8–14818.7 | 60 / 232.930 / 2867.9–9945.3–14112.5 | 55 / 171.406 / 3249.8–5354.2–9518.5 | 55 / 165.584 / 3137.2–5599.6–10010.0 |
+| perception_persistence | 60 / 0.486 / 4.8–10.0–188.1 | 60 / 0.310 / 5.1–9.6–10.0 | 55 / 0.223 / 3.7–7.1–12.3 | 55 / 0.218 / 4.1–6.3–8.2 |
+| contact_candidates | 61 / 0.462 / 0.3–31.2–38.9 | 61 / 0.446 / 0.3–30.1–36.6 | 56 / 0.588 / 0.3–45.8–54.9 | 56 / 0.533 / 0.4–39.5–46.2 |
+| temporal_ingest | 60 / 5.486 / 84.1–244.1–287.6 | 60 / 5.440 / 77.5–236.1–278.9 | 55 / 4.191 / 66.4–186.1–221.5 | 55 / 4.094 / 63.6–168.4–226.1 |
+| track_persistence_and_transport | 61 / 0.886 / 14.3–25.8–27.4 | 61 / 0.858 / 13.8–25.5–28.5 | 56 / 0.688 / 12.2–22.5–27.4 | 56 / 0.687 / 13.0–18.6–24.1 |
+| stroke_classification | 39 / 0.002 / 0.0–0.1–0.1 | 39 / 0.002 / 0.0–0.1–0.1 | 34 / 0.002 / 0.0–0.1–0.1 | 34 / 0.002 / 0.0–0.1–0.1 |
+| rally_outcome | 5 / 0.019 / 3.4–5.0–5.0 | 5 / 0.019 / 3.5–4.8–4.8 | 3 / 0.007 / 1.8–4.0–4.0 | 3 / 0.007 / 2.0–4.3–4.3 |
+| analysis | 1 / 276.076 / 276075.6–276075.6–276075.6 | 1 / 267.237 / 267236.9–267236.9–267236.9 | 1 / 202.880 / 202880.0–202880.0–202880.0 | 1 / 197.277 / 197276.7–197276.7–197276.7 |
+
+#### Publication source-context lag (not capture-to-display)
+
+| Event:revision | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| contact:provisional | 42 / 2200.0/3033.3/3300.0 | 42 / 2200.0/3033.3/3300.0 | 36 / 2466.7/3200.0/3200.0 | 36 / 2466.7/3200.0/3200.0 |
+| stroke:confirmed | 39 / 3033.3/5500.0/6500.0 | 39 / 3033.3/5500.0/6500.0 | 34 / 3333.3/5600.0/6733.3 | 34 / 3333.3/5600.0/6733.3 |
+| contact:confirmed | 39 / 3033.3/5500.0/6500.0 | 39 / 3033.3/5500.0/6500.0 | 34 / 3333.3/5600.0/6733.3 | 34 / 3333.3/5600.0/6733.3 |
+| rally_end:confirmed | 5 / 4966.7/5933.3/5933.3 | 5 / 4966.7/5933.3/5933.3 | 3 / 5566.7/5600.0/5600.0 | 3 / 5566.7/5600.0/5600.0 |
+| contact:retracted | 6 / 3766.7/4366.7/4366.7 | 6 / 3766.7/4366.7/4366.7 | 2 / 2733.3/3566.7/3566.7 | 2 / 2733.3/3566.7/3566.7 |
+| stroke:retracted | 3 / 4200.0/4366.7/4366.7 | 3 / 4200.0/4366.7/4366.7 | NR | NR |
+
+Cells: n / p50/p95/p99 ms between source event end frame and available chunk-end watermark, not wall publication latency. No physical event accuracy claim from this metric.
+
+### Native observations, semantic continuity and actual physical-accuracy limitations
+
+| Observation counts (not truth) | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| frames | 3600 | 3600 | 3300 | 3300 |
+| view:main | 1914 | 1914 | 1936 | 1936 |
+| calibration:REACQUIRING | 14 | 14 | 63 | 63 |
+| raw_shuttle | 875 | 875 | 1011 | 1011 |
+| detector_observed | 644 | 644 | 654 | 654 |
+| pose_scheduled_known | 3600 | 3600 | 3300 | 3300 |
+| association_available | 0 | 0 | 0 | 0 |
+| person_rows | 7556 | 7556 | 3677 | 3677 |
+| detector_matched | 2539 | 2539 | 1279 | 1279 |
+| unresolved_id_rows | 911 | 911 | 0 | 0 |
+| current_pose | 4460 | 4460 | 2252 | 2252 |
+| raw_racket | 1734 | 1734 | 1051 | 1051 |
+| current_racket_and_pose | 1734 | 1734 | 1051 | 1051 |
+| calibration:VALID | 1900 | 1900 | 1812 | 1812 |
+| view:alt | 573 | 573 | 433 | 433 |
+| calibration:LOST | 1686 | 1686 | 1364 | 1364 |
+| view:none | 1113 | 1113 | 931 | 931 |
+| calibration:DEGRADED | 0 | 0 | 61 | 61 |
+| Frames containing 4 person rows | 1820 | 1820 | 0 | 0 |
+| Frames containing 3 person rows | 92 | 92 | 0 | 0 |
+| Frames containing 0 person rows | 1688 | 1688 | 1419 | 1419 |
+| Frames containing 1 person rows | 0 | 0 | 85 | 85 |
+| Frames containing 2 person rows | 0 | 0 | 1796 | 1796 |
+
+| Live folded event population | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| calibration | 1 | 1 | 1 | 1 |
+| activity_interval | 17 | 17 | 46 | 46 |
+| scene | 19 | 19 | 19 | 19 |
+| racket_observation_ambiguity | 361 | 361 | 270 | 270 |
+| participant_observation | 35 | 35 | 27 | 27 |
+| rally_start | 5 | 5 | 3 | 3 |
+| rally_end | 5 | 5 | 3 | 3 |
+| stroke | 36 | 36 | 34 | 34 |
+| contact | 36 | 36 | 34 | 34 |
+| identity_ambiguity | 9 | 9 | 10 | 10 |
+| broadcast_score | 34 | 34 | 50 | 50 |
+| shuttle_turn | 4 | 4 | 1 | 1 |
+| doubles_team_hypothesis | 2 | 2 | 0 | 0 |
+| match_phase | 0 | 0 | 1 | 1 |
+| physical_contact_counts | {insufficient: 36} | {insufficient: 36} | {insufficient: 34} | {insufficient: 34} |
+| participant_hypothesis_counts | {provisional: 11, unresolved: 25} | {provisional: 11, unresolved: 25} | {unresolved: 27, provisional: 7} | {unresolved: 27, provisional: 7} |
+| impact_reasons | {observation_provenance_unknown: 36} | {observation_provenance_unknown: 36} | {observation_provenance_unknown: 34} | {observation_provenance_unknown: 34} |
+| classes | {unknown: 36} | {unknown: 36} | {unknown: 34} | {unknown: 34} |
+| actor_counts | {None: 36} | {None: 36} | {None: 34} | {None: 34} |
+
+| Published (unique ledger revisions, not physical duplicates) | A baseline | A final | B baseline | B final |
+|---|---|---|---|---|
+| calibration:confirmed | 1 | 1 | 1 | 1 |
+| activity_interval:confirmed | 17 | 17 | 46 | 46 |
+| racket_observation_ambiguity:provisional | 361 | 361 | 270 | 270 |
+| participant_observation:provisional | 35 | 35 | 27 | 27 |
+| rally_start:provisional | 10 | 10 | 5 | 5 |
+| contact:provisional | 42 | 42 | 36 | 36 |
+| stroke:confirmed | 39 | 39 | 34 | 34 |
+| contact:confirmed | 39 | 39 | 34 | 34 |
+| identity_ambiguity:provisional | 9 | 9 | 10 | 10 |
+| scene:confirmed | 19 | 19 | 19 | 19 |
+| rally_end:confirmed | 5 | 5 | 3 | 3 |
+| rally_start:retracted | 5 | 5 | 2 | 2 |
+| contact:retracted | 6 | 6 | 2 | 2 |
+| stroke:retracted | 3 | 3 | 0 | 0 |
+| broadcast_score:confirmed | 34 | 34 | 50 | 50 |
+| shuttle_turn:provisional | 4 | 4 | 1 | 1 |
+| doubles_team_hypothesis:provisional | 2 | 2 | 0 | 0 |
+| match_phase:confirmed | 0 | 0 | 1 | 1 |
+
+**Video A native evidence:** exact complete decoded frame payload equality 3600/3600; exact OCR packet equality 60/60; packet-level difference keys {'ci': 60, 'models': 60}; frame-level differences {}. Packet hashes nevertheless preserve source-component/version identity. Normalized semantic comparisons: {'contact': True, 'stroke': True, 'rally_end': True, 'point': True, 'broadcast_score': True, 'activity_interval': True, 'participant_observation': True}. This is deterministic paired-output agreement, not validation of the detector against ground truth.
+
+**Video B native evidence:** exact complete decoded frame payload equality 3300/3300; exact OCR packet equality 55/55; packet-level difference keys {'models': 55, 'ci': 55}; frame-level differences {}. Packet hashes nevertheless preserve source-component/version identity. Normalized semantic comparisons: {'contact': True, 'stroke': True, 'rally_end': True, 'point': True, 'broadcast_score': True, 'activity_interval': True, 'participant_observation': True}. This is deterministic paired-output agreement, not validation of the detector against ground truth.
+
+### Frozen publisher-reference diagnostic metrics
+
+These metrics are reference agreement, **not independent physical ground truth**. One-to-one maximum-cardinality temporal matching within each tolerance, the same original draft label and all live contacts (including provisional) population; no conditioning on supported classes, accepted points or rally membership. Precision=TP/predicted, recall=TP/truth, F1 harmonic mean. MAE/RMSE/bias conditional on matched anchors, frames via exact 30fps; duplicates and omissions relative to publisher truth are FP/FN, not independently verified.
+
+| Run | Tolerance frames | Reference | Predicted | TP/FP/FN | P | R | F1 | MAE frames | RMSE frames | Signed bias frames |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A baseline | ±1 | 45 | 36 | 15/21/30 | 0.4167 | 0.3333 | 0.3704 | 0.800 | 0.894 | -0.800 |
+| A baseline | ±3 | 45 | 36 | 20/16/25 | 0.5556 | 0.4444 | 0.4938 | 1.250 | 1.533 | -0.750 |
+| A baseline | ±6 | 45 | 36 | 26/10/19 | 0.7222 | 0.5778 | 0.6420 | 2.192 | 2.915 | -0.962 |
+| A final | ±1 | 45 | 36 | 15/21/30 | 0.4167 | 0.3333 | 0.3704 | 0.800 | 0.894 | -0.800 |
+| A final | ±3 | 45 | 36 | 20/16/25 | 0.5556 | 0.4444 | 0.4938 | 1.250 | 1.533 | -0.750 |
+| A final | ±6 | 45 | 36 | 26/10/19 | 0.7222 | 0.5778 | 0.6420 | 2.192 | 2.915 | -0.962 |
+| B baseline | ±1 | 39 | 34 | 22/12/17 | 0.6471 | 0.5641 | 0.6027 | 0.455 | 0.674 | 0.000 |
+| B baseline | ±3 | 39 | 34 | 26/8/13 | 0.7647 | 0.6667 | 0.7123 | 0.692 | 1.000 | 0.154 |
+| B baseline | ±6 | 39 | 34 | 26/8/13 | 0.7647 | 0.6667 | 0.7123 | 0.692 | 1.000 | 0.154 |
+| B final | ±1 | 39 | 34 | 22/12/17 | 0.6471 | 0.5641 | 0.6027 | 0.455 | 0.674 | 0.000 |
+| B final | ±3 | 39 | 34 | 26/8/13 | 0.7647 | 0.6667 | 0.7123 | 0.692 | 1.000 | 0.154 |
+| B final | ±6 | 39 | 34 | 26/8/13 | 0.7647 | 0.6667 | 0.7123 | 0.692 | 1.000 | 0.154 |
+
+| ±6 frames | Known class truth | Macro-F1 | Weighted-F1 | Unknown fraction(pred) | Known-family all-truth coverage | Hitter correct/wrong/unresolved matched/missed | Conditional match coverage | All labelled hitter acc | Resolved-only acc | Team correct/truth | Joint TP/pred/truth | Joint F1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A baseline | 45 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0/0/26/19 | 0.0000 | 0.0000 | NR | 0/45 | 0/36/45 | 0.0000 |
+| A final | 45 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0/0/26/19 | 0.0000 | 0.0000 | NR | 0/45 | 0/36/45 | 0.0000 |
+| B baseline | 39 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0/0/26/13 | 0.0000 | 0.0000 | NR | N/A | 0/34/39 | 0.0000 |
+| B final | 39 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0/0/26/13 | 0.0000 | 0.0000 | NR | N/A | 0/34/39 | 0.0000 |
+
+NR = no eligible denominator or no truth. Joint F1 includes abstentions as failures. The full confusion and per-person/team numerator/denominator are in each evaluator's `report.json`; no inferred actor ID mappings.
+
+**Video A — ±6 frame family results (baseline → candidate).** Class cells: truth support / predicted / TP / P / R / F1; absent truth/pred class is N/A, zero predictions means precision NR.
+
+| Family | Baseline | Candidate |
+|---|---|---|
+| clear | 1/0/0/NR/0.000/0.000 | 1/0/0/NR/0.000/0.000 |
+| drive | 9/0/0/NR/0.000/0.000 | 9/0/0/NR/0.000/0.000 |
+| drop | 1/0/0/NR/0.000/0.000 | 1/0/0/NR/0.000/0.000 |
+| lift | 6/0/0/NR/0.000/0.000 | 6/0/0/NR/0.000/0.000 |
+| long_serve | 1/0/0/NR/0.000/0.000 | 1/0/0/NR/0.000/0.000 |
+| net_shot | 10/0/0/NR/0.000/0.000 | 10/0/0/NR/0.000/0.000 |
+| push | 6/0/0/NR/0.000/0.000 | 6/0/0/NR/0.000/0.000 |
+| short_serve | 3/0/0/NR/0.000/0.000 | 3/0/0/NR/0.000/0.000 |
+| smash | 8/0/0/NR/0.000/0.000 | 8/0/0/NR/0.000/0.000 |
+| block | N/A (no support/predictions) | N/A (no support/predictions) |
+| rush | N/A (no support/predictions) | N/A (no support/predictions) |
+| cross_net | N/A (no support/predictions) | N/A (no support/predictions) |
+
+Confusion includes `__missed__` reference rows and `__spurious__` prediction rows. Candidate nonzero cells:
+
+| Actual class | Predicted family : count |
+|---|---|
+| net_shot | unknown: 5, __missed__: 5 |
+| drive | unknown: 6, __missed__: 3 |
+| push | unknown: 6 |
+| lift | unknown: 5, __missed__: 1 |
+| smash | unknown: 4, __missed__: 4 |
+| short_serve | __missed__: 3 |
+| long_serve | __missed__: 1 |
+| clear | __missed__: 1 |
+| drop | __missed__: 1 |
+| __spurious__ | unknown: 10 |
+| unknown | — |
+
+Rally interval agreement, IoU≥0.5, baseline → candidate: 2/3/2; 0.4000/0.5000/0.4444; MAE start/end 30.0/25.5 frames → 2/3/2; 0.4000/0.5000/0.4444; MAE start/end 30.0/25.5 frames; draft intervals.
+
+**Video B — ±6 frame family results (baseline → candidate).** Class cells: truth support / predicted / TP / P / R / F1; absent truth/pred class is N/A, zero predictions means precision NR.
+
+| Family | Baseline | Candidate |
+|---|---|---|
+| block | 3/0/0/NR/0.000/0.000 | 3/0/0/NR/0.000/0.000 |
+| drive | 6/0/0/NR/0.000/0.000 | 6/0/0/NR/0.000/0.000 |
+| drop | 3/0/0/NR/0.000/0.000 | 3/0/0/NR/0.000/0.000 |
+| lift | 4/0/0/NR/0.000/0.000 | 4/0/0/NR/0.000/0.000 |
+| net_shot | 13/0/0/NR/0.000/0.000 | 13/0/0/NR/0.000/0.000 |
+| push | 4/0/0/NR/0.000/0.000 | 4/0/0/NR/0.000/0.000 |
+| short_serve | 4/0/0/NR/0.000/0.000 | 4/0/0/NR/0.000/0.000 |
+| smash | 2/0/0/NR/0.000/0.000 | 2/0/0/NR/0.000/0.000 |
+| clear | N/A (no support/predictions) | N/A (no support/predictions) |
+| rush | N/A (no support/predictions) | N/A (no support/predictions) |
+| long_serve | N/A (no support/predictions) | N/A (no support/predictions) |
+| cross_net | N/A (no support/predictions) | N/A (no support/predictions) |
+
+Confusion includes `__missed__` reference rows and `__spurious__` prediction rows. Candidate nonzero cells:
+
+| Actual class | Predicted family : count |
+|---|---|
+| short_serve | unknown: 1, __missed__: 3 |
+| net_shot | unknown: 10, __missed__: 3 |
+| lift | unknown: 4 |
+| smash | unknown: 1, __missed__: 1 |
+| block | unknown: 2, __missed__: 1 |
+| push | unknown: 4 |
+| drive | unknown: 3, __missed__: 3 |
+| drop | unknown: 1, __missed__: 2 |
+| __spurious__ | unknown: 8 |
+| unknown | — |
+
+Rally interval agreement NR; independent interval truth not available; partitions must not substitute intervals.
+
+Dense reviewed frame identities, true pose joints, shuttle visibility/pixels, calibrated court coordinates, actual racket pixels and physical impact are unavailable in these clips. Thus AP/IoU, HOTA/DetA/AssA/LocA, IDF1/IDP/IDR, actual switches/fragmentation, joint PCK, shuttle localization/visibility precision/recall and independent score/winner sequence accuracy are NR. Frame coverage and raw observation counts above do not imply recall. The source-bound dataset matrices below in the prior advanced supplement specify the appropriate independent component benchmarks. No true score of 0–0 inferred from missing accepted points.
+
+### C01–C34 component evaluation and promotion matrix
+
+The earlier component inventory provides the detailed code paths, models, producers, inputs/outputs and dependencies. This is the new iteration's single current decision matrix. A/B cells are baseline → final; observational counts/seconds unless explicitly scored. **V** = improved and validated for the specified operation/contract; **U** = improved but real accuracy not independently verified; **I** = investigated, no change justified; **R** = tested and rejected (specific alternative); **B** = blocked by missing data/infrastructure; **N** = not evaluated/inactive. No physical accuracy claim from a V on a structural test. See detailed stage/evaluator tables above for full denominators and latency distributions. NR = missing eligible reference/evidence, N/A = inapplicable.
+
+| Component | What it does | Existing problem | Baseline evidence | Improvement proposed | Actual implementation | Test performed | A result | B result | Decision |
+|---|---|---|---|---|---|---|---|---|---|
+| C01 | Upload/content-addressed source → accepted input | Source substitution invalidates comparisons | Prior hash-based intake; source receipts | Freeze exact original prepared bytes | No production change; hash verification before/after | Worker source hash and media copies | 3600 verified source frames → 3600 verified source frames | 3300 verified source frames → 3300 verified source frames | I; live ingest NR |
+| C02 | FFprobe/CFR proxy/HLS → manifest | Raw original PTS not reconstructed | Historical decode-index translation | Exact rational prepared→proxy clock | No transcode change; verifier | All-frame decoder PTS / SHA | 3600 prepared frames, media 1.347s → 3600 prepared frames, media 1.051s | 3300 prepared frames, media 1.255s → 3300 prepared frames, media 1.296s | I; native VFR NR |
+| C03 | PyAV CPU HLS → ordered BGR | Host decode cost | Chunk trace; no zero-copy | Profile existing decode | No decoder change | Full frame counts/ordered codec26 | decode 10.977s → decode 10.912s | decode 10.165s → decode 10.110s | I; direct NVDEC not evaluated |
+| C04 | Runner lifecycle/chunks → ordered temporal ingest | Bounded lookahead and offline processing delay | Per-chunk traces/publications | No unsafe stateful parallelism | Retain order | All chunks + flush; no trace errors | analysis 276.076s, temporal_ingest 5.486s → analysis 267.237s, temporal_ingest 5.440s | analysis 202.880s, temporal_ingest 4.191s → analysis 197.277s, temporal_ingest 4.094s | I; live queue SLO NR |
+| C05 | Verified registry/profile → selected components | Prior driver mismatch / version ambiguity | Preflight error804, exact manifest | Local recovery and version new components | Recovery local only; nine source version/producer changes | Actual GPU, component manifests, model SHA | 0 degraded flags, init 5.595s → 0 degraded flags, init 6.124s | 0 degraded flags, init 6.005s → 0 degraded flags, init 5.720s | V — runtime provenance, not accuracy |
+| C06 | Cut/view classifier → eligibility | Replay/alternate view excluded | Live, alt, none counts | No threshold tune without cut labels | Unchanged | Actual per-frame view states | view:main 1914, view:alt 573, view:none 1113 → view:main 1914, view:alt 573, view:none 1113 | view:main 1936, view:alt 433, view:none 931 → view:main 1936, view:alt 433, view:none 931 | I; scene F1 NR |
+| C07 | Foreground continuity optional → barriers | Optional change hypotheses not default | Registry disabled; prior trials | No promotion without truth | Unchanged | Registry and native context | inactive optional provider → inactive optional provider | inactive optional provider → inactive optional provider | N; not live |
+| C08 | Court lines/manual H → floor coordinates | Geometry losses; airborne H invalid | Valid/lost frame coverage | Keep current calibration, guard optional association horizon | C18 only; no court model change | Actual calibration states; horizon negative control | calibration:VALID 1900, calibration:LOST 1686, calibration:REACQUIRING 14 → calibration:VALID 1900, calibration:LOST 1686, calibration:REACQUIRING 14 | calibration:VALID 1812, calibration:LOST 1364, calibration:REACQUIRING 63 → calibration:VALID 1812, calibration:LOST 1364, calibration:REACQUIRING 63 | I; geometry accuracy NR |
+| C09 | Roster or occupancy → discipline | Occlusion cannot prove format | Explicit configured known formats | Do not infer from transient counts | Unchanged | Both real configured formats | doubles → doubles | singles → singles | I; auto-format accuracy NR |
+| C10 | RF-DETR → detector boxes | No dense reviewed target boxes | Fresh detector spans and observation rows | Avoid detector swap | Unchanged | Identical frozen model/profile; native parity | detector_observed 644, person_rows 7556 → detector_observed 644, person_rows 7556 | detector_observed 654, person_rows 3677 → detector_observed 654, person_rows 3677 | I; AP/IoU NR |
+| C11 | MOT → track episodes | Identity crossings and fragmentation unverified | Captured identical detector inputs; previous tracker shadows | Keep selected tracker; dense review needed | Unchanged | Actual tracker input capture and native parity | detector_matched 2539, unresolved_id_rows 911 → detector_matched 2539, unresolved_id_rows 911 | detector_matched 1279, unresolved_id_rows 0 → detector_matched 1279, unresolved_id_rows 0 | B; HOTA/IDF1 NR |
+| C12 | OSNet → appearance descriptors | Redundant stride-copy RGB | A local exact pixel/embedding control | Exact CV conversion | offline_reid.py 5.899→.462ms RGB median | 24/24 pixels, 10/10 descriptors exact; focused16 | appearance 20.961s → appearance 17.879s | appearance NRs → appearance NRs | V — bounded exact operation |
+| C13 | Episode/roster/team → actor hypothesis | Independent scorer could replace provider abstention | Red disagreement control; named binding unknown | Require same provisional target; keep ambiguity | engine.py consensus | Red/green contract; no inferred roster mapping | {'provisional': 11, 'unresolved': 25} → {'provisional': 11, 'unresolved': 25} | {'unresolved': 27, 'provisional': 7} → {'unresolved': 27, 'provisional': 7} | U — reliability only; human IDs NR |
+| C14 | RTMPose → timestamped joints | Stale wrists can leak into equipment provider | Fresh pose stamp coverage | Only current pose to racket provider | pipeline.py strips stale/missing input | Missing/stale and positive fixtures | current_pose 4460 → current_pose 4460 | current_pose 2252 → current_pose 2252 | U — cross-component contract; pose PCK NR |
+| C15 | Instance masks → target silhouettes | Inactive default | No mask model in execution | No unsupported replacement | Unchanged | Selected capability inventory | inactive / N/A → inactive / N/A | inactive / N/A → inactive / N/A | N |
+| C16 | Pose + floor position → movement cues | Unreviewed physical jump/distance | Previous observed vs inferred guard | Do not fabricate foot trajectories | Unchanged | Current pose and activity counts | activity_interval 17 → activity_interval 17 | activity_interval 46 → activity_interval 46 | I; metric movement NR |
+| C17 | TrackNet raw heatmaps → shuttle pixels | Avoid large tensor temporaries; visibility gaps | Pack A control; missed anchors | Exact destination packing; test overlap/precision | tracknet.py; reject overlap, retain FP16 | 14 batches exact; actual CUDA ablation | 875 raw / 3600; preprocess 10.394s → 875 raw / 3600; preprocess 10.566s | 1011 raw / 3300; preprocess 11.898s → 1011 raw / 3300; preprocess 12.261s | V operation; R overlap; physical NR |
+| C18 | Optional raw→associated shuttle | Projection to infinity aborted continuity | Four negative horizon fixtures | Preserve raw, abstain association, reset | association.py; default remains disabled | 4 red→green; historical A 3600 replay exact | association_available 0 → association_available 0 | association_available 0 → association_available 0 | U; optional reliability, active accuracy NR |
+| C19 | Pixels → bounded trajectory | Gap/imputation not physical observation | Raw peak and gap ledger | No new smoothing or inpaint | Unchanged | Native raw vs unknown render | raw_shuttle 875 → raw_shuttle 875 | raw_shuttle 1011 → raw_shuttle 1011 | I; pixel error/gap truth NR |
+| C20 | Fresh wrist + ROI → racket proposals | Redundant contour math; stale wrist stamp | A 64 frames and stale red fixture | Cheap radius gate; lazy dilation; freshness | racket.py, pipeline.py | 173 exact proposals; stale guards | 1734 raw, 1734 current; 33.984s → 1734 raw, 1734 current; 30.962s | 1051 raw, 1051 current; 17.919s → 1051 raw, 1051 current; 15.186s | V operation, U physical reliability |
+| C21 | Motion/contact provider → candidate/physical evidence | Contradictory target could pass; insufficient physical truth | Typed red guard; draft anchors | Reject conflict; preserve unknown | engine.py selection | Contract red/green; ±1/3/6 all predictions | 36 candidate contacts; {'insufficient': 36} → 36 candidate contacts; {'insufficient': 36} | 34 candidate contacts; {'insufficient': 34} → 34 candidate contacts; {'insufficient': 34} | U — acceptance contract, physical accuracy NR |
+| C22 | Contact + temporal evidence → family | Missing selected actor geometry, class abstention | Red alternate actor; unknown class | Refuse silent substitution | engine.py geometry agreement | Contract tests; all truth denominator | {'unknown': 36} → {'unknown': 36} | {'unknown': 34} → {'unknown': 34} | U — evidence safety; classifier NR |
+| C23 | Activity FSM → intervals | Motion not rally proof | Existing activity intervals | Retain guards | Unchanged | Semantic signature + events | activity_interval 17 → activity_interval 17 | activity_interval 46 → activity_interval 46 | I; activity GT NR |
+| C24 | Contact/activity → provisional rally | No independent boundaries B, late A | Frozen A intervals | Keep candidate vs official distinct | Unchanged | One-to-one IoU comparator A | rally_start 5, rally_end 5 → rally_start 5, rally_end 5 | rally_start 3, rally_end 3 → rally_start 3, rally_end 3 | I; B interval NR |
+| C25 | OCR → observed broadcast rows | Tail latency; unbound team | Same rec batch1 profile | Keep previous optimization; don't award points | No new OCR policy | Actual OCR rows and stage tails | 34 reads; 63.064s → 34 reads; 63.222s | 50 reads; 28.064s → 50 reads; 27.110s | I; digit/ownership truth NR |
+| C26 | Rally/outcome/legal rule → score | No physical winner/accepted point authority | Unknown score with no accepted point | Don't cross authority gates | Unchanged | Actual folded point counts + product checks | point 0 → point 0 | point 0 → point 0 | I; positive real points NR |
+| C27 | Ledger/revisions → analytics | Unknown must not become named stats | Previous fold tests | Verify reopening same fold | Unchanged | Actual outputs, copy-only API receipts | stroke 36, rally_end 5, point 0 → stroke 36, rally_end 5, point 0 | stroke 34, rally_end 3, point 0 → stroke 34, rally_end 3, point 0 | I; projected contract verified, accuracy NR |
+| C28 | Events/media → highlights/exports | No official highlight truth | Prior exports | Read-only checks on candidate | Unchanged | CSV/JSONL/API checks; no media export speed claim | rally_end 5, point 0 → rally_end 5, point 0 | rally_end 3, point 0 → rally_end 3, point 0 | I; qualification truth NR |
+| C29 | Native cache/SQLite/Parquet/bus → durable revisions | Version/cache provenance | Codec26 and recorded publications | Don't reuse old fingerprints | Producer versions, new source-bound receipt | Packet parity all fields, revision folds | perception_persistence 0.486s, track_persistence_and_transport 0.886s → perception_persistence 0.310s, track_persistence_and_transport 0.858s | perception_persistence 0.223s, track_persistence_and_transport 0.688s → perception_persistence 0.218s, track_persistence_and_transport 0.687s | V — version/provenance; no storage rewrite |
+| C30 | REST/WS/browser reducers → user view | No accepted score yet; no network latency sample | Prior API checks | Actual candidate copy + frontend wire replay | New offline checks only | Real API/WS and frontend focused tests | 36 contacts; 0 accepted points → 36 contacts; 0 accepted points | 34 contacts; 0 accepted points → 34 contacts; 0 accepted points | I — actual product contract verified; no UI change |
+| C31 | Read-only grounded insights | No LLM in inference | Existing insight boundary | Continue deterministic read only | Unchanged | Actual read-only insight/API check | no per-frame LLM → no per-frame LLM | no per-frame LLM → no per-frame LLM | I; model cost NR |
+| C32 | Source-bound host spans/resources/events → diagnostics | Receipt gaps; lag ≠ live latency | Prior opt-in profiling | Bind actual source/version and typed conflict reasons | Existing spans + offline harness | Trace and board sample series, no hidden context gaps | 0 trace errors, 267 valid resource samples → 0 trace errors, 258 valid resource samples | 0 trace errors, 195 valid resource samples → 0 trace errors, 190 valid resource samples | V — observability |
+| C33 | Immutable label/run comparisons → diagnostics | No truly blind physical labels; benchmark contamination risk | Prior exposed published references | Separate freeze, enforce arm, native parity and renderer | evaluate_frozen_video.py / render_pipeline_diagnostic.py | Exact PTS and labels hash, guard negatives, full metrics | 3600/3600 processed, draft agreement only → 3600/3600 processed, draft agreement only | 3300/3300 processed, draft agreement only → 3300/3300 processed, draft agreement only | V — reproducibility; physical accuracy blocked |
+| C34 | Live/second opinion/refiners → optional observations | No independently validated causal live path | Previously inactive | Shuttle alternatives/FP32 only controlled studies | No new alternate provider promoted | Six exact A windows precision, overlap rejected | default VOD; shadow alternatives not selected → default VOD; shadow alternatives not selected | default VOD; shadow alternatives not selected → default VOD; shadow alternatives not selected | N/R; live SLO NR |
+
+### Post-freeze root-cause analysis: why real hit/class/hitter quality does not improve yet
+
+The exact-parity results disprove a detector/association change in this candidate; they do not prove the observations themselves are correct. The A-only selection was frozen before B. The following *post-freeze* diagnostic reads both completed final stores and their source-bound draft anchors, not tuning inputs. `inspect_event_chain.py` generates `{A,B}_chain_diagnosis.json`: explicit frame lists, witness payloads, source/reference/event hashes and numerical candidate selection counters. Valid context is main, non-replay, not camera-lost, VALID calibration, same broadcast shot and content epoch; “center + both sides” requires a raw at center, at least two raw before **excluding center** and two after within three frames. This is a stricter witness count than some previous supplements' neighborhood counts. These are support diagnostics, not true shuttle visibility or contact recall.
+
+| Condition | A doubles | B singles |
+|---|---:|---:|
+| Draft anchors | 45 | 39 |
+| Main, valid same context across ±3 | 45/45 | 39/39 |
+| Center has raw peak | 25/45 | 32/39 |
+| Same-context raw within ±1 / ±3 / ±6 | 32 / 37 / 43 of 45 | 34 / 36 / 38 of 39 |
+| Center plus ≥2 preceding and ≥2 following raw points within ±3 | 16/45 | 23/39 |
+| Final numerical contact candidates | 36 | 34 |
+| Current player / pose / racket evidence flag on contacts | 20 / 29 / 13 of 36 | 7 / 26 / 1 of 34 |
+| Positive swing support / positive racket overlap score (not verified impact) | 20 / 6 of 36 | 23 / 0 of 34 |
+| Physical impact insufficient: observation provenance unknown | 36/36 | 34/34 |
+| Independent provisional participant hypothesis / unresolved | 11 / 25 of 36 | 7 / 27 of 34 |
+| Unresolved: detector unmatched / ambiguous association | 9 / 16 of 36 | 27 / 0 of 34 |
+| Numerical candidate trace spans, outputs before downstream fold | 61, 46 | 56, 37 |
+| Trace context exclusions / typed conflict frames / selection deduplications | 0 / 0 / 0 | 0 / 0 / 0 |
+| Named hitter known / known family / joint correct (draft ±6) | 0 / 0 / 0 | 0 / 0 / 0 |
+
+The current production profile deliberately does not enable the experimental coobserved shuttle-association provider and does not declare a calibrated spatial sensitivity for the raw trajectory. A raw peak is not itself observed physical contact; all emitted kinematic candidates preserve insufficient physical status. Even in B, where 32/39 draft centers have a raw observation, only 1/34 candidate contacts has current racket evidence and only 7/34 has detector-matched player evidence. This explains why raising raw observation count alone cannot reliably establish the player or shot. In A, four-person ambiguity is severe (16 ambiguous candidate hypotheses). In neither clip does the new conflict guard fire on the observed real sequence; its benefit is preventing the reproduced adversarial edge path. The actual consistent behavior is abstention, not recognition. Prior open-source shadow studies remain candidates, not authorized substitutions for missing evidence.
+
+**Wall-time trade-offs:** A inclusive appearance 20.961→17.879s and racket33.984→30.962s; B has no appearance inference span (singles default), racket17.919→15.186s. Isolated TrackNet packing reduced copies/allocation, but inclusive shuttle preprocessing sum actually **increased** A10.394→10.566s, B11.898→12.261s; p95 fell A436.5→369.6ms and B416.1→355.7ms. It includes background/resizing/other work, so do not claim 54% full-stage savings. OCR tail and camera/court remain large; B perception p95/p99 also increased despite lower total, and B sampled process-tree peak RSS rose 2516.74→2592.12MiB (about +3.0%); peak board VRAM fell in both. Single samples cannot attribute those changes causally. Repeat under controlled host load before claiming sustained latency or energy improvement. Actual 13.42/16.62 source FPS are much slower than 30fps.
+
+### End-to-end product chain verification (actual final stores)
+
+Both completed candidate data stores were copied and opened by the **actual** source-bound API code without starting another inference engine or listening network socket. The original stores and candidate source hashes remained unchanged. Independently folded SQLite was compared to REST record retrieval, export JSONL, official-only rally CSV, insights, analytics and exact WebSocket revision/seek/backlog/track replay. Actual captured MessagePack went through unchanged production frontend SessionSocket decoder, EventLog, Zustand store, TrackBuffer and ScoreBug under jsdom; the exact playback-window rows and unknown score were verified. No fabricated accepted point, hidden 0–0, or athlete label.
+
+| Result (final) | A doubles | B singles |
+|---|---:|---:|
+| Raw / effective ledger events | 631 / 564 | 541 / 499 |
+| Superseded/retracted events | 67 | 42 |
+| Rally candidates / official / known winner | 5 / 0 / 0 | 3 / 1 / 0 |
+| Accepted point / persisted accepted score states | 0 / 0 | 0 / 0 |
+| Public latest score | unknown | unknown |
+| Worker vs reopened analytics differing fields | 0 | 0 |
+| API/WS read-only checks passed | 9/9 | 9/9 |
+| WS current-revision delta / stale reset full backlog | 5 / 631 | 5 / 541 |
+| Actual UI replay effective events | 564 | 499 |
+| Frontend track replay source window | [260,680] | [433,853] |
+| Frontend verified player-provenance rows / shuttle rows | 1626 / 279 | 694 / 288 |
+| Exact REST/WS/store track payload bytes | 1,028,846 | 472,642 |
+
+Receipts and exact wire captures: `player/{A,B}_api/receipt.json`, `ws_replay/` inside each copy, `player/frontend_actual_{A,B}.log`, `player/reproduce_product_checks.md`. Both real product projections retain unknown score despite worker internal initial 0–0. B's “official” rally candidate is not an accepted point or winner. This verifies revision/analytics/data contract consistency, not physical correctness or live browser/network latency. Real positive scoring, user-visible playback timing and reconnect under actual transport remain separate acceptance tests.
+
+### Original source provenance
+
+Post-timing, the upstream raw original files were independently rehashed (no modification). `upstream_source_provenance.json` SHA `67d4dac3b81e3dd2a6f3348806169574f110e8e1311f2b6914cb6d1ba8008f29` records FFprobe and original preparation boundaries. A raw SHA `aa5d7df4d9ba83c74699a3c3f2c436752cadf7e9c8982363d6fbb4410ea1d2fe`: 100650 frames, 3355s video, 1280×720/30fps, decode-index [12000,15600), nominal400–520s. B raw SHA `10deb446cfb77e93b36103a9e674e97be7eb0136da68357871c8667008163b41`: 90150 frames, 3005s video, same resolution/rate, decode-index[13500,16800), nominal450–560s. Exact rational PTS verification covers every **prepared input→new canonical proxy** frame, not native raw timestamp reconstruction.
+
+### Full-frame visual diagnostics
+
+Both complete final canonical videos were rendered offline, all 6,900 output CFR timestamps verified exactly, input/output and individual PNG hashes retained. Visualizations show court (when valid stored transform), detector-matched or carried boxes and anonymous episode IDs, current-frame pose and racket estimates, raw shuttle peaks/neighbor links (not a physical trajectory), selected association only if available, contact/stroke status, physical insufficiency, participant hypothesis/abstention reason, rally candidates, revisions, observed OCR and accepted-point status. A ledger event marked “confirmed” is not visually portrayed as physically verified. Dark diagnostic sidebar preserves the full unscaled 1280×720 source panel. Example A frame324 and B frame545 checked visually; no claim of independent label review or annotation accuracy.
+
+| Artifact | A final | B final |
+|---|---|---|
+| Path relative to D | `visuals_A_final/annotated.mp4` | `visuals_B_final/annotated.mp4` |
+| Shape, fps, frames/duration | 1800×720, 30fps, 3600 / 120s | 1800×720, 30fps, 3300 / 110s |
+| MP4 SHA-256 | 3facf883c939ac7f2205adba4a262fbe086857a91354f25e02a5339796a5bf34 | cea1df26388b37085978224d1e96f37b4f8436cf12e0f297736dc7d6d03123b4 |
+| Event/candidate/score/rally diagnostic PNGs | 88 | 89 |
+| Valid outline frames | 1900/3600 | 1776/3300 |
+| Box rows / current pose rows | 7556 / 4460 | 3677 / 2252 |
+| Raw shuttle frames / selected associations | 875 / 0 | 1011 / 0 |
+| Receipt SHA-256 | 5b54442d1779490245fc244174c81ded104f7d53fffa7558b7c05c865d28e002 | 1200b81e1a53cea06bbbbf58a5842790c4eac32c852e154ab506eb04b47555ee |
+
+Renderer counts are visible overlay coverage, not detection recall (e.g. nonvalid/unrenderable transforms excluded even when cache marks VALID). Full diagnostic PNGs and exact byte-bound `receipt.json` per video. These local diagnostic derivatives inherit the original media's usage restrictions; do not redistribute without rights.
+
+### Final validation, regression and source integrity
+
+We use the prior exact pre-intervention suite receipt (3,706 passed / 11 skipped in prior advanced section), current red/green controls, isolated parity, four fresh video runs and full regression, rather than conflating them with physical accuracy. Focused counts overlap; never sum them as unique tests.
+
+| Evidence | Actual result |
+|---|---|
+| Stale pose and conflicting typed attribution red against pre-source | 6 failed / 2 passed as expected (`contact_racket_pre_red.log`) |
+| Independent attribution / geometry agreement red against pre-source | 6 failed / 3 positive passed as expected (`consensus_pre_red.log`) |
+| Contact, racket, geometry and streaming regression | 127 passed in 11.29s (`contact_racket_focused.log`) |
+| Registration horizon red/green plus shuttle regression | 4 intended red, 75 green scoped, 139 broader passed in 9.10s (`shuttle/registration_red.log`, `registration_green.log`, `final_regression.log`) |
+| OSNet exact conversion focused | 16 passed (`player/test_offline_reid.log`) |
+| New frozen evaluator and renderer | 11 passed in 1.25s; negative B role/source guard exit2 before inference and no output (`evaluation_tools_test.log`, `guard_*_negative.log`) |
+| First broad suite after source integration | 3744 passed, **1 failed**, 11 skipped in 250.88s (`full_cpu_regression.log`, original failure retained) |
+| Strengthened bounded TrackNet allocation and existing overhaul contracts | 22 passed in 2.85s (`tracknet_allocation_contract_green.log`) |
+| **Final broad engine/sport/evaluation/benchmark suite** | **3745 passed, 11 skipped, zero failures, 235.14s** (`full_cpu_regression_final.log`) |
+| Complete API suite | **138/138 passed** in111.00s, 19 existing Starlette deprecation warnings (`player/api_full.log`) |
+| Complete non-browser frontend Vitest | **264/264 passed** across52 files in31.75s (`player/frontend_full.log`) |
+| Actual source-bound API / WS / client data replay | A and B 9/9 checks each; actual wire frontend tests passed independently, original stores unchanged |
+| Ruff / Git whitespace | All changed production/test/evaluation files Ruff-clean, `git diff --check` passed |
+
+The only initial broad failure was `test_temporal_input_stacks_are_built_only_for_the_current_batch`: its assertion counted calls to the retired uint8 `np.concatenate` implementation, so it observed zero constructions even though a real float32 batch of two was forwarded. We did not bypass the memory gate or revert the optimization. In the original test file `sports/badminton/tests/test_overhaul_perception_contracts.py`, replace that implementation-specific observer with a **stricter actual allocation/write contract**: exactly one 4-D destination allocation per forward, 0 < batch ≤ configured limit, the same allocated buffer reaches forward, contiguous float32, exactly one write into every distinct background/RGB frame slot (no duplicate/missed slot addresses), final expected batches [2,1] and no pending allocations/writes. Old test bytes in `test_overhaul_perception_contracts_before.py`. Existing independent exact legacy tensor parity tests remain. No production source change after B freeze; the final broad suite repeated in full, not only the failed test. The 11 skips are ten explicit completed-neural-run integration fixtures not supplied and one optional selected-video source fixture, same reason as prior suite; no weaker selectors/gates.
+
+Exact broad command (CPU, exclude GPU/network/slow marks, genuine fresh GPU runs separately above):
+
+```bash
+source ../gpu-env.sh
+export CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+.venv/bin/python -m pytest -q engine/tests sports/badminton/tests tests/evaluation tests/benchmarking \
+  -m 'not gpu and not network and not slow' -p no:cacheprovider
+.venv/bin/python -m pytest -q -p no:cacheprovider apps/api/tests
+(cd apps/web && node_modules/.bin/vitest run --maxWorkers=3)
+```
+
+Final source integrity recheck: 209/209 candidate source digests, 514/514 final validation sources/docs/tests, 34/34 frozen model/config artifact digests, both prepared-input SHA values and four completed worker manifest flags all matched. Prior master document archived exact bytes in `pre_master_document.tar.gz` (SHA a2f786cb540821a4f6ce3d9d14f520ae9980e99da1690371d9b15d7bf3fa9ec6). No new historical deletion, and `research/` remains four Markdown files. No tracked production models, configs, datasets, old receipts, original videos or annotations changed in this iteration. The actual nine production file changes and auxiliary test/evaluation files are explicitly registered; pre-existing uncommitted cleanup/engineering work is not attributed to this iteration.
+
+### Reproducibility and artifact locations
+
+Run from `Sports_Analytics/`, using the existing environment. Do not reuse output directories. Before reproducing, verify the actual installed driver matches the recovered library recipe; after a normal administrator maintenance/reboot with matched system libraries the local workaround should no longer be required. The helper refuses a different loaded module version. Never install a different driver merely to replay this benchmark.
+
+```bash
+D="$PWD/artifacts/benchmarking/experiments/two_video_continuation_v1"
+source ../gpu-env.sh
+source "$D/gpu_recovery/use_recovered_gpu.sh"
+export CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+PH=$(sha256sum "$D/frozen_inputs/gpu-pascal-vod.yaml" | cut -d' ' -f1)
+# D/pre_source and D/candidate_source are extracted immutable snapshots;
+# regenerate only in a new path from their matching tar archives if absent.
+for arm in baseline final; do
+  if [ "$arm" = baseline ]; then tree=pre_source; else tree=candidate_source; fi
+  .venv/bin/python "$D/run_video.py" --video-manifest "$D/video_A_manifest.json" \
+    --source-tree "$D/$tree" --source-manifest "$D/${tree}_manifest.json" \
+    --runtime "$PWD" --output "$D/repro_A_$arm" \
+    --profile-file "$D/frozen_inputs/gpu-pascal-vod.yaml" --profile-sha256 "$PH"
+done
+# A-only candidate selection was recorded before B inference. Reuse, do not edit.
+for arm in baseline final; do
+  if [ "$arm" = baseline ]; then tree=pre_source; else tree=candidate_source; fi
+  .venv/bin/python "$D/run_video_B.py" --video-manifest "$D/video_B_manifest.json" \
+    --source-tree "$D/$tree" --source-manifest "$D/${tree}_manifest.json" \
+    --runtime "$PWD" --output "$D/repro_B_$arm" \
+    --profile-file "$D/frozen_inputs/gpu-pascal-vod.yaml" --profile-sha256 "$PH" \
+    --benchmark-arm "$arm" --candidate-receipt "$D/final_candidate_freeze.json"
+done
+# Read-only evaluation / native exact parity / render, no additional model inference.
+export CUDA_VISIBLE_DEVICES=''
+for V in A B; do
+  F="$D/evaluation_only_$V/evaluation_manifest.json"; FH=$(sha256sum "$F"|cut -d' ' -f1)
+  extra=(); if [ "$V" = B ]; then extra=(--candidate-receipt "$D/final_candidate_freeze.json"); fi
+  for arm in baseline final; do
+    .venv/bin/python -m evaluation.tools.evaluate_frozen_video \
+      --run "$D/repro_${V}_$arm" --evaluation-freeze "$F" --evaluation-freeze-sha256 "$FH" \
+      --output "$D/repro_${V}_${arm}_eval" --arm "$arm" "${extra[@]}"
+  done
+  .venv/bin/python "$D/compare_native_packets.py" "$D/repro_${V}_baseline" "$D/repro_${V}_final" "$D/repro_${V}_native_parity.json"
+  .venv/bin/python "$D/inspect_event_chain.py" "$D/repro_${V}_final" "$D/repro_${V}_final_eval" "$D/repro_${V}_chain_diagnosis.json"
+  .venv/bin/python -m evaluation.tools.render_pipeline_diagnostic \
+    --run "$D/repro_${V}_final" --video-manifest "$D/video_${V}_manifest.json" --output "$D/repro_visuals_${V}_final"
+done
+.venv/bin/python "$D/summarize_two_video.py" --run "$D/repro_A_baseline" --run "$D/repro_A_final" \
+  --run "$D/repro_B_baseline" --run "$D/repro_B_final" --output "$D/repro_two_video_comparison.json"
+```
+
+The exact executed artifacts are `{A,B}_{baseline,final}/` plus `*.log` and `*_eval/`. Each worker records full selected registry/model capabilities, verified hashes, source/proxy/session metadata, native codec-26 perception (raw shuttle, all observed/carried boxes, pose, racket and camera stamps), raw tracker inputs, Parquet tracks, full SQLite revision ledger, local publication log, host spans, resource samples and API analytics. Each evaluator has a rebound reference, all predictions and report with match lists (including explicit missed/spurious counts), immutable input/checksum guard. Visual output is offline from those actual packets, not another inference run. No labelled physical event is introduced by overlays. Raw upstream recordings were not changed. Individual conflict diagnoses and retractions are retained; the trace records counts of context exclusions/deduplications/contradictory targets, but **not every pre-threshold motion peak or internally suppressed candidate**. Recording all these candidates with a bounded opt-in diagnostic remains a production-hardening priority. Full logs are evidence; tables are summaries, not substitutes.
+
+Component control commands/scripts: `shuttle/compare_pack.py`, `shuttle/registration_ablation_final.py`, `shuttle/temporal_window_cpu.py`, `shuttle/precision_cuda.py`, `player/appearance_control.py`, `racket_control.py` each pins actual local source/media/inputs/runtime and records control receipts; inspect the exact args in the scripts. See `player/reproduce_product_checks.md` for copy-only API/WS, actual wire frontend replay and test commands (no live neural re-run). The exact production candidate's 209 source hashes were reverified against the current tree; `validation_source_manifest.json` (514 source/test/doc files, SHA d5c43bf23bfd9303b27e3c2411be01d9998bb4796eb4bb52a1090444a4f38c8c) and `validation_source.tar.gz` SHA d6342ff1fc005fd9c738cee94ca83f19c9f20558f052e7456e49ec2002c65a93 preserve the initial expanded validation snapshot. The exact **final** validation source after the renderer readability refinement and stronger allocation-contract test is `validation_source_final_manifest.json` SHA `64e53c889284b928f8d8800f7c1116b0fb3f528e8114fbbc8ddd53b6437afa29` and `validation_source_final.tar.gz` SHA `3b9ce670392f4336dd22c0a94142eed2dbeb60b381cb65636673c7e090dc0e05`. The 209 frozen production hashes did not change. `changed_source_register.json` SHA `72d56d471746699b39ca6fd6fe11900708cec3b3f7d4259eae8acc18a5a125c4` explicitly maps all nine changed production code files to pre/post digests and lists the 14 affected auxiliary test/tool/doc files. `pre_source_manifest.json` SHA b1203422e526fc7774002d69d2956da29de916b74c3ab2acc28320a21e2cd24b; candidate source manifest SHA 7fedff61b2d7a621696ab538957bd3ba38b0963de811789b863122aed7ffcfdd, candidate archive SHA d65db3b60c45429c98945df9e170e21a8f576c0901e5ca7b30e9abc5f0245159; A worker SHA 61679115338647d518f4415dc7aa243b3260ca52b9f1b0d84dfa333fa8fa95a7, B worker SHA 251661f1f0aa9a34306209f29418cf0de04dd7305dfd36ac24ac80b298387bcc (B-only immutable prelaunch guard). Exact input files hashed before/after each run, all reference guards preserved. See `artifact_index.json` for paths and final receipt digests.
+
+### Remaining engineering priorities (do not call the pipeline production-ready)
+
+| Rank / severity | Real unresolved issue and why | Next experiment / dependency | Acceptance criterion |
+|---|---|---|---|
+| P0 critical | No independently reviewed physical impact, shuttle visibility or named athlete binding in these videos; reference anchors are draft. | Obtain footage rights and small match-disjoint human-adjudicated singles and four-player doubles clips. Double annotate the 12 families/contact frame ± uncertainty interval, visible shuttle/racket and densely reviewed athlete trajectory; keep uncertain frames, timebase and annotation disagreements. Follow earlier gold dataset protocol and freeze train/dev/test by match. | Independent TP/FP/FN, coverage, IDF1/HOTA where dense IDs, joint contact/family/hitter F1, calibration/reliability; no tuning on test. |
+| P0 critical | Raw shuttle gaps, ambiguity, no declared observed association/sensitivity for default physical witness. | On A or new dev footage compare TrackNetV3, WASB/V4 shadow with verified weights/license and frame-pixel labels; test reacquisition and static logos, then bounded causal motion support with explicit observed vs imputed associations. Add optional candidate telemetry including sub-threshold/rejected reasons. | Same frames/matching and no imputed proof; visibility P/R, pixel error, gap runs and **physical** hit detection P/R/F1 and timing gains. |
+| P0 critical | Physical contact/racket localization, selected vs actual human identity and shot abstention all unresolved. | Review current source-bound witnesses using annotated videos, add true racket contacts and episode binding; RacketVision sparse benchmark for visible equipment, independent contact labels for playing arm/racket impact, compare hit model/causal multimodal classifier only after baseline. Do not force class from near/far, approximate curve alone or OCR. | Joint class/actor/contact F1 against independent ground truth; per-class rare serves/drive/smash/net etc coverage, calibrated abstention, no downstream false points. |
+| P0 high | Court cuts and match context interrupt calibrated observations; scores unbound. | Geometric line/foot reviews + dense four-player track crossing/occlusion/cut sequences, same detector tracker shadow; positive reviewed score-row→team/side, service/legal transitions and corrections. | True calibrated floor reprojection, identity switches/fragmentation, score winner/transition correctness incl unknown and corrections. |
+| P1 high | VOD slower than 30FPS, OCR and CPU stages have major tails, no live queue SLO. | First repeat GPU precision study as full A-only FP32 arm (VRAM and exact/physical quality measured), actual ORT per-node profiling and CPU transfer/queue age; then benchmark batched/ROI OCR and background preparation without degrading physical evidence. Optimize critical path not arbitrary model-only FPS. | Repeated same-input p95/p99, source FPS≥30 without semantic/physical regression, robust causal capture-to-publication with queue/drop counters, multiple session load, system power only measured. |
+| P2 high | No true positive score/live browser/network load in these two real clips. | Reviewed point sequence + end-to-end live capture/recovery, real browser/network/reconnect and multi-session deployment soak. | Correct positive/unknown score/rally revisions from ledger through frontend, no event duplication, SLOs and fault recovery. |
+| P2 medium | Temporary matching NVIDIA libraries differ from installed driver. | Administrator schedule normal aligned driver/reboot maintenance, reverify CUDA model placement and GPU contention; no change during this evidence run. | Native nvidia-smi and Torch/ORT CUDA work without local workaround; reproduce same profile and evidence. |
+
+This iteration demonstrates better local computation and consistency guards, actual two-format fresh inference and reproducibility. It does not establish physical hit-class/athlete accuracy, true named athlete assignment, official scoring, live SLO or broad generalization. The acceptance target remains **who, which shot, when, physical evidence and confidence, rally and legal point**, not the number of displayed labels.
+
+## Advanced continuation — one frozen primary integration benchmark (4 December 2026)
+
+**Authority and scope.** This is the continuation of the earlier December 4 event-chain investigation below, not a replacement of its receipts or of the frozen original Sections 1–22. The prior implementation and 3,655-test receipt were preserved. The current investigation started at Git `b43e06a06e722a4b4b2b24225d159f07c4caaf15` plus the exact uncommitted working tree (228 Python/config/instruction/package source files captured and hashed, archive SHA `ec65b9836b27b4ac641e85fad793751383c7d84a227fa136b2735d99ae4f0c8c`). The earlier two-video CPU replays and historical published anchor results are not the new baseline. All new primary full-pipeline arms use one identical input, the existing runtime and pinned source/profile per arm. The complete run-specific receipts live under `artifacts/benchmarking/experiments/advanced_e2e_20261204_v1/` (local ignored artifacts, not extra research specifications). Results below are real measurements except where explicitly labelled diagnostic, proposal or NR. This is not a certification of physical correctness or generalization.
+
+### P0: primary recording selection and frozen manifest
+
+| Candidate actually located | Scope | Decision |
+|---|---|---|
+| SampleRally 480 frames / 30 FPS / 16 s | Short unlabelled singles | Too little labelled contact evidence. |
+| Task2 250 frames / 25 FPS / 10 s | Sparse AI-draft doubles tracking sample | Useful component diagnostic, too short for full event chain; not dense reviewed physical IDs. |
+| Denmark published clip 3300/30 = 110 s, India 4800/30 = 160 s | Exposed singles draft anchors | Useful singles references; cannot stress four-player attribution. |
+| Prior amateur doubles 4462/30 = 148.73 s | Saved runs and cache provenance; no independent physical hit labels | Keep earlier replay and association controls; not the new primary. |
+| Test7 full singles 10725/30 = 357.5 s | Coarse/generated references | Longer and no four-player test. |
+| **DShuttleNet existing prepared-v1 3600/30 = 120 s** | Contiguous 120 s including between-rally gaps, four-player broadcast; 45 published shot anchors, 4 rally intervals and hitter/team/class labels; draft alignment | **Selected, before any new inference.** Best available duration/evidence/doubles tradeoff, full provided clip, not complete match or sealed holdout. |
+
+Actual benchmark input: `data/research/pluggable-pipeline-20261103/dshuttlenet-v7/prepared-v1/proxy.mp4`, SHA-256 `dbb07d82af5574d96d4d4363870fe674c9804c6c09733e5c31dce6eb833161e1`, 32,354,453 bytes, H.264 1280×720, 30/1 FPS, exactly 3600 decoded frames, 120 s. Source Indonesia Masters 2022 men's doubles final, first-set contiguous rally144–147 window. Original full recording SHA `aa5d7df4d9ba83c74699a3c3f2c436752cadf7e9c8982363d6fbb4410ea1d2fe`, 100650 frames / 3355 s; preparation original decode-index half-open [12000,15600) → [0,3600), maximum recorded prepared PTS deviation 3.33e-7 s, **original source PTS not reconstructed**. The viewer's new canonical proxy is re-encoded from the frozen prepared input; the original publisher frame translation is draft, not a new ground-truth label. This is doubles-only; singles controls remain independent component/regression tests rather than a false two-format claim.
+
+`primary_manifest.json` freezes input, dimensions, frame count, source mapping, profile, hardware, dependency and model file hash indices; `frozen/` holds copies of profile, model manifest and pin lock, actual model artifact hashes, 3600 source PTS/ffprobe records, dependencies, preparation/alignment/binding and exact previous source-bound reference hash `f597a4e691f9934050a8b220513a3705dd59eb3b7f8a52f6fd44f2192bee14b1`. Four partitions independently hashed by the benchmark evaluator. Original preparation `02eb67f2fd2743a5fd88352845b390899c12c2e941dca288a4f87cf0ba954496`, binding `dce1c7d12577ea83e01c8d2780cc69c25ac1c4e95e9536a2b66f9288c6655650`; original raw shot/rally CSV and taxonomy digests retained in original publisher preparation. None of the source video, original checkpoint, old experiment nor reference annotation was modified. DShuttleNet publisher version7 NC/SA metadata and broadcaster rights separate: local exposed diagnostic only. Do not release this as a new dataset or assume a commercial grant. S² Doubles Match001 is the same source match and cannot be an independent held-out dataset even if its labels differ.
+
+### Runtime restored; actual dependency and evidence path
+
+Previous restricted environment had no visible GPU; this continuation's preflight actually found two GTX 1080 Ti boards (11,264 MiB each), NVIDIA driver 580.178.04, Torch 2.14.1+cu126, ORT GPU 1.29.0, CUDA tensor allocation verified. GPU0 reserved for these sequential experiments; GPU1 had an unrelated 1722-MiB Python process and was not modified/stopped. Sourced `../gpu-env.sh`; no environment re-sync, dependencies, driver or checkpoint replacement. ORT CUDA/CPU provider priority is observed, not alone node placement. TrackNetV3 actual parameter device cuda:0 FP16. RF-DETR Small and RTMPose M actual ORT provider lists CUDA then CPU; RF-DETR graph remains FP32. OSNet appearance, classical racket geometry, RapidOCR package 3.10 actual PP-OCRv6 det/rec and mobile angle cls loaded; report records actual weight SHA/config and thread options. OCR package CUDA configuration defaults convolution search EXHAUSTIVE. FFmpeg hardware encoder and proxy preparation retained, SegmentDecoder CPU host BGR; no claim of direct NVDEC-to-model zero-copy. No GPU profiling results derived from earlier cached replays.
+
+```mermaid
+flowchart LR
+ A["C01–03 Frozen source + rational PTS / HLS decode"] --> B["C04–05 session lifecycle + selected components"]
+ B --> C["C06–09 camera/view + court/calibration + format"]
+ C --> D["C10–14 player detector → tracker → episode/pose (4 bodies)"]
+ C --> E["C17 TrackNetV3 raw heatmaps / pixels"]
+ E --> F["C18 association shadow: observed, ambiguous, reacquisition, unknown"]
+ F --> G["C19 bounded image trajectory"]
+ D --> H["C20 racket + fresh pose/body stamps"]
+ G --> I["C21 contact candidate + physical witness span"]
+ H --> I
+ I --> J["C22 stroke family; explicit abstention"]
+ I --> K["C13 provisional episode, not named athlete"]
+ J --> L["C23–24 activity/rally"]
+ K --> L
+ O["C25 observed scoreboard rows (not player mapping)"] --> M["C26 legal outcome/accepted point"]
+ L --> M
+ M --> N["C27–30 append-only revisions → analytics/API/WS/UI"]
+ J --> N
+ N --> Q["C31 read-only insight"]
+ B -. "C32 source-bound spans / samples" .-> R["C33 frozen benchmark receipts"]
+ I -. "source frame + witnesses + reasons" .-> R
+ F -. "C34 opt-in experiments only" .-> R
+```
+
+Physical event, numerical candidate, current provisional track, reviewed athlete, team, scoreboard row, and accepted point remain distinct. A local heuristic is not a calibrated likelihood. No runtime LLM/agent was added to the inference loop.
+
+### Fresh baseline: actual run, not replay
+
+Production `SessionRunner._ensure_media/_analyse` executed full inference with the exact pre-source snapshot, explicit doubles/no name binding, no labels/calibration seeded; same frozen `gpu-rtx4000` profile. 60 canonical HLS chunks (60 frames each), 3600/3600 analysed, 323.773 s wall, 11.119 source FPS, RTF 2.698 (slower than real time). 39 shuttle calls (excluded views skip work); 644 true fresh detector executions, 1120 pose calls, 1912 racket invocation spans; 60 camera/court and OCR/semantic spans; 61 contact selection spans. 34 accepted broadcast OCR **observations**, all player mappings unavailable, not accepted points. 36 final strokes/contacts, 5 rally candidates all unofficial/unknown winner, no accepted point; class and named hitter unknown for all 36. Baseline final context lag from published chunk watermark: contact provisional n42 p50/p95/p99 2200/3033/3300 ms, stroke confirmed n39 3033/5500/6500 ms, rally end n5 4967/5933/5933 ms; 6 contact and 3 stroke retraction publications (ledger finality not confirmed physical impact). Offline chunk availability is distinct from wall capture→network/client lag (NR, VOD).
+
+Baseline trace root and nested durations are **not additive**. Perception 288.08s, OCR 114.62s (p50 .216s, p95 7.904s, p99 8.512s), players 101.96s, shuttle 26.83s, court/camera 30.55s, decode 11.13s, warm-start 9.98s, temporal ingest 5.34s, actual contact-candidate selection .451s. Nested pose 28.00s, racket 33.41s, appearance 20.13s, detector 16.75s, tracking .49s, shuttle preprocessing 9.63s and forward 9.52s. Thus further optimizing the numerical peak selector is not the foremost wall-time bottleneck. GPU-board sample window 323.40s/311 valid samples peak VRAM 2970 MiB, peak sampled RSS 2723.61 MiB, CPU self 1222.18 s, board watts p50/95/99 61.62/118.89/169.71, integral 6.279 Wh (3.140 Wh/source minute; selected whole board includes desktop/idle, not process attribution or system power).
+
+**Mechanism and coverage, actual baseline:** main 1914, alt 573, none 1113 frames; calibration VALID 1900, REACQUIRING14, LOST/replay1686. Four observed player boxes 1820 frames, three 92, zero1688; 7556 person rows, 2539 fresh matched, 5017 carry, 911 unresolved canonical ID, 4460 current poses (1941 on carry), 2202 eligible appearance rows. Detector/court exclusions are not labelled detection misses. Raw shuttle accepted 875/3600, 51 contiguous raw runs median11/p95 42.5/max77 frames. Of 45 exposed draft anchor centers, raw observed 25, within ±1 32, ±3 37, ±6 43; 22/45 center with ≥2 raw samples each side within ±3 same valid context. All ±3 anchor contexts valid, so the 23 unsupported centers primarily reflect observation coverage, not cut exclusion (20 missing center, 3 insufficient outgoing samples). All four published serves (308,1486,2166,2682) have no raw center and are missed at ±6 in baseline. At 36 live contacts: 20 fresh person, 29 fresh pose, 13 fresh racket, 20 fresh swing, 5 fresh overlap. Every physical assessment is insufficient, reason `observation_provenance_unknown`: default association disabled and no declared diagnostic motion sensitivity. 36 numerical selected episode targets, just 11 current provisional episode hypotheses, 16 ambiguous player association and 9 not detector matched. No mismatch between independent current provisional support and the selected episode on this recording. All 36 rule classifications abstain `missing_required_evidence`. A new classifier alone cannot repair missing shuttle/impact/identity authority.
+
+**Fresh execution coverage across C01–C34 (verified vs prior inventory).** The stage trace records count, inclusive host sum, nearest-rank p50/p95/p99, parent span, canonical bounds, actual component/provider attributes and errors. Where the prior architecture labels a capability not actually exercised, it is NR rather than a fabricated zero.
+
+| Component IDs | Current exercised behavior and coverage | Unmeasured or intentionally unchanged |
+|---|---|---|
+| C01/C02/C03 | Exact input SHA and 3600 source/proxy decoded rational timestamps; 60 HLS chunks, decode p50/95/99 168/250/258 ms | Live-camera ingest, network/VFR other inputs NR; no decoder swap |
+| C04/C05 | One ordered VOD runner, 60 ordered ingests and 61 track drains (incl flush), verified model/profile/source registry and component initialization | Concurrent-session scheduling, queue age and recovery under live load NR |
+| C06/C07/C08/C09 | 19 scene events, 1900 valid calibration frames, explicit historical view losses, 60 court/camera spans; configured doubles; no dropout-driven format change | Independent geometry/cut truth and auto-format accuracy NR; no learned calibration replacement |
+| C10/C11/C12/C13 | 644 actual detector results, tracker shadow exact, sampled appearance and episode lifecycle; 35 provisional participant observations, 9 ambiguity events, 2 doubles team hypotheses | AP, real HOTA/IDF1, identity/name/roster/teams NR, no named hitter assigned |
+| C14/C15/C16 | Current pose and independent source stamps, activity cues; 1120 pose spans, 4460 current person poses, 17 activity intervals | C15 segmentation inactive; physical joint/movement/jump metrics NR |
+| C17/C18/C19 | 875 raw observations, trajectory gaps and immutable frame evidence; association inactive A/B and actual C shadow, no learned InpaintNet promoted | Independent shuttle pixel/visibility truth NR, no interpolated point credited as observed |
+| C20/C21/C22 | Actual racket calls and ambiguity events, selected numerical peaks, physical status, 36 unknown family classifications; fixed evidence and sensitivity shadows compared | Physical contact/type/hitter accuracy NR, class-reference agreement explicitly draft |
+| C23/C24/C25/C26 | Activity/rally FSM, 5 candidate rallies, 34 observed board readings; 0 official, winner or accepted point | Legal point/score sequence correctness on this real primary NR (unknown ownership), not a verified 0–0 score |
+| C27/C28/C29/C30 | Actual persisted event/track outputs, live ledger revisions and analytics fold, observed local bus publications; separate downstream contract checks below | Capture-to-client and real positive-point browser accuracy NR; no new UI/projection rewrite |
+| C31/C32/C33/C34 | No LLM queried in run; optional host spans and actual board samples, source-bound new benchmark/three fresh arms and component controls; association/sensitivity alternatives shadow only | Agent-token cost, live refiner and other hardware latency NR; no new runtime dependency |
+
+### Fresh same-input incremental experiments (preserved baseline)
+
+A = production baseline; B = exact A source with **only** OCR `params.num_threads: 1`; C = B profile with only explicit `shuttle_association: coobserved-static-hypotheses-v1` plus that provider's separately controlled descriptor/provenance correction. C's executing source tree differs from A in exactly `perception/association.py` and the association-only registry version/ref. The other new guards are intentionally isolated from this GPU comparison and exercised in frozen replay and red/green tests. All A/B/C complete 3600 frames, generated proxy SHA `767907fc71a73c5223d51006701f64aa0a7b66cc80cd4c47e63e0ebdd54a9fcf` byte-identical, independently verified full rational CFR mapping, unchanged original source and pinned model bytes. Single pair per arm; host load and thermal variation preclude tight statistical latency claims. Instrumentation identical except explicit variant-profile verification; CPU agents' bounded diagnostics may affect wall times, no competing GPU0 inference. Neither comparison is independent physical truth.
+
+| Fresh inference measurement | A baseline | B OCR thread1 | C association |
+|---|---:|---:|---:|
+| Complete source frames | 3600 | 3600 | 3600 |
+| Wall elapsed s | 323.773 | 319.186 | 346.031 |
+| Source FPS / RTF | 11.119 / 2.698 | 11.279 / 2.660 | 10.403 / 2.884 |
+| OCR host wall sum s | 114.623 | 111.844 | 114.146 |
+| OCR per-chunk p50/p95/p99 ms | 216.3/7904.1/8511.7 | 210.9/7518.3/8192.5 | 214.6/7818.2/8760.2 |
+| Perception sum s | 288.075 | 284.657 | 309.894 |
+| Perception per-chunk p50/p95/p99 ms | 3056.7/12932.9/14621.5 | 2982.0/13256.3/13931.8 | 3340.2/13848.0/14503.6 |
+| Shuttle sum s | 26.830 | 28.351 | 34.001 |
+| Players sum s | 101.958 | 100.287 | 117.358 |
+| Pose calls / nested sum s | 1120/28.000 | 1120/27.822 | 1270/31.558 |
+| Decode sum s | 11.132 | 10.422 | 10.637 |
+| Temporal ingest sum s | 5.343 | 5.281 | 5.874 |
+| Sampled peak board VRAM MiB | 2970 | 2980 | 2968 |
+| Sampled peak RSS MiB | 2723.61 | 2710.05 | 2667.26 |
+| CPU self elapsed CPU s | 1222.18 | 1156.47 | 1475.89 |
+| GPU board utilization p50/p95/p99 % | 0/41/63 | 0/42/63 | 0/49/62 |
+| Board W p50/p95/p99 | 61.62/118.89/169.71 | 62.96/113.78/153.58 | 63.29/111.11/166.05 |
+| Board integrated Wh / Wh per source min | 6.279/3.140 | 6.200/3.100 | 6.801/3.401 |
+
+B's wall gain ~1.4% with exact tracker capture SHA, all normalized contact/stroke/rally/point/score/activity/participant projections equal, all event context lag equal. Insufficient evidence to promote thread1 as a performance gain, no output quality regression detectable. C's added typed diagnostics/association and changed active-rate scheduling cost ~8.4% more than B; raw shuttle outputs/support and view epochs identical all 3600. C requests candidate diagnostics on active chunks; transfer/diagnostic summarization costs and additional player/pose invocations must be evaluated separately. C did not reach 30 FPS.
+
+| End-to-end final/live event output | A | B | C |
+|---|---:|---:|---:|
+| Contact/stroke count | 36/36 | 36/36 | 37/37 |
+| Class known / named actor | 0/0 | 0/0 | 0/0 |
+| Physical insufficient / ambiguous / probable / confirmed | 36/0/0/0 | 36/0/0/0 | 10/27/0/0 |
+| Provisional current episode / unresolved | 11/25 | 11/25 | 15/22 |
+| Rally end / official | 5/0 | 5/0 | 5/0 |
+| Broadcast OCR observations / accepted points | 34/0 | 34/0 | 34/0 |
+| Activity intervals | 17 | 17 | 22 |
+| Contact provisional publications / retractions | 42/6 | 42/6 | 45/8 |
+| Confirmed stroke publications / retractions | 39/3 | 39/3 | 40/3 |
+
+Tables distinguish final event counts from provisional/retracted revisions; ledger confirmed ≠ physical confirmed. C's 37 physical inputs all have fresh typed observation status (25 tracked and 12 reacquisition in the then-current *witness-only* engine). Impact reasons: 12 unresolved association, 10 fresh player unavailable, 4 no fresh swing/overlap, 11 coherent motion change unavailable; actual default motion sensitivity missing. C confirmed stroke context lag n40 3000/4967/6500 ms p50/p95/p99 vs A n39 3033/5500/6500; provisional contact watermark lag same 2200/3033/3300 and rally same 4967/5933/5933. Wall capture→display, actual queue wait distribution and system-level watts NR; VOD processing is not causal live capture. Complete stage spans, counts, source/model/config fingerprints and normalized signatures in `primary_three_arm_comparison.json`.
+
+**Published-anchor diagnostic** across the entire 120 s including between-rally negatives (45 published shot rows, exact same one-to-one matcher; physical claim eligibility false). Historical frozen aggregate has stale first-partition `truth_coverage.contacts=13` metadata; v3 evaluator verifies all four partition hashes, full 45-row union and exact timeline, derives denominators from actual rows, does not edit annotations. No manually filled prediction labels.
+
+| ±frame tolerance | A/B TP/FP/FN | A/B P/R/F1 | C TP/FP/FN | C P/R/F1 | A/B MAE/RMSE/bias ms → C |
+|---|---|---|---|---|---|
+| ±1 (33.33ms) | 15/21/30 | .417/.333/.3704 | 16/21/29 | .432/.356/.3902 | 26.67/29.81/−26.67 → 29.17/31.18/−25.00 |
+| ±3 (100ms) | 20/16/25 | .556/.444/.4938 | 21/16/24 | .568/.467/.5122 | 41.67/51.10/−25.00 → 42.86/50.92/−23.81 |
+| ±6 (200ms) | 26/10/19 | .722/.578/.6420 | 26/11/19 | .703/.578/.6341 | 73.08/97.18/−32.05 → 67.95/89.40/−39.74 |
+
+C gains one match at tighter tolerances but not at ±6 (one extra FP at frame371). Contact timing agreement mixed and cannot be labelled physical improvement. Rally IoU≥.5 all A/B/C TP/FP/FN 2/3/2, P .4, R .5, F1 .4444, matched mean IoU .7672 start/end MAE 30/25.5 frames. Last labelled [2663,3095) fragmented; 0 official/winner/point all arms. Broadcast rows (e.g. 1106 LIANG WANG 0, ALFIAN ARDIA 1) lack mapping; observed names/scores not legally adjudicated points. Source publisher outcomes are diagnostic references, not accepted machine score authority.
+
+Known-family support per native class (same 45 truth rows): block 0, clear1, cross_net0, drive9, drop1, lift6, long_serve1, net_shot10, push6, rush0, short_serve3, smash8. All predicted known-family counts and TP =0 in A/B/C. Thus per-class P=NR for each (no predicted family); supported classes R=F1=0, absent families R/F1=NR. Supported macro and weighted F1 0, resolved all-known truth and matched-known coverage 0. Named hitter/team correctly resolved 0/45 all labelled; matched denominators as above, all unresolved, resolved-only accuracy NR; joint contact+class+hitter F1 0. Full per-class confusion, matches, all-labelled denominators and unknowns in each `primary_*_reference_v3/report.json`.
+
+**C18 same-input primary association control (actual candidate heatmap summaries):** 875 raw observed; typed association 821 tracked, 51 reacquisition, 3 observed/unknown (actual gate), 1039 missing/unknown, 1686 invalid/rejected. Selected tracked+reacquisition coverage 872 as evidence, raw unchanged. Draft anchor raw center25/45, fit eligible22, tracked-only center25/45 and fit18. All 20 missing centers valid context; 18 have only allowed retained peaks below .5 threshold (range .121–.494), two no retained candidate above .1 diagnostic floor. No basis to lower threshold blindly. Actual primary same-candidate CPU replay exact baseline parity then descriptor-only→new gate: 3600 frames, original update 10.583s →3.702s descriptor-only (65.0% reduction) →3.688s combined; p95 13.738→3.264ms including 1686 rejected view rows. Saved new output digest d2b431c2…b6ca944 exactly reproduced. Gate changes only five association statuses: frames2762/2767/2966 observed/unknown because global max outside mask and exact masked point not retained; 2768/2967 reacquisition rather than tracked. Raw coordinates/support unchanged. Association's physical-provenance correction is therefore actually exercised on the primary, not just synthetic tests, but no reviewed physical correctness improvement claim.
+
+### Semantic shadow and independent sensitivity ablations (no GPU, same primary observation bytes)
+
+The same actual baseline cache, initial calibration only/default replay semantics, pre vs current source: 3600/3600, 36 strokes, 5 rallies, no points; 94 normalized contact/stroke/rally/point/activity rows exactly equal, 5.201→5.092s semantic wall (not full inference). On C's completed typed observation cache, explicit registry-resolved contact providers, independent declarations, same input. Scale `2.5/sqrt(12)=0.7216878364870323` pixels from existing grid-cell sensitivity in prior experimental profile, **not** calibrated localization covariance. `contact-evidence-v1` retains original numerical candidate score/center and adds evidence sensitivity; `contact-motion-reliability-v1` reranks/restricts candidate selection. Pre and current evidence arms isolate the new inclusive-span guard. No reviewed labels are used by any provider.
+
+| Replay arm | Final contacts | Physical probable / ambiguous / insufficient | Known class predictions | ±1/±3/±6 diagnostic F1 |
+|---|---:|---|---|---|
+| C observations default, current | 37 | 0/27/10 | 0 (37 unknown) | .3902/.5122/.6341 |
+| Evidence-only declared sensitivity, pre span gate | 37 | 8/19/10 | 2 push, 35 unknown | .3902/.5122/.6341 |
+| Evidence-only declared sensitivity, current span gate | 37 | 8/19/10 | 2 push, 35 unknown | .3902/.5122/.6341 |
+| Motion-reliability selection, current | 17 | 5/8/4 | 1 push, 16 unknown | .3871/.4194/.5161 |
+
+Evidence-only fixed candidate shadow 8 probable is an **uncalibrated assessment**, not 8 confirmed hits. One typed predicted class matched at ±1/3/6 but wrong family, other false/unmatched; known class macro/weighted F1 remains 0, no actor or points. Motion selection trades precision for severe recall loss; ±3 TP/FP/FN13/4/32 and ±6 16/1/29. Neither motion provider nor profile is promoted. Independent fixed-candidate reconstruction over saved motion witnesses and residuals gives same 8/19/10 impacts and 16/12/9 probable/ambiguous/insufficient trajectories; source-span gate changes six observed input conclusions from reacquisition to unknown (342,350,461,2744,2985,3039; nine omitted missing intermediate raw frames), no final impact count difference. New guard hardens provenance without inventing new physical positives. Receipts `association_semantic_ablation.json`, `replay_primary_pre_post_projection.json`, `shuttle_component_controls/primary_association_*json` and source-bound cache manifests.
+
+### OCR recognition bottleneck and actual ONNX node placement (C25/C32)
+
+The initial hypothesis (default thread oversubscription) did not explain the >7 s OCR tail per 2 s chunk. A fresh isolated stateful comparison used the **exact 67 OCR-scheduled frame images** from A, verified cache/frame schedule and BGR hashes using the actual HLS SegmentDecoder, same package weights/parser/corner state and sequential `maybe_read` calls. The 37 successful raw parser readings are not the 34 canonical accepted broadcast-row events (distinct-observation/ledger confirmation later). Compare all 67, including misses, and the entire ROI/corner state; not just successful readings. Each unprofiled arm starts fresh. Latency percentiles below nearest rank recalculated over 67 wall samples; confidence differences assessed separately from parsed board rows.
+
+| OCR arm (same frozen schedule) | Total call wall s | call p50/p95/p99 s | Successful readings / 67 | Exact parsed board/read outcome matches / 67 | Decision |
+|---|---:|---|---:|---:|---|
+| Production CUDA EXHAUSTIVE | 112.588 | .1290/4.1673/5.5973 | 37 | 67 | control |
+| CUDA HEURISTIC (actual provider option verified) | 113.055 | .1289/4.2359/5.6081 | 37 | 67 | No speed benefit, exact crops/boxes/text/scores/readings |
+| CPU threads1 | 223.153 | 3.2309/3.5758/3.8578 | 37 | 67 | ~2× total time; scores byte-equal 57/67, text/boxes/parsed rows exact 67/67 |
+| CUDA detection limit_type=max (native-scale candidate, otherwise same config) | 168.270 | 3.2405/4.0346/5.4293 | **0** | 30 | Reject: fails all 37 positive baseline raw readings, ROI path diverges; 29/67 same crops, 16 same text, no accuracy or throughput basis |
+| CUDA recognition batch1 (baseline batch6) | **61.977** | .1262/4.3283/5.4544 | 37 | 67 | 44.95% local total-time reduction; same crop/text/boxes/parsed outcomes, 61/67 exact raw scores; p95 not improved |
+
+Native-scale third preprocessing hypothesis tested separately, not combined with other component changes; concurrent bounded CPU tests made its wall measurement noisy, but the stark semantic non-parity alone is decisive. None of the backends/preprocessing options promoted, including thread1. Recognition batch1 was a separate intervention derived after actual recognition-convolution profiling; the measured total improvement and exact parsed parity justify a further full-run test, not a blanket change to every GPU profile. This is actual same-primary OCR acquisition/parse consistency, not independent scoreboard truth.
+
+**Actual ORT executed nodes (separate instrumented runs, not comparable wall timings):**
+
+- OCR CUDA HEURISTIC profiled all 67 calls using the same stage wrappers/weights; actual executed Node provider events det 12730 CUDA, cls 11635 CUDA, rec 11765 CUDA +130 CPU. Summed profiled node durations det3.433s, cls5.515s, rec93.188s CUDA +.0027s CPU; recognition convolution events alone sum92.987s (3705 invocations). These are ORT event durations, not isolated GPU kernel time or additive wall timing. Recognition on variable text crops, not just detector resize/thread count, is the measured bottleneck. Same provider priority as baseline except explicit cuDNN search. Raw node receipts under `ocr_component_cuda_heuristic_nodes/`.
+- RF-DETR Small and RTMPose M real wrappers on **three exact VALID HLS frames 324,342,360**, production ROI [240,118,1043,714] (596×803) and same four actual pose crop boxes each. Verified weights/input tensor hashes and baseline provider options identical. All 12 admitted detector output boxes and scores reproduce recorded exact values; all 612 finite pose components exact. Detector: 2274 CUDA invocations/758 unique profiled nodes, no observed CPU-provider node. Pose: 2220 CUDA /24 CPU invocations, 185 CUDA /2 CPU unique nodes (CPU Slice/Concat). Node events are invocation counts, not MACs/FLOPs or physical GPU occupancy. These are actual operator-placement observations; CPU preprocessing, host→device/output transfers and session waits are not magically eliminated by GPU placement. Session.run host wall includes transfers; isolated transfer bytes/time, GPU-kernel-only time, system-wide power and live queue age NR. Receipt `player_ort_placement/report.json` contains per-op maps and graph/input/output hashes.
+
+The observed 1.4% first full OCR-thread experiment is inadequate for a promoted optimization; profiling disproves simple backend/scale switches. The recognition batching experiment changes only existing RapidOCR batch grouping (from 6 to 1), not detector resolution, thresholds, weights, cadence, parser or score logic. The 45% local reduction warranted explicit opt-in implementation and full D arm below. Preserve unknown mapping and independently review text/row labels before broader hardware/profile promotion. Do not remove or undersample evidence merely to improve FPS.
+
+
+
+
+
+### D: confirmed full-pipeline efficiency improvement, opt-in recognition batch1
+
+After the isolated recognition microbenchmark, ran a fourth **fresh GPU full input** arm D versus A: exact A physical/model config, only `ocr.params.rec_batch_num: 1` and necessary forwarding/runtime-verification code plus OCR version. The executing snapshot `ocr_batch_source_manifest.json` differs from A in precisely `perception/scoreboard.py`, `perception/pipeline.py`, `perception/components.py`; all other source/model choices identical. The package actual runtime reports requested=1 and loaded recognition batch=1, no fallback. D completed every 3600 canonical frame, same exact source/proxy SHA and raw tracker capture hash, original/model bytes unchanged. Artifact `ocr_batch_source.tar.gz` (228 files, SHA `5a68f06b3f23d33e68fed9861234a2390aedcce68dbb9eaee8a9fdb3ad3e8113`). Detailed comparison A/B/C/D `primary_four_arm_comparison.json`.
+
+| Actual same-input full GPU measurement | A baseline batch6 | D recognition batch1 | Interpretation |
+|---|---:|---:|---|
+| Wall seconds | 323.773 | **271.082** | **16.27% less wall time** |
+| Source FPS | 11.119 | **13.280** | **19.44% higher throughput**, not 30 FPS |
+| RTF | 2.698 | 2.259 | still slower than real time |
+| OCR nested host sum s | 114.623 | **61.464** | 46.38% less |
+| OCR per-chunk p50/p95/p99 ms | 216.3/7904.1/8511.7 | 224.2/4398.0/8124.2 | p95 materially lower, p99 still high |
+| Perception sum s | 288.075 | 235.941 | bottleneck reduced |
+| Perception per-chunk p50/p95/p99 ms | 3056.7/12932.9/14621.5 | 2996.8/10267.9/14746.9 | tail not all improved |
+| Decode sum s | 11.132 | 10.486 | noisy host timing |
+| Player sum / pose count | 101.958s / 1120 | 100.893s / 1120 | exact schedule |
+| Shuttle host sum s | 26.830 | 28.931 | other stage variation |
+| Sampled peak board VRAM MiB | 2970 | 2910 | actual board not per-model |
+| Sampled peak RSS MiB | 2723.61 | 2657.47 | selected process/tree sampling |
+| CPU self seconds | 1222.18 | 1186.82 | not system-wide |
+| GPU board util p50/p95/p99 | 0/41/63% | 0/39/62% | sampled |
+| Board watts p50/p95/p99 | 61.62/118.89/169.71 | 63.22/106.34/166.89 | samples include idle/desktop |
+| Board Wh / Wh per source min | 6.279/3.140 | **5.273/2.636** | ~16% lower sampled board energy; not total system energy |
+
+Exact normalized contact/stroke/rally/point/observed-score/activity/participant event signatures and context lag equal A; all final/live event counts and class/actor/status properties equal. Reference evaluator reproduced all ±1,±3,±6 counts and timing metrics, per-class and rally agreements (only generated event IDs differ; D receipt `primary_ocr_rec_batch1_reference_v3/report.json` SHA `b0f9d163507c2ea0883e3fd235531ea74cc701a1e82aa1ecc4cb33b3ecbea356`). 36 contacts, 36 unknown families, 0 named actors, 5 unofficial rallies, 34 OCR observations, 0 accepted points. This is a **real neural pipeline throughput gain with same diagnostic behavior**, not proof of unchanged physical accuracy on new footage. One full matched pair and independent same-schedule OCR control, no claims of statistically significant generalization or every latency percentile improving.
+
+**Kept as explicit opt-in only:** new production profile `config/profiles/gpu-pascal-vod.yaml` has identical model/device/cadence/evidence fields to `gpu-rtx4000.yaml` except OCR batch1 (name/description distinct); verified by profile equality test. Historical default profiles and their batch6 are unchanged. The user can select `gpu-pascal-vod` on the measured GTX 1080 Ti server; no model/threshold/association/sensitivity profile was promoted or claimed production-ready. The newly supported parameter verifies actual recognition batching at load instead of assuming configuration took effect. Batch1 on a different GPU, stream, crop distribution or other languages requires its own repeated benchmark. D is isolated from C, not a bundled change.
+
+
+
+### Isolated source fixes and promotion policy
+
+- C08/C10: `perception/players.py::CourtROI.contains_feet` rejects nonfinite feet, nonfinite/malformed/singular inverse and projective denominator at OpenCV's placeholder-zero horizon; otherwise use exact old projection and bounds. Old OpenCV returned false court center for invalid homogeneous point; five red controls (4 accepted invalid and 1 crash) then green. Real detector capture's 2568 admitted feet all finite, min |w| .73428669; pre-ROI rejected candidates are not captured. Verified robustness fix, no claim measured localization gain on primary. Tracking provider v8→9, explicit court projection metadata. No model/calibration threshold replacement.
+- C18: `perception/association.py` caches exact per-track descriptor per frame instead of recomputing for each peak; exact masked-peak binding required for tracked/co-observed authority. With no matching retained current above-threshold exact selected peak, retain raw point/support but association unknown/reset continuity, no fabricated alternate. Independent descriptor-only and gate ablations on actual saved packets: run06 4462/4462 complete full dictionaries equal old saved evidence, descriptor-only equal gate and original digest; update 41.419→12.267 s (mean9.283→2.749ms / p95 18.758→3.988). Test1 17268/17268 frames/288 packets, baseline exact saved parity, descriptor-only digest equal; 64.556→31.346s (mean3.738→1.815ms, p95 11.207→3.210); gate changes exactly 14 observed/tracked→observed/unknown and following 5 to reacquisition, coordinates/support/other fields unchanged except reasons. f713–717 previously claimed tracked despite global peak masked out and no retained eligible exact masked-peak; raw coordinate remains valid. Generated Test1 reference raw 11854 jointly visible mean7.460px, selected old/new 11764 jointly visible mean5.238px, median1.474px and p95 3.189px. Generated visibility agreement raw TP/FP/FN/TN 11854/183/2160/3071 (P .9848, R .8459, F1 .9101), associated selected old/new 11764/183/2250/3071 (P .9847, R .8394, F1 .9063); denominators all 17268 frames, no inferred/imputed positions treated as fresh. This is draft/generated agreement not physical truth; no localization improvement asserted from gate. User-requested all-primary E2E comparison remains separate from these independent component fixture replays. Association provider @2→@3, unchanged codec/schema. Both CPU controls were measured amid other host workloads and do not imply E2E speed.
+- C21: `engine.py::_contact_with_observation_evidence` no longer accepts a physical continuous fit through intermediate explicitly ambiguous/invalid/rejected, missing, unknown or reacquired observations simply because least squares omitted those points. Inspect inclusive actual witness span; deterministic rejection/ambiguity/unknown/reacquisition precedence, preserve legacy no-evidence and explicit static launch exception. Numerical candidate score, frame, raw observation and FSM candidate eligibility unchanged; physical reliability can only be withheld on contradictory support. Five source-contract red cases→green, all-tracked positive remains probable not confirmed. Contact provider v4→5, motion4→5, evidence3→4, pipeline12→13; no schema/codec change. No new threshold.
+- C25: `perception/scoreboard.py::ScoreboardReader.load` accepts optional positive integer `rec_batch_num`, forwards only explicit `Rec.rec_batch_num`, verifies actual loaded recognition runtime and records requested/actual values. `perception/pipeline.py::_load_ocr` forwards the explicit profile parameter; seven red contract controls→green, two profile forwarding cases added. Default remains package batch6 with no override; model/weight/parser unchanged. OCR component v3→4, pipeline13→14.
+- C33: `evaluation/tools/compare_tracking_providers.py` actual pre-tracker ROI-admitted input capture replay, verifies exact production baseline before comparing alternative trackers, uses common timestamps/resets, rejects tracked-box inputs and incomplete worker receipt, deterministic repeats, separate unlabelled assignment/episode diagnostics vs dense reviewed metrics. `published_clip_benchmark.py` verifies exact rational source/proxy full coverage and immutable clean ledger, source and partition hashes; only rebases session/source identity and never label meaning. `replay_cached_observations.py` explicit registry-resolved `contact-evidence-v1` or `contact-motion-reliability-v1` shadow + finite positive declared image sensitivity, records contract/fingerprint; no implied calibrated covariance. Tests in `tests/evaluation`. All code belongs in production/evaluation modules, not /research.
+- Other components intentionally retain existing ports/models/thresholds, including RF-DETR, RTMPose, OSNet, TrackNetV3, racket geometry, rule classifier, rally/score legal acceptance, output/UI and insights. Existing scorer rules and unknown behavior cannot be relaxed to turn a shot into a point or a track into a named athlete.
+
+### Actual tracker shadow (C10–13)
+
+Exact input came from an observer around the real production `PlayerTracker.update` (not already tracked boxes): 644 fresh detector updates, 2568 ROI-admitted detection rows, 6 reset namespaces; SHA `80a730cf64a773084e672a3f93e1ec443a210fe1e959e9214ca7d85d901c2c55`. Production ByteTrack exact baseline parity; all 3 repeats deterministic, assigned boxes refer to current input, no duplicate assignment. Identical timestamps, upstream detector and resets; motion-only alternatives (installed trackers2.6.1; BoT-SORT CMC off and no ReID option in this version), CPU update timing only.
+
+| Motion tracker | Assigned rows / 2568 | Anonymous episodes | Update p50/p95 ms | Comparison to production episode partition |
+|---|---:|---:|---|---|
+| ByteTrack (actual production birth adapter) | 2558 / 2568 | 38 | .554/.656 | control |
+| OC-SORT | 2516 / 2568 | 26 | .772/.879 | 42 baseline-only rows, 9 candidate episodes combining multiple baseline |
+| BoT-SORT motion | 2543 / 2568 | 39 | .884/1.029 | 17 baseline-only,2 candidate-only,3/2 split/combine |
+| C-BIoU | 2547 / 2568 | 35 | .912/1.074 | 13 baseline-only,2 candidate-only,3/6 split/combine |
+
+Lower episode count can mean merging different athletes, not better identity. No independent dense athlete IDs in primary: HOTA/DetA/AssA/LocA/IDF1/IDSW truth NR; do not reclassify episode partition differences as ID switches. Keep ByteTrack: highest assignment coverage and lowest cost here; cannot claim superior physical identity. Shadow receipt `primary_baseline/tracker-shadow-comparison_verified.json`. Additional candidate [C-BIoU WACV23](https://openaccess.thecvf.com/content/WACV2023/papers/Yang_Hard_To_Track_Objects_With_Irregular_Motions_and_Similar_Appearances_WACV_2023_paper.pdf) mitigates nonlinear motion/appearance ambiguity through cascaded buffered matching; [Roboflow timestamp contract](https://github.com/roboflow/trackers/blob/develop/docs/guides/dynamic-frame-rate.md) installed adapter probe, not latest docs as code. [OC-SORT](https://github.com/noahcao/OC_SORT) MIT, [BoT-SORT](https://github.com/NirAharon/BoT-SORT) MIT; retain existing OSNet training-data rights limits. No swap.
+
+### Comparative alternatives and actual deployment decisions (complements previous December matrix)
+
+| Area | Credible alternative and input/output | Decision and evidence limit |
+|---|---|---|
+| C01–05 decode/schedule/registry | [FFmpeg](https://ffmpeg.org/documentation.html) fMP4/PyAV → CPU BGR actual; [TorchCodec](https://github.com/meta-pytorch/torchcodec) decode tensors with configurable device, [NVIDIA video codec SDK](https://developer.nvidia.com/video-codec-sdk) GPU decode/transfers | Shadow only after exact source/PTS/image/color/queue equivalence and Pascal support; strict media/profile/cache contracts retained. GPU resident decoding offers little if all current stages need host BGR. No new dependency. |
+| C06–09 geometry | Existing Hough/line homography and ORB/reference tracking; [CourtAlign](https://github.com/Madou10-lab/CourtAlign) registration/negative no-court data, MonoTrack camera/court pipeline (NC) | Benchmark on independently marked floor intersections/no-court/cuts; horizon guard now verified, no new court model or airborne metre claims. |
+| C10–16 visual tracking/pose | Existing RF-DETR/ByteTrack/OSNet/RTMPose; OC-SORT, BoT-SORT, C-BIoU actual same-input shadow above; RTMO one-stage pose, RTMPose X, SportsPose/pose-tracking data | Retain baseline; new dense IDs/pose labels required to separate detection, court eligibility and identity. RTMO may reduce crop overhead but cannot equate posture with track ownership. No segmentation model active. |
+| C17–19 shuttle | [TrackNetV3](https://github.com/qaz812345/TrackNetV3) 8-frame heatmaps, MIT explicit checkpoint grant; [TrackNetV4 paper](https://arxiv.org/abs/2409.14543) 3-frame motion-prompt TensorFlow, upstream 10836-frame comparison F1 96.8→97.1, both whole-script15 FPS, not local; [WASB paper](https://proceedings.bmvc2023.org/310/) high-res temporal oversampling, authors' online tracking ablation did not improve badminton; [TOTNet](https://doi.org/10.1016/j.cviu.2026.104657) visibility-aware 2D/3D temporal tracking | Benchmark only until same source, rights, visibility/point/occlusion provenance known; V4/WASB MIT code but separate checkpoint rights not verified; TOTNet MIT code, [TTA data terms](https://github.com/AugustRushG/TOTNet) NC/no redistribution, inferred occluded output not observed. InpaintNet interpolated positions separate. Actual association guard/cache improvement retained; profile opt-in evaluated separately. |
+| C20–22 racket/contact/class | [RacketVision](https://github.com/OrcustD/RacketVision) five racket points, sparse labels; classical current geometry, [ShuttleHitFormer](https://doi.org/10.1587/transinf.2026EDP7100) learned pose/shuttle contact, BST pre-clipped skeleton stroke, SwingNet video action and MonoTrack two-player hit constraints | RacketVision useful independent geometry after rights check, no physical contact inferred solely from 2D overlap. Research/shadow only with independently marked hit timing/four bodies/no-hit negatives; candidate code/checkpoint and data rights separate. Learned classifier must report all detected+missed contacts and actor coverage, not resolved clip accuracy. Rule provider and sensitivity shadows actually compared here. |
+| C23–26 activity/rally/OCR/score | Existing guarded FSM/evidence tracklet variants; published BFMD from manual temporal structure (release doubles generic events, no shot taxonomy); [RapidOCR](https://github.com/RapidAI/RapidOCR) PP-OCRv6, [Tesseract LSTM](https://github.com/tesseract-ocr/tesseract) Apache-2 code, [EasyOCR](https://github.com/JaidedAI/EasyOCR) Apache-2 code, fixed digit/row-template CPU recognizer | No shot→point shortcut. OCR backend/thread/cudnn candidate examined same crop path; alternative neural OCR/traineddata and media terms separate, no install. Need independently reviewed exact board rows, legal transition, row→team mapping; first rally missing OCR and no candidate accepted winner. |
+| C27–34 analytics/transport/observability/research/refiners | Append-only event fold, predecessor revisions, local and Redis replay; explicit ORT [thread pools](https://onnxruntime.ai/docs/performance/tune-performance/threading.html), [I/O binding](https://onnxruntime.ai/docs/performance/tune-performance/iobinding.html), [operator profiling](https://onnxruntime.ai/docs/performance/tune-performance/profiling-tools.html), causal online action buffer vs VOD bounded lookahead | Read-only validation, no agent or model substitution in hot path. ORT default each session has CPU pool and device transfers included in Run; exact provider-node instrumentation distinct from declared provider. Candidate latency/resource scopes in receipt. Quantization/compilation deferred until measured accuracy after physical label recovery and Pascal-compatible graph/backend. Do not parallelize stateful tracker/temporal ingest out of order. |
+
+### Component-to-dataset evidence and benchmark register v2 (4 Dec 2026)
+
+Extends v1 with tracking/ReID releases and corrects shuttle localization vs temporal association decomposition.
+
+**Scope.** Candidate resources researched via original papers, project repositories, dataset publisher cards and official task sites. Counts refer to the specific cited release/paper, not files acquired here. No dataset imagery acquired, labels altered or rights inferred from availability. NR = not independently verified/reported in the accessed source. A code/checkpoint licence is not a media licence. Any commercial reuse (training, hosting, publishing results/images) requires explicit permissions covering the intended use. Prior diagnostic videos and model-training overlap are excluded from blind claims; no new independent match-level golden holdout exists locally. Public datasets above which we cannot verify group splits/rights are candidates, not approved acquisitions.
+
+#### Verified primary-source register
+
+| ID | Publisher resource, annotations and split | Terms, applicability and overlap |
+|---|---|---|
+| D1 | [ShuttleSet paper](https://arxiv.org/abs/2306.04948), [official fields](https://github.com/wywyWang/CoachAI-Projects/blob/main/ShuttleSet/README.md): 44 singles matches, 104 sets, 3,685 rallies, 36,492 expert annotated strokes, 27 players, 18 shot categories, human shot/rally/actor/location fields. [ShuttleSet22 forecasting benchmark](https://www.ijcai.org/proceedings/2024/1042) train/val/test 30,172/1,400/2,040 strokes and 2,888/450/654 rallies are that benchmark's splits (not physical detection holdouts). | [MIT code](https://github.com/wywyWang/CoachAI-Projects/blob/main/LICENSE), video rights separate. India/Denmark originals already used, no blind result. Coarse source alignment and class mapping must be verified; no dense player/shuttle identity/visibility truth. |
+| D2 | [DShuttleNet paper](https://arxiv.org/abs/2610.14016), [publisher snapshot DOI](https://doi.org/10.34740/kaggle/dsv/16097938): paper 54,141 shots, 4,483 rallies; local v7 CSV differs (58,359 shots, 4,846 rallies); match-level split must use release-specific manifest (NR). Manual shots, hitter/team and rally intervals/snapshots. | Prior local publisher snapshot states CC BY-NC-SA 4.0, DOI live page inaccessible; BWF media separate. Primary doubles prepared crop is a previously exposed 120s source-bound diagnostic with local **draft** alignment, not blind human-reviewed pipeline truth. |
+| D3 | [S² Doubles official dataset](https://github.com/HuangYuHsien/S2DoublesDataset): 3 matches/6 sets, stroke start/end, named hitter/team, feet, landing, score; `tracknet` trajectories are model predictions; split NR. | No explicit dataset licence verified; do not assume reuse. Match001 is Indonesia Masters 2022 final, exactly the primary D2 match. Treat all clips of same broadcast as one split group. Useful spatial fields if independently verified, not dense physical truth. |
+| D4 | [BFMD project/data](https://github.com/Ning-D/BFMD), [official site](https://ning-d.github.io/BFMD-Dataset/), [paper](https://arxiv.org/abs/2603.25533): paper 19 matches/1,687 rallies/16,751 hits; release 12 men's singles 2025 + 7 doubles 2023–24, 1,058 rallies/11,301 shots. Release doubles provide manual generic hit/bounce/net_hit events and rally/replay/Hawk-eye/11/21 intervals; no detailed doubles shot labels. Singles identity top/bottom is interpolated, court fit ~1 Hz and pose/shuttle are model estimates. Match predeclared split NR. | Academic/noncommercial, no redistribution, BWF video separate. Replays and hit times valuable; per-field provenance and actual release schema take precedence over paper-wide summaries. Match overlap check required. |
+| D5 | [FineBadminton-20K publisher dataset](https://huggingface.co/datasets/iLearn-Lab/Finebadminton-20K): 70 videos, 2,066 rallies, 20,757 hits, machine-assisted expert refinement; HF train-only split at access. | Publisher card Apache-2.0; source footage rights separate. 0044/0046 already exposed. Must build independent match splits, no train-card-as-test leakage. Distinct project from D6. |
+| D6 | [Fine-Badminton Zenodo record](https://zenodo.org/records/20292976): 10 singles, 980,703 frames, 9,817 temporal annotations, 29 categories; split NR. | CC-BY 4.0 metadata but explicit academic/noncommercial release text; resolve inconsistent terms before use. Taxonomy requires fixed mapping; no doubles claim. |
+| D7 | [TrackNetV3 official repo](https://github.com/qaz812345/TrackNetV3), [trajectory data](https://hackmd.io/Nf8Rh1NrSrqNUzmO0sQKZw): professional/amateur trajectory records Frame, Visibility, X, Y; invisible rows zero placeholders, not location truth. Split/group counts NR for exact release. | MIT code/checkpoint statement, original dataset licence NR, video separate; current model training overlap must be removed. Treat visibility and observed location separate. |
+| D8 | [MonoTrack paper](https://openaccess.thecvf.com/content/CVPR2022W/CVSports/papers/Liu_MonoTrack_Shuttle_Trajectory_Reconstruction_From_Monocular_Badminton_Video_CVPRW_2022_paper.pdf): inherited TrackNetV2 77k annotated frames/26 singles, 12k test frames/3 matches; remaining 90/10 frame split; 40 court matches; 10k synthetic 3D trajectories. | [Adobe Research noncommercial licence](https://github.com/jhwang7628/monotrack/blob/main/LICENSE). TrackNet family overlap explicit; synthetic 3D ≠ measured 3D, no certified doubles truth. Frame split not match split. |
+| D9 | [RacketVision paper](https://arxiv.org/html/2511.17045v1), [publisher dataset](https://huggingface.co/datasets/linfeng302/RacketVision): across sports 942 games/1,672 clips/435,179 frames. Badminton 461 clips (5–10s), 114,753 frames; manually sampled ball positions 23,003/racket annotations 10,578 (20% frames sampled with different annotators); five racket points (top,bottom,handle,left,right). Publisher match/rally manifests train/val/test; exact split counts NR without raw dataset access. | Dataset card MIT; media and weights terms separate. Sparse labelled frames only, active clips exclude dead time. Trajectory files blend model estimates/imputation: do not label absent rows as negatives or claim physical contact/ownership. Use observed xy/racket geometry separate from forecasting (h20/f5, h80/f20). |
+| D10 | [CourtAlign official repository](https://github.com/Madou10-lab/CourtAlign): indexed release 436 train/95 val/44 heldout badminton images (24 registrable/20 no-court); direct fetch unavailable this date: confirm release and licence locally before acquisition. Project reports homography/line reprojection, PCK-H, no-court FP. | Rights NR; no reliance on indexed snippets as measurement. Alternative manually marked court intersections/lines on consented fixed clips; include no-court frames. |
+| D11 | [SportsMOT official](https://github.com/MCG-NJU/SportsMOT): 240 clips, >150k frames, >1.6M boxes, basketball/soccer/volleyball; [official paper](https://openaccess.thecvf.com/content/ICCV2023/papers/Cui_SportsMOT_A_Large_Multi-Object_Tracking_Dataset_in_Multiple_Sports_Scenes_ICCV_2023_paper.pdf): train/val/test 45/45/150 video sequences. [TrackEval](https://github.com/JonathonLuiten/TrackEval) MIT evaluator, [HOTA paper](https://arxiv.org/abs/2009.07736). | CC BY-NC 4.0 SportsMOT plus no redistribution without prior permission. Only active on-court players annotated, not spectators/referees/coaches. Generic sports-tracking secondary diagnostic, no badminton-specific court/identity truth; dense connected sequences are required for HOTA/IDF1. Do not concatenate sparse isolated frames into fake dense tracks. |
+| D12 | [COCO official](https://cocodataset.org/) person boxes/masks/17 joint labels; 2017 detection train/val ~118k/5k images (not keypoint-specific count). [PoseTrack21 paper](https://pages.iai.uni-bonn.de/gall_juergen/download/PoseTrack21.pdf) occlusions/keypoints/tracks; exact release split counts NR. | COCO original image licence per-image, terms govern annotations; PoseTrack21 rights NR. Generic base-model training overlap expected. No badminton feet floor/reference court truth by default. |
+| D13 | [SA-V official publisher](https://ai.meta.com/datasets/segment-anything-video): 51k videos/643k masklets, 191k human-assisted and 452k machine-proposed/human verified, class agnostic; train/test manifests counts NR. | CC BY 4.0; SAM2 training overlap possible. Generic mask/occlusion stress, no player membership. Need fresh target-court human mask sequences. |
+| D14 | [SportsPose paper](https://openaccess.thecvf.com/content/CVPR2023W/CVSports/papers/Ingwersen_SportsPose_-_A_Dynamic_3D_Sports_Pose_Dataset_CVPRW_2023_paper.pdf), [download/usage](https://christianingwersen.github.io/SportsPose/download.html): 176k 3D poses/24 subjects, soccer/volleyball/jump/baseball/tennis, not badminton; subject-level split required. [MultiSenseBadminton paper](https://www.nature.com/articles/s41597-024-03144-z) 7,763 isolated swings/25 players, forehand clear/backhand drive, synchronized wearable/body/eye/EMG/pressure/video. [Release](https://doi.org/10.6084/m9.figshare.c.6725706.v1) live access blocked; exact split NR. | SportsPose academic agreement nontransferable; MultiSense artifact terms NR. Controlled movement/pose validation, not match jump/3D metrics or live doubles selection truth. |
+| D15 | [ClipShots repo](https://github.com/Tangshitao/ClipShots), [paper](https://arxiv.org/abs/1808.04234): 4,039 internet videos, 128,636 cuts and 38,120 gradual transitions, train/test/only_gradual manifests. [SoccerNet](https://www.soccer-net.org/tasks/replay-grounding), [v2 paper](https://arxiv.org/abs/2011.13367): 500 soccer matches, 17 actions/13 camera categories, ~300k temporal annotations, replay grounding with official splits. | ClipShots MIT code; media rights separate. [SoccerNet raw access](https://huggingface.co/datasets/SoccerNet/SoccerNet_raw_HQ/blob/main/README.md) gated research. Secondary boundary/replay robustness, not ground-truth target court view eligibility. |
+| D16 | [ScoreSight OCR benchmark](https://royshil.github.io/scoresight/development/ocr-eval.html): human TextOCR scoreboard subset 1,276 crops/219 photos, dev268/test1,008; model-assisted unverified Wikimedia 1,044 crops/186 photos dev142/test902; 56 synthetic crops. | Original TextOCR photo CC BY2, text CC BY4; Commons per-photo CC BY/SA/CC0/PD; synthetic CC0. Model-assisted labels not primary truth. OCR/crop recognition only, not live scoreboard row names, layout or authority. |
+| D17 | [DanceTrack official](https://dancetrack.github.io/): 100 group-dance videos, train/val/test 40/25/35; 990 instance identities, ~105k frames, 877k annotated boxes at 20fps. Similar clothing and frequent motion/crossings make association hard despite good detections. | CC BY 4.0 **annotations**, dataset noncommercial research only, Internet footage separately owned. Use official split, TrackEval HOTA/AssA/DetA/IDF1 with fixed detections vs end-to-end separately. No badminton court semantics. Pretrained tracker/detector exposure must be verified; no test-aware parameter tuning. |
+| D18 | [MOT17 official archive](https://motchallenge.net/data/MOT17/): seven distinct source train and seven test clips, 21+21 entries only because DPM/FRCNN/SDP detection variants share the same source and GT. Unique train/test frames 5,316/5,919 (archive triple 15,948/17,757), boxes 112,297/188,076 (triple 336,891/564,228). [MOT20 archive](https://motchallenge.net/data/MOT20/): four train/four test, 8,931/4,479 frames and 1,336,920/765,465 archived annotation boxes; crowded pedestrians. Both official submissions/evaluation **closed** (static archive as of 16 Apr 2026); test GT availability must be established, don't use archived leaderboards as local runs. | Both CC BY-NC-SA 3.0 plus source-specific conditions. TrackEval HOTA/DetA/AssA, IDF1, IDSW/MOTA with original class/ignore/visibility rules; local validation by unique sequence, hold out shared camera/source groups (MOT16/17 share sequences too). Separate fixed public/private detection tracks; do not count the 3 detector variants as independent data. Generic crowded stress, not doubles membership. |
+| D19 | [MSMT17 authors' paper/official split](https://openaccess.thecvf.com/content_cvpr_2018/CameraReady/2672.pdf#page=4), [release](https://www.pkuvmc.com/dataset/dataset.html): 126,441 person boxes/4,101 IDs across 15 cameras. Train 32,621 boxes/1,041 identities; test 93,820/3,060 IDs, split into 11,659 query and 82,161 gallery. Detector-generated crops manually identity-labelled. | [Signed release agreement](https://www.pkuvmc.com/agreement/RELEASE_AGREEMENT-MSMT17.pdf) academic only, no distribution or image publication/demonstration; results may be reported. **Known training exposure:** actual `osnet_ain_x0_25` SHA ce171fe160b3608f5e4c19489774991419be965b1d6f4bdccc4b4cfd2ef95347 matches [LibreYOLO model card](https://huggingface.co/LibreYOLO/LibreReID-osnet), converted unchanged from Torchreid MS+D+C training. MSMT17 must NOT be presented as blind transfer. Weight MIT does not remove data obligations. CMC/mAP under official query/gallery protocol, no athlete-name lookup, rights clearance and new consented player data required. |
+| D20 | [Market-1501 official release/protocol](https://zheng-lab-anu.github.io/Project/project_reid.html), [paper](https://www.cv-foundation.org/openaccess/content_iccv_2015/papers/Zheng_Scalable_Person_Re-Identification_ICCV_2015_paper.pdf): 1,501 IDs, 6 cameras; 751 train IDs/12,936 crops, 750 test IDs/19,732 gallery crops, 3,368 query images derived from test identities. 2,793 distractors; optional +500k distractor extension separately. DPM crops and hand boxes for annotation quality, same-camera same-ID/junk excluded per official protocol, genuine distractors retained. | Official publisher page lacks explicit grant; package README states research only, no redistribution/commercial use (original release package terms must be verified). No acquisition or usage approval inferred. Model card identifies MS+D+C, not Market-1501 (cross-domain evaluation target in [Torchreid zoo](https://github.com/KaiyangZhou/deep-person-reid/blob/master/docs/MODEL_ZOO.md)), so no claim of unseen benchmark unless exact checkpoint/selection history verified. Evaluate CMC rank-1/5/10 and mAP, gallery/probe match uncertainty and abstention separately, not a test of physical named athlete binding. |
+| G | **Proposed first-party gold, currently unavailable:** 12 fresh consented complete matches (six singles/six doubles) separated by match/recording and venue-day; development, validation, frozen holdout 4/4/4 with 2+2 each. More matches needed for reliable CIs/rare failures. Two blind annotators, adjudicated third. Store raw labels/revision, source/proxy bytes and exact frame/PTS mapping, provenance, independent truth visibility/uncertainty, no model predictions during annotation. | Obtain explicit consent/data rights; no clips sharing broadcast or lens/view of same match across splits. Register exposure and all checkpoint training datasets. Blind test locked until release decision; any tuning after evaluation consumes holdout. |
+| O | **Operational/contract evidence:** enrolled same source bytes, device/versions/config/checkpoints, initial state and canonical timing; frozen inputs and expected invariants; induced restart/cancel/replay/dropped packets/queue and stale-cache tests. Measure actual fresh inference and cached replay separately. | Deterministic and transport contracts need controlled fixtures plus real sessions; no external classification dataset magically validates these. Distinct cold/warm and GPU/CPU; sampled power not continuous certified energy measurement. |
+
+#### All components: applicable external evidence and required independent acceptance
+
+| ID | Component | Evidence / actual gold requirement | Denominator and benchmark output |
+|---|---|---|---|
+| C01 | Acquisition/content | O: upload/HLS/authorized recordings, duplicate source, invalid/truncated/missing/rotation and unauthorized URI cases. G media consent/source ID. | Per accepted/rejected source; hash exact, rejection reasons and ingest latency; no silent media substitution. |
+| C02 | Probe/canonical | O: real CFR/VFR, interlaced/rotated, audio/no-audio fixtures with FFprobe and independent decode. | Per source/stream; rational FPS, count, dimensions, codec, duration and orientation exactness; explicit unknown; preparation p50/p95. |
+| C03 | Decode/frame clock | O + G: exact original and proxy frame/PTS mapping, chunk overlap/warmup, discontinuities and resume. | Every decoded frame plus expected drop/duplicate; exact rational clock and source association checks, decode rate/stall counts. |
+| C04 | Scheduler/lifecycle | O: real one/multi-session GPU and bounded load, retries/cancel/recover, optional model absent, critical fail. | Every job/attempt/frame; lost/replayed/duplicate root events, deterministic resume, end-to-end latency/progress/backpressure. |
+| C05 | Model registry/profile | O: verified weights digest/backend/device and declared licence; missing/incompatible/fallback negative cases. | Every loaded model and selected provider; fallback honestly marked, capability matrix, setup time, output parity tolerance. |
+| C06 | Camera view/cuts | D4 manual intervals + D15 secondary; G shot cuts, replay, crowd, non-target courts, zoom and occluded game. | Per event within ±1/3/6 frames and per-frame view confusion, macro scene F1, false gameplay positives during replay, time-to-detect. |
+| C07 | Foreground continuity | D4 replay/manual and D15 cut continuity; G adjudicated live court eligibility and camera epochs, occlusion recovery. | Every transition + continuous interval; false carry across cut, fragmentation, false activation/frame count, recovery delay. |
+| C08 | Court geometry/localization | D10 candidate, D8 secondary; D3 sparse foot/landing and D1 coarse spatial fields as separate reference. G manually marked visible intersections/lines, metric court and independently measured floor/landing points, invalid/no-court controls. | Per visible keypoint/line or calibrated point and tested frame; pixel/metre reprojection error, PCK-H, court zone confusion, valid/invalid FP/FN, coverage, drift across camera changes. |
+| C09 | Match format | D1 singles, D2/D3 doubles, D4 mixed; G source metadata truth and per-frame occupancy, adjacent courts/occluded/fewer visible. | Per match + configured/auto/unknown outcomes; format confusion, unknown coverage, false early commitment and convergence. |
+| C10 | Person detection | D11/D12/D17/D18 generic; G dense all-person boxes, target court membership and occlusion, non-player officials. | All eligible labelled boxes and labelled negatives; AP50/75/mAP50:95, membership precision/recall separately, occlusion subgroup. |
+| C11 | Multi-object tracking | D11 SportsMOT (fast sport), D17 DanceTrack (similar clothing and complex motion), D18 MOT17/20 (crowds) secondary; D3 sparse feet not MOT truth; G dense IDs/boxes through crossings, cuts, partners, occlusions. | Per matched detection/association over continuous labelled sequences; TrackEval HOTA/DetA/AssA, IDF1, IDSW, fragments, duplicate slots. Fixed identical detections association-only then full detection-to-tracking; no tuning on test. |
+| C12 | Neural ReID | D19 MSMT17 (known training exposure) and D20 Market-1501 (known upstream benchmark, blind status unverified), D11/D17 dense local tracks secondary; G consented known same/different athlete crop pairs, teammate similar uniforms, match/camera/time group disjoint. | Per query/gallery independent labels with junk/distractor protocol; mAP/CMC rank-1/5/10, false match at operating threshold, abstention/calibration; explicit known exposure. Generic ReID anonymous retrieval is not name inference/roster binding. |
+| C13 | Participant/team/name binding | D1/D2/D3 named strokes (not dense visual IDs); G manually confirmed interval-to-athlete and partner/side switches plus roster. | Per reviewed eligible frame/actor event, named identity precision/recall/coverage, wrong confident bindings, time to recover. Distinguish slot IDs from participants. |
+| C14 | Human pose | D12/D14 secondary, D4 estimated pose not GT; G visible/occluded 2D joints and court-contact feet for sports. | Per visible joint/person, PCK/OKS AP, coordinate error by joint, coverage and uncertainty; no hidden joint location credit. |
+| C15 | Player masks | D13/D12 secondary; G visible target-person segmentation tracks including overlapping players and camera motion. | Per labelled object/frame, mask IoU/Dice/boundary F, temporal J&F and identity association; other people separate. |
+| C16 | Movement/jump | D14 controlled 3D or sensor experiments; G independent calibrated court-foot traces, measured jump timestamps/height if claims made; D3 foot coordinates candidate, D1 coarse spatial categories only. | Per visible actor/interval, floor localization cm/metre and zone confusion, metric distance/speed error, jump event P/R/F1 and time error, valid spatial coverage; uncalibrated 3D remains unavailable. |
+| C17 | Shuttle heatmaps/localization | D7/D8/D9 manual observed xy positions; G independently marked source-frame locations incl visibility/invisible/outside and negatives during dead time, small fast shuttle and multiple distractors. | Per observed/invisible labelled frame: heatmap maxima or decoded top-k coordinate P/R/F1 at fixed px/normalized px radius, median/p95 pixel error, invisibility FP, confidence/visibility calibration and coverage. Check raw before association; no invisible coordinate truth. |
+| C18 | Shuttle observation association | D7/D8/D9 sequential manual positions and visible/absent truth; G dense contiguous observed/invisible trajectories with candidate distractors, out-of-view, sudden change at contact, cuts and dead time. | Per labelled frame/candidate/continuous path: selected observation P/R/F1 at fixed px/normalized radius, rejection/abstention vs false association, track discontinuity and reacquisition delay, provenance completeness; calibrated false positive in absence. Compare frozen same raw candidate inputs and actual full inference separately. |
+| C19 | Trajectory repair | D7/D8/D9 observed-only ground truth, hide controlled spans; G actual source trajectories with gap ambiguity. | Per withheld measured position/gap length, ADE/FDE and catastrophic jumps, observed vs repaired separated; synthetic 3D separate, no hallucinated FP credit. |
+| C20 | Racket perception | D9 manually sampled 5 points, G dense racket instance/keypoint/ownership and occlusion annotations. | Per labelled eligible frame, racket AP/PCK/point errors, observed visibility and owner attribution coverage. Model-generated frames not negative or truth. |
+| C21 | Contact and hitter | D1/D2/D3/D4/D5/D6 manual temporal anchors with verified source binding, G exact event times + physical contact, actor uncertainty and no-contact controls. | Whole clip one-to-one TP/FP/FN ±1/3/6 frames (and ms), error median/p95, actor precision/recall/coverage conditional and end-to-end, no ground-truth rally crop gating. |
+| C22 | Stroke class | D1 18 labels, D5/D6 differing taxonomies, D2/D3 exact family mapping, D4 doubles generic not class truth. G adjudicated class taxonomy. | Predeclared complete confusion incl unknown/unmatched; macro/support-weighted/micro F1 by family, joint event/class F1, classifiable coverage, no presentation-name remap on test. |
+| C23 | Activity | D4 live/dead/replay intervals, D14 isolated motion classes, G per-player ready/move/action/unknown intervals. | Per actor/time; time-weighted segment/frame confusion, macro F1 and transition lag, negative dead-time false activity. |
+| C24 | Rally segmentation | D1/D2/D3/D4/D5 intervals with exact binding, G full video independent start/end including abandoned play/replays. | All predicted/reference spans one-to-one at IoU .3/.5/.7, P/R/F1, signed boundary MAE/p95, split/merge counts and overlap; no partition boundary substitution. |
+| C25 | OCR | D16 crop recognition secondary; G independent scoreboard rows including names, sets, points, serve, replay, blurred and missing displays. | Per annotated visible character/token/row, CER/exact digits/row match, missing field precision & coverage, temporal update delay; no score interpretation from isolated character accuracy. |
+| C26 | Official phase/winner/score | D2/D3 named team/outcomes, D1 outcomes, D4 official/replay intervals; G independent official calls, scoring revisions and participant-team binding. | All official points & non-point intervals; transition P/R, winner/class correctness and abstention explicitly, exact score state and illegal transitions; separate machine hypotheses vs reviewed score. |
+| C27 | Analytics/heatmaps | D1/D3 spatial/stroke metadata, D14 controlled physical evidence; G independent complete court tracks, rallies/strokes/outcomes and hand-computed reference analytics. | Per actor/team/game valid intervals, distance/speed/zone count error, heatmap distribution, coverage & uncertainty, persisted/live parity. No identity- or calibration-free aggregate. |
+| C28 | Highlights/exports | D4 rally/replay annotations, D15 secondary replay grounding; G reviewer selected salient points with exact source frame/time & rights. | Per required export/selection, interval IoU/recall, source-frame lineage and playable codec/duration; rights-compliant, no invented highlights. |
+| C29 | Persistence/cache/transport | O: event ledger/durable snapshots, restart, delayed updates/corruption/shuffle and stale revisions. | Exact event folding/idempotence/revision, missing/duplicate rows and cache invalidation; bytes/IO/p95 snapshot and update lag. |
+| C30 | API/frontend | O + G source-bound user journeys: incomplete/calibrated/unreviewed/unsupported states, replay and source seek. | Per API/interaction, status/schema invariants, source frame accuracy, error/unknown display, payload bytes, p95 interaction/synchronization. |
+| C31 | Grounded text | G heldout source-bound questions with independently verified claims and unknown/unsupported answer cases, not generic language benchmarks. | Per atomic claim/evidence pointer, factual precision/recall and citation correctness, false certainty/abstention, latency/cost; never manufacture point/winner. |
+| C32 | Observability | O actual trace + NVML/device/CPU and memory/queue logs under cold/warm real workloads; sensor unavailable controls. | Per stage invocation, p50/p95/p99 latency and throughput, VRAM/RSS peaks, sampled power/energy estimate with coverage, independent wall-clock; stage totals overlap. |
+| C33 | Datasets/evaluation | Registry D1–D20 and G manifest: verify licence granularly, source hash/fingerprints, exact timelines, split by match/venue-day and known training exposure. | All samples and split groups, duplicated source/artifact detection, label type/reviewer agreement and missing coverage; explicit not blind. |
+| C34 | Live/refiners | O timestamped HLS/real source streaming, jitter/drop/reconnect and nonzero starting PTS; G independently labelled stream vs same VOD. | Per arriving frame/event with wall clock, end-to-end age/p99 latency, late/revised/duplicate/lost events, drift, bounded memory and deterministic converged replay; quality vs backlog latency. |
+
+#### First-party acceptance protocol
+
+- Build source-level manifest with recording/match/venue-day, licence and permitted use, camera/view, format, identities/roster, source hash and decoded PTS, split, all versions and exposure. Deduplicate exact SHA and frame/audio fingerprints across feeds/crops, including D2/D3 shared match; do not tune on heldout. All splits by recording/match and venue-day; no neighbouring-window leakage.
+- Label dense complete representative rally plus surrounding negative/dead-time/replay spans, at 100% frames for detection/tracking benchmark; independently labelled sparse sampling for pose/masks/rackets where full dense label cost prohibitive. Unknown, invisible, outside frame, invalid court and unreviewed are separate states; do not count unlabelled as negative. Physical geometry requires measured court/calibration/independent observation. Player names/teams and official scores require human authority, not inferred side slots.
+- Ensure coverage of singles/doubles, same uniform teammates, multiple courts, four actors/occluded fifth person, line judge/official, partner crossing and side switch, small/high-speed shuttle, motion blur, glare, racket overlap, replay/cuts, camera zoom, scoreboard change/vanish, ball out-of-frame and false distractors, VFR/reconnect, no-court frames, and true quiet/dropped intervals. Record counts by case before claiming generalization. Reviewers work blind to predictions; double-label then adjudicate by third reviewer; publish agreement/uncertainty with provenance. Keep GT and model output separate.
+- One-to-one matching predeclared gates (e.g. shot ±1/3/6 frames converted using exact FPS, rally IoU .3/.5/.7, MOT IoU/TrackEval, class labels fixed before test); count unmatched, unknown and extra populations. For uncertain anchor intervals, report preregistered tolerant and strict result, not post-hoc cherry-picking. Report coverage alongside quality and confidence-calibrated abstention, per format and hard-case strata, full confusion and raw denominators; macro average across matches, paired uncertainty/bootstrap at match level. A 4-match holdout is pilot evidence, not strong release validation.
+- Freeze source+labels+model+profile+commit hashes, run prior and candidate same device/input and actual full fresh inference, with cache-only semantic workload explicitly distinct; predeclare quality noninferiority and bounded regression checks. Compare latency/p50/p95/p99, throughput, VRAM/RSS, sampled NVML power/energy with sensor coverage, stage overlap, dropped frames and degradation. Warm/cold repeated matched runs and cancellation/recovery; no assertion production SLA based on one clip. Keep immutable predictions and reports with environment reproducibility.
+
+### Reproduction and evidence ownership
+
+All paths below relative to repository `Sports_Analytics/`. Use a fresh output directory for every invocation; never rewrite the existing run. Original prepared video and original broadcaster source remain immutable. The complete frozen manifests, previous source archives, execution scripts, candidate profiles, trace/board samples, per-observation and per-event receipts are local artifacts, not new source documents. The same benchmark can be re-executed without modifying the runtime:
+
+```bash
+source ../gpu-env.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+export CUDA_VISIBLE_DEVICES=0 # only when GPU0 explicitly available and idle; do not disturb other jobs
+E="$PWD/artifacts/benchmarking/experiments/advanced_e2e_20261204_v1"
+W="$(mktemp -d /tmp/bai-primary-repeat-XXXXXX)"
+# Full baseline: exact pre-change source tree and frozen profile.
+.venv/bin/python "$E/run_primary.py" --source-tree "$E/pre_source" \
+  --source-manifest "$E/pre_source_manifest.json" --runtime "$PWD" --output "$W/baseline"
+# B: isolated OCR thread change only.
+.venv/bin/python "$E/run_primary_variant.py" --source-tree "$E/pre_source" \
+  --source-manifest "$E/pre_source_manifest.json" --runtime "$PWD" \
+  --profile-file "$E/ocr_threads_1.yaml" --profile-sha256 "$(sha256sum "$E/ocr_threads_1.yaml" | cut -d' ' -f1)" \
+  --output "$W/ocr"
+# C: association-only source and profile change relative to B.
+.venv/bin/python "$E/run_primary_variant.py" --source-tree "$E/association_source" \
+  --source-manifest "$E/association_source_manifest.json" --runtime "$PWD" \
+  --profile-file "$E/ocr_threads_1_association.yaml" \
+  --profile-sha256 "$(sha256sum "$E/ocr_threads_1_association.yaml" | cut -d' ' -f1)" \
+  --output "$W/association"
+# D: same A input/profile, only explicit OCR recognition batch1 with verified loader.
+.venv/bin/python "$E/run_primary_variant.py" --source-tree "$E/ocr_batch_source" \
+  --source-manifest "$E/ocr_batch_source_manifest.json" --runtime "$PWD" \
+  --profile-file "$E/ocr_rec_batch_1.yaml" \
+  --profile-sha256 "$(sha256sum "$E/ocr_rec_batch_1.yaml" | cut -d' ' -f1)" \
+  --output "$W/ocr_batch1"
+.venv/bin/python "$E/summarize_primary.py" --run "$W/baseline" --run "$W/ocr" \
+  --run "$W/association" --run "$W/ocr_batch1" --output "$W/comparison.json"
+```
+
+Before running, ensure source archives and installed model/runtime fingerprints exactly agree with `primary_manifest.json`; runner fails if any frozen byte, dependency or model pin changed. Hash and archive the completed worker manifest/track capture before running the shadow. Actual completed-shot evaluation command (use the appropriate fresh run):
+
+```bash
+PART="$PWD/data/research/pluggable-pipeline-20261103/dshuttlenet-v7/prepared-v1"
+.venv/bin/python -m evaluation.tools.published_clip_benchmark \
+  --data-dir "$W/association/data" --session PRIMARYDOUBLES \
+  --reference "$E/frozen/full_clip_reference.json" \
+  --reference-sha256 f597a4e691f9934050a8b220513a3705dd59eb3b7f8a52f6fd44f2192bee14b1 \
+  --partition-binding "$E/frozen/labels-binding.json" \
+  --partition-binding-sha256 dce1c7d12577ea83e01c8d2780cc69c25ac1c4e95e9536a2b66f9288c6655650 \
+  --partition "$PART/labels-draft-v1/dshuttlenet-v7-match5-set1-rally144.json" \
+  --partition "$PART/labels-draft-v1/dshuttlenet-v7-match5-set1-rally145.json" \
+  --partition "$PART/labels-draft-v1/dshuttlenet-v7-match5-set1-rally146.json" \
+  --partition "$PART/labels-draft-v1/dshuttlenet-v7-match5-set1-rally147.json" \
+  --output "$W/association_reference"
+# Actual source-bound same detector input comparison:
+.venv/bin/python -m evaluation.tools.compare_tracking_providers \
+  --capture "$E/primary_baseline/tracker-inputs.jsonl" \
+  --source-proxy "$E/primary_baseline/data/media/dbb07d82af5574d96d4d4363870fe674c9804c6c09733e5c31dce6eb833161e1/proxy.mp4" \
+  --expected-proxy-sha256 767907fc71a73c5223d51006701f64aa0a7b66cc80cd4c47e63e0ebdd54a9fcf \
+  --worker-manifest "$E/primary_baseline/manifest.json" --primary-manifest "$E/primary_manifest.json" \
+  --capture-receipt "$E/primary_baseline/tracker_capture_receipt.json" --output "$W/tracker-shadow.json"
+# Offline explicit semantic sensitivity shadow, never used to load production cache.
+export CUDA_VISIBLE_DEVICES=''
+.venv/bin/python "$E/stage_replay_input.py" "$E/primary_association" "$W/replay_input"
+.venv/bin/python evaluation/tools/replay_cached_observations.py --data-dir "$W/replay_input" \
+  --session-id PRIMARYDOUBLES --doubles-session-id PRIMARYDOUBLES \
+  --contact-implementation contact-evidence-v1 --spatial-sigma-px 0.7216878364870323 \
+  --implementation-label "contact-evidence-shadow" --output-dir "$W/evidence"
+```
+
+Use the same replay script with `PYTHONPATH="$E/association_source/engine/src:$E/association_source/sports/badminton/src:$E/association_source/evaluation/src"` for prior-engine evidence arm and current tree for the fit-span guard; `contact-motion-reliability-v1` is separate numerical selection arm. `summarize_semantic.py` compares the actual event ledgers using the same frozen source-bound reference; input cache and output DB hashes in receipt. Use `PYTHONPATH="$PWD:$PWD/engine/src:$PWD/sports/badminton/src:$PWD/evaluation/src"` for the artifact script. Same-candidate association and physical assessment reproducer scripts and immutable output receipts under `shuttle_component_controls/`; they do not execute new neural inference or alter old caches. Profile OCR on actual 67 scheduled HLS frames via `profile_ocr_component.py arm --arm cuda_default|cuda_heuristic|cpu_threads1 --output NEW`, CPU arm with `CUDA_VISIBLE_DEVICES=''`, keep actual `--profile-ort` separate from wall-timing arms. Player ORT placement script `profile_player_ort_placement.py --run NEW` uses the frozen three valid frame ROIs/pose crops; trace only, no deployment model change.
+
+**Acceptance and remaining ranked work:** The actual chain now exposes its real bottleneck rather than claiming solved analytics: (P0) independent exhaustive physical contact/shuttle/identity/pose and score labels, match disjoint rights-cleared golden pilot as specified; (P0) improve shuttle visibility/localization and physical cue recovery on genuine difficult hits/serves, compare V3/V4/WASB/RacketVision and four-body contact models only against reviewed truth with visibility and localization gates; (P0) persistent physical identity, four-body same-frame association and calibrated actor confidence, explicit user/verified roster mappings, dense TrackEval metrics; (P0) test learned temporal classifiers on autonomously detected candidates including FP/FN/unknown, joint family+hitter metrics, must beat current zero class macro F1 on independently reviewed data and not reduce coverage by selective scoring; (P1) court/calibration/replay validation and score-authority bridge from physically adjudicated points, review row mapping and BWF service/court-side transitions; (P1) optimize actual OCR resize/acquisition path, repeated ROI/crop work, pose/racket/appearance and GPU transfers after accuracy controls, bounded live causal context/queue backlog and system/device energy, repeated cold/warm matched GPU trials; (P2) actual transport/frontend and failure/recovery verification, release only with complete signed validation. No unverified source labels or unknown-as-0 score fallback. No promotion of new tracker, shuttle/pose/classification weights, association/sensitivity experimental profile or cut/cadence reductions solely from draft agreement; OCR batch1 stays a measured opt-in hardware profile, not a default. Model swaps require rights and matched independent golden benchmark.
+
+### Downstream verification on actual primary ledger
+
+The unrestricted root runtime restored local socketpair capability (earlier restricted agent TestClient hung before first GET; minimal reproduction rejected the AnyIO wakeup socketpair). Executed in-process FastAPI TestClient on a **fresh isolated copy** of A's completed session, with engine/model worker disabled, no external service/port and exact hashes before/after. Actual receipt `primary_baseline_api_root_verification/receipt.json`: 631 raw append journal rows, 564 live, 67 superseded/retracted, 5 rally candidates, 0 official/point, 0 recorded score state snapshots. REST raw/live/point filters, revision/seq, redacted source URI, JSONL export, state/score timeline, insights rally boundary/unknown winner, official-only CSV, official/unofficial analytics and no unsupported point statistics agree with independently folded copied SQLite; reopened analytics exactly equals worker analytics. WebSocket current revision delta 5 rows, no reset; stale revision reset/full replay 631 rows; both seek frame320 and window260–680 track payload 1,028,846 bytes exact to REST/persisted tracks. Original data hashes unchanged; no source video or accepted event edits. This verifies actual stored integration behavior but cannot establish correct positive point recognition when none were accepted. Full capture-to-browser delay and rendered real-video browser UI NR.
+
+For D, repeated the same isolated completed-ledger verification with the optimized worker output: 631 raw / 564 live / 67 folded revisions, five unofficial rallies/no accepted point, identical current/stale WebSocket backlog and seek/track bytes, no worker→reopened analytics differences and source hashes unchanged. Receipt `primary_ocr_rec_batch1_api_verification/receipt.json`. After the OCR source/profile change, repeated the targeted API suite: **49 passed, 8 warnings, 59.02s** (`targeted_api_final_tests.log`).
+
+Root unrestricted targeted API suite (product analytics, revisions/reanalysis WebSocket, analytics quality, score read/correction and individual/four-player review): **49 passed, 8 warnings, 60.38s**. Frontend targeted socket/session recovery/score/analysis refresh/scorebug/rally/individual/estimated/pose/insights contract suite **104 passed across 14 files, 18.93s**, existing React act warnings only. This is component/fold/transport-level validation, not an actual independently annotated live frontend session. Logs `targeted_api_root_tests.log`, `targeted_frontend_tests.log` and receipt above; restricted attempt logs retained as failed preflight, not counted as passing.
+
+### Final source and regression receipt
+
+| Changed production/evaluation sources relative to the exact pre-source archive | Tests and effect |
+|---|---|
+| `sports/badminton/src/bai_badminton/perception/players.py` | `test_court_isolation.py`: projective horizon/nonfinite/singular abstention, valid exact projection unchanged. |
+| `sports/badminton/src/bai_badminton/perception/association.py` | `test_shuttle_candidate_recovery_v3.py`: exact current eligible masked-peak authority, per-track descriptor reuse, real heatmap decoder and static/competing hypothesis red/green. |
+| `sports/badminton/src/bai_badminton/engine.py` | `test_production_contact_consumer.py`: inclusive observed source fit-span barrier; positive coherent all-tracked evidence remains probable. |
+| `sports/badminton/src/bai_badminton/perception/{scoreboard,pipeline}.py` | `test_ocr_runtime_contract.py`: explicit optional recognition batch setting, invalid/ignored input rejection and actual runtime verification; existing scores/cadence tests retain defaults. |
+| `sports/badminton/src/bai_badminton/{components,plugin}.py`, `perception/components.py` | Component contracts/versions (tracked-reference authority stated), pipeline fingerprint; `test_player_tracker_birth_activation.py` updated exact expected version. |
+| `evaluation/tools/compare_tracking_providers.py` and `tests/evaluation/test_compare_tracking_providers.py` | New reusable source-bound same-detector replay with actual baseline exactness and explicit unknown identity performance. |
+| `evaluation/tools/published_clip_benchmark.py`, `shot_benchmark.py` and corresponding tests | Immutable finished-session full-coverage verifier, reference row union, P/R/F1 ±1/3/6, weighted and all-known coverage. |
+| `evaluation/tools/replay_cached_observations.py` and corresponding tests | Opt-in registry-resolved offline sensitivity options; default behavior unchanged, unknown remains unknown. |
+| `evaluation/README.md` and this master | Maintained entry points, single consolidated current spec. Prior cleanup history retained; no new competing research specification. |
+
+**Broad CPU regression:** `CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q engine/tests sports/badminton/tests tests/evaluation tests/benchmarking -m 'not gpu and not network and not slow' -p no:cacheprovider` → **3,696 passed, 11 skipped, 0 failures in 234.20s**. Skipped: 1 optional source-bound selected-video fixture and 10 explicit completed-NN source-bound integration fixtures not provided (not counted as success); GPU-marked tests excluded from this CPU suite, actual fresh GPU inference conducted separately above. Targeted evaluation suite 711 passed/10 skips before broad check; targeted association 95, ROI50, fit-span/physical74 + positive, replay/registry49; no double-counting in broad totals. API49 and frontend104 passed separately. Ruff on changed sources/tests and `git diff --check` passed. Exact command/test logs preserved. Association, tracker and motion-evidence logical red→green controls, actual replay, source-bound actual GPU candidate runs, and current source full regression are distinct evidence. Neither test totals nor source replay replaces independent physical truth.
+
+Preserved intermediate `association_source.tar.gz` SHA `08b742519b7c5bd5183948e220dc4d04e200cbbb5d59f0b6e8246937301ecc12` (228 files), `post_source.tar.gz` SHA `812946ddf6ac05c369a931e43d1a7df846c6d5afe5adcfecfcc862289fc90e10` (246 source/config/test files), matching manifests and `final_changed_source_register.json` retained. No production dependencies/weights changed, no Git commit/reset/push. Four documentation files remain under /research, zero executables. The previous source snapshot captures the tested guard/association optimization before the new OCR parameter. The final source and full batch experiment receipts are recorded below.
+
+**Final integrated source (after OCR batch support and opt-in profile).** Seven red recognition-parameter controls (unsupported/ignored/invalid)→green; 55 scoped runtime/parser/cadence/scene checks passed before the full GPU D run, explicit profile equality test additionally included in final suite. The final broad CPU command above was repeated after the last source and profile changes: **3,706 passed, 11 skipped, zero failures in 238.03s** (`full_cpu_regression_final.log`); the same 11 unavailable fixture skips, no weaker gates. Final targeted API49 passed (59.02s) and actual D isolated REST/WS/ledger verification passed. Earlier frontend104 passed with no frontend or response contract source changes afterward. Final source manifest `post_source_ocr_v2_manifest.json` SHA `25ebf37dc47edff7016a8de4ba49d912470c0ed6d8c6831e6d4488adfad7f605`; archive `post_source_ocr_v2.tar.gz` (248 files) SHA `6f06ebf94d9d9f7c2792cb51d3235e5a68851454d765c6508ea57a169feda8b6`; exact changed pre/post paths and optional profile digest in `final_changed_source_register_v2.json`. Earlier pre/intermediate archive receipts retained. `artifact_index_v1.json` binds final local artifacts and this updated master spec; source-tree copies bound by their source archives/manifests. The new profile preserves default choices and is opt-in, not a production/real-time certification. GPU0 returned idle; unrelated GPU1 job preserved.
+
+**Production readiness:** restored GPU access enabled actual end-to-end measurement, not production certification. The one primary recording exposes substantial missing shuttle-center support, uncertainty in physical contact and identity and no accepted score; default fresh classifier/actor coverage remains zero. Evidence-only shadow generated two push hypotheses with zero correct family matches against the draft anchors, showing that adding heuristic motion sensitivity alone is not a classification solution. Same-input tracking alternatives did not improve independently measured identity because dense truth is absent. The objective WHO/WHICH/WHEN/HOW remains unresolved on physical ground truth; this iteration measurably improves provenance, diagnosis, verified operation cost and integration consistency, and establishes precisely why the current model/event chain cannot yet be released as reliable live analytics.
+
+
+
+## End-to-end event-chain engineering and evaluation — 4 December 2026
+
+### Executive decision and evidence boundary
+
+This investigation prioritizes **a correctly timed, classified and attributed physical shot**, not a high rally-interval score or a cosmetically populated dashboard. We traced the live source path, inspected saved singles/doubles observations and independently investigated identity/perception, contact/stroke, and evaluation; the integration owner handled provider admission, event consistency and the shared benchmark. The current checked-out code is the prior 4 December working tree plus the source changes described here (not a clean `b43e06a` run). The only maintained specification remains this document; the evaluation implementation is in `evaluation/`, not `research/`.
+
+**New runtime preflight:** `nvidia-smi` cannot communicate with the driver, no `/dev/nvidia*` device is visible, Torch 2.14.1+cu126 reports CUDA unavailable and zero devices. We sourced the existing `../gpu-env.sh` and did not resync dependencies or replace the runtime. New measurements are CPU control experiments, exact frozen-observation replays and verified read-only evaluation of saved predictions. Real neural inference, new rendered video, GPU-board power, true capture-to-screen latency and independent physical ground truth are not available. No alternate model, threshold, detector/pose cadence or profile was promoted based on old agreement scores. The results do **not** certify production readiness.
+
+### Actual source-path and dependency trace
+
+| Stage / inventory IDs | Executing implementation, input → output, downstream contract | Why a shot can fail / decision in this iteration |
+|---|---|---|
+| C01–03 source, media, decode | `engine/sources.py`, `media/probe.py` / `proxy.py`, `decode.SegmentDecoder`, `SessionRunner._ensure_media/_sample_keyframes`: source hash + exact stream → CFR HLS, canonical inclusive chunks of BGR `uint8`, source PTS distinct from proxy frames | Whole-source warm start and media preparation are VOD-oriented; cannot call them causal live processing. Previous nonempty playlist/bounds guards retained; no decoder/backend or resolution switch. |
+| C04–05 scheduler, registry | `runtime/runner.py::_analyse/_perceive`, `sport.py` and component registries: serialized session worker, model manifest/pin → ordered perception cache → typed `SportSession` → tracks/progress/flush | Stateful perception opts out of arbitrary out-of-order previews. Chunk duration, model batch and temporal lookahead are distinct; parallelizing stateful tracking or semantic ingest naively would break causality. Previous host guard unchanged. |
+| C06–09 view, geometry, format | `BadmintonPerception.process` / `_scene`, camera/scene/line/court models, `BadmintonSession._format_observation/_apply_format_decision`: shot/view, reference-to-image transform, floor calibration/validity and observed court participation → confirmed/configured format or unknown with epoch resets | Camera cuts, spectators, crop, incorrect calibration and occlusion break identity and geometry. Known doubles must not become singles on two visible bodies. No calibration/format threshold changes. |
+| C10–13 detection, tracking, ownership | RF-DETR Small ONNX (FP32 graph actually measured; CUDA requested), ByteTrack and court-aware association, optional pinned OSNet-AIN + HSV, `perception/players.py::_attach`, `participation.py::update`, `identity.py`: image boxes with matched/carry stamps → canonical track/episode and provisional team hypotheses; score slots are not physical names | Same-shirt crossings, assigned/carry confusion and `-1`/duplicate IDs. Implemented measured HSV eligibility and common ambiguity barrier; preserve current pose on uncertain crop but do not make a person/roster claim. OSNet successful loading is not person-identification accuracy. No tracker swap. |
+| C14–16 pose and movement | RTMPose M body7 top-down COCO17 image joints on scheduled boxes; frame-stamped observations → motion/jump features, floor travel from valid observed feet only | Stale/future/unsupported joint and separate-foot extrema can fabricate body support; corrected coherent jump evidence (below). Player-mask segmentation remains not operational; no 3D motion claim. |
+| C17–19 shuttle | TrackNetV3 temporal RGB 512×288, L=8 plus bounded per-shot median background (CPU resize/median + CUDA requested Torch FP16), masked heatmap/raw selected pixel and optional coobserved association → observed versus imputed trajectory → segmented motion | Tiny static aliases, blur/invisible shuttle, gaps/cuts/reacquisition; interpolated positions are never new physical evidence. Exact earlier median optimization retained; no weight/association threshold changes. A floor homography cannot yield airborne position/speed in metres. |
+| C20–22 racket, contact, stroke | OpenCV current-pose wrist geometry → racket observation with exact frame stamp. `BadmintonMatchEngine._window/_advance` calls selected `ContactInference.detect`, enriches `ContactEvidence` with same-context observed motion/pose/racket and maps an episode only through current trusted identity; `_on_contact` emits provisional canonical frame and `_classify` uses post-contact velocity and eligible next endpoint. Default rule classifier, optional providers registered; BST not normal learned shot path. | Numerical candidate ≠ physical impact; heuristic class requires speed, reliable next endpoint and court/serve context. Unknown is expected when missing. Fixed linear peak selection, invalid/conflicting provider outputs and score-map ties/abstentions; no change to physical thresholds or a new trained classifier. |
+| C23–26 activity/rally/score | `activity.update`, `rally_fsm` or explicit tracklet/evidence providers, `match_phase`, `_finalize_rally/_reconcile_late_scores` → provisional/official candidate, guarded endpoint, scoreboard row/name transition and BWF state. OCR via RapidOCR alias PP-OCRv6, actual backend scoped to profile. Score rules are separate from classifier. | A shot alone must not award a point. Missing winner/format or ambiguous OCR association stays unknown. Existing unique-transition, format and legal rule guards retained. Ambiguous visual actor frames no longer feed arbitrary movement or named geometry. |
+| C27–30 analytics, persistence, UI | Append-only `EventStore`, `TrackStore`, `analytics/rebuild.py::rally_records/build`, `BadmintonSession.analytics` canonical event/track fold + revisions, API/WS/CSV and UI `stateAt`/`ScoreBug` | Official rally ownership, corrections and retractions determine statistics. Confirmed ledger stroke is not verified impact; absent named hitter stays unattributed. Accepted score evidence, not numeric initial state, determines known score. No UI/projection rewrite. |
+| C31–34 insights, instrumentation and experimental alternatives | `agents/agent.py` and read-only tools are invoked for questions over the canonical store; no LLM in the per-frame inference/event selection loop. Registry/trace spans and `evaluation/tools` provide source-bound evidence. Declared live/second-opinion adapters are not currently active alternatives. | LLM budget/latency is a separate read path; do not add agents to the hot video loop. Task used separate engineering agents with exclusive file ownership, not new runtime orchestration. Added offline confirmation-context lag and per-chunk timings; live queue/transport/GPU profiling still required. |
+
+At 30 FPS a frame budget for sustained throughput is ~33.33 ms. Typical published HLS chunks are 60 frames (2 s) even though the analysis profile chunk parameter is 64; actual segment plan controls the native timeline. `EngineConfig.lookahead=40` frames (~1.33 s at 30 FPS), `context_back=45`, bounded history=1800 frames, and `ocr_wait_s=4` are semantic defaults, not guaranteed live wall-clock latency. A finalized stroke may wait for the next independently supported contact or rally closure; a point waits for eligible scoreboard/terminal evidence. The UI compares accepted score event frame/sequence with observed broadcast rows; it does not treat an initial rule-state `{P1:0,P2:0}` as a verified point. Absolute event timestamps use the canonical rational timeline; later availability and ledger revisions are separate from impact time.
+
+### Confirmed problems and implemented changes (no new model)
+
+- **Identity cue waste and ownership (C10–13).** Run04 retained all 18,522 person rows with HSV torso histograms; 11,174 carried + 925 other fresh unresolved rows = 12,099 ineligible (65.32%). Their downstream histogram consumers do not learn appearance from carried/negative identities. `perception/players.py::_attach` now only acquires HSV for a uniquely current detector-matched nonnegative track, leaves other appearances missing and preserves current posed images and boxes. A read-only hypothetical repack of all exact original 75 packets changed only `a` fields: 32,047,793 → 25,054,571 bytes (−6,993,222, −21.82%); original packets untouched. Fixed box/freshness rows on one seeded synthetic 1280×720 RGB-equivalent BGR image, seed 20261204, OpenCV one thread, pose disabled both arms: five alternating repeats prior 1.04425 s → new 0.37822 s median, all 6,423 eligible features byte-equal. This measures local CPU operation, not deployed inference. Raw-image-side `ParticipantTracker` replay of all 4,462 frames gave identical participant frames (15,416 rows), lifecycle counts (29 enters/29 exits/9 uncertain substitutions/4 first observed/3 uncertain reID); no stabilized whole-engine or physical identity inference claim. Two red controls → green scoped suite (78). Tracking version 7→8 records the acquisition gate.
+- **Ambiguous visual ownership (C11–13, 23).** In saved run04 prefix 0–1979, 8,168 rows included 554 unresolved rows and 105 frames with two simultaneous `track_id=-1` bodies (e.g. frame421 raw IDs3/8). A dictionary keyed only by visual ID let duplicate observations overwrite each other in engine movement and geometry. The common engine now requires unique nonnegative tracks for semantic snapshots, treats negative or duplicated IDs as ambiguous, clears movement history across the contradiction, withholds named assignment/geometry/racket ownership, and retains distinguishable anonymous image rows by raw ID. Synthetic red cases showed duplicate-positive movement=True with only one mature body and negative-ID frame movement=False despite lack of support; both now movement/person count unknown. Negative identities are not reassigned to a player. This is a visual movement cue boundary, not a proof that remaining carried boxes are fresh detections.
+- **Contact peak cost (C21).** `events/contact.py::_local_peak_indices` replaces the all-candidate local-maximum scan with per-segment/body-support monotone deques. Same radius, partition, support groups, greater-score/earlier-frame ties; score math unchanged. On immutable run06 75 raw-image-context windows (4,462 frames, 702 candidate peaks, max27/window), selected 237 identical peaks in both methods, five alternating pairs ×30 passes, median 41.898→19.466 ms for 30 passes (~2.15× selector speed, under 1 ms per recording-sized collection; not an E2E speedup). Seed20261204 dense synthetic 150/1000/5000 candidates: 34.235→3.423 ms for 30 runs, 137.277→2.684 for 3 runs, 1,165.096→5.337 for one run respectively; selected arrays exact. Contact provider versions default3→4, motion reliability3→4, evidence2→3.
+- **Common contact provider contract (C21/C24).** Old engine dictionary selected the last duplicate per frame; reordering replacement-provider candidates changed output. An invalid actor `P3` outside the supplied window crashed singles at delayed `_player_at`, or silently disappeared into an anonymous doubles contact. New `_select_contact_candidates` deduplicates exact duplicates and rejects competing same-frame candidates, invalid support or targets outside actual input body observations. Retains one sorted, explicit `contact_candidate_conflict` diagnostic per rejected frame (no FSM or accepted point mutation); trace counts distinguish context exclusion and conflict. Six red controls across singles/doubles and permutations → green. Valid unique observed contacts remain eligible under unchanged existing proximity/physical gates.
+- **Classifier ambiguity (C22).** Old `StrokePrediction.top` chose insertion-order class on equal scores, could propagate foreign labels or raise on empty/nonfinite scores, and ignored explicit provider abstention; smash support could override another provider's class. `_admit_stroke_prediction` accepts only canonical finite in-range support; ties and invalid outputs abstain with reason, valid abstained raw top support separately retained. Explicit abstention cannot become smash. Preserve existing smash heuristic only for the rule provider (or subtype assessment of a selected smash); non-rule provider's selected class is not silently reclassified by a rule score. Twelve red integration controls (singles/doubles, ties both orders, foreign label, NaN, empty, explicit reason) → green; correct replacement classifier positive retained. Existing class coverage may decline truthfully when tied, not evaluated accuracy gain.
+- **Jump evidence coherence (C14/C22).** `events/stroke.py::jump_features/assess_smash` previously combined two independent ankle maxima and an unrelated hip maximum, creating a jump from alternating single-leg steps. Require same jointly maximal observed frame and both-foot support using existing lift boundary, no new fitted threshold. Four red controls at 25/30/60 FPS and unrelated hip motion → green, existing synthetic real-jump positive retained. Stroke version2→3 and pipeline version11→12; packet codec remains26 and caches stay source/config/fingerprint-bound.
+- **Measurement integrity (C33).** `evaluation/tools/shot_benchmark.py` v3 adds contact F1, matched-known classification coverage/accuracy including abstentions vs resolved, signed timing/RMSE, all-labelled hitter denominators and explicit independent team metrics (not inferred from near/far, roster or score slot). `tracking_benchmark.py` v2 fixes unknown-label compatible-box exclusion swallowing multiple spurious predictions; each unknown label excludes at most its one localized match; reports localization F1/mean IoU, IDP/IDR, resolution coverage, dense/sparse eligibility and HOTA unavailable rather than mislabelling an approximation. `replay_cached_observations.py` now records nearest-rank per-chunk p50/p95/p99 and source-context publication lag by event/status, CPU time, process peak RSS, semantic-only FPS/RTF and drains output even without persisting Parquet, like the host. These metrics don't require new weights or modify original data.
+
+### Published methods screened / adoption decision
+
+Source access 4 December 2026. Repository license is not automatically checkpoint, dependency, annotation or broadcaster-video permission; inspected rights only. All numbers below are upstream-reported on their specific tasks or links to prior sources, not a comparable local experiment. Keep the present pinned artifact baseline until source-bound matched evaluation and deployment rights are satisfied.
+
+| Candidate and primary source | Fit, costs and limitations | Decision / licensing evidence |
+|---|---|---|
+| [ByteTrack](https://arxiv.org/abs/2110.06864), [OC-SORT CVPR paper](https://openaccess.thecvf.com/content/CVPR2023/papers/Cao_Observation-Centric_SORT_Rethinking_SORT_for_Robust_Multi-Object_Tracking_CVPR_2023_paper.pdf), [OC-SORT MIT](https://github.com/noahcao/OC_SORT/blob/master/LICENSE) | ByteTrack low-score recovery is the actual baseline; OC-SORT motion-only observation-centric tracking is a promising bounded CPU shadow for nonlinear movement/occlusions, can reuse exact detection outputs. | First same-detector comparative tracking candidate, no checkpoint needed in motion-only mode; no promotion without dense reviewed identities. Installed [trackers Apache-2](https://github.com/roboflow/trackers/blob/release/stable/LICENSE) distinct from source dataset rights. |
+| [BoT-SORT](https://arxiv.org/abs/2206.14651), [MIT code](https://github.com/NirAharon/BoT-SORT/blob/main/LICENSE); [OSNet model card](https://huggingface.co/LibreYOLO/LibreReID-osnet) | Camera-motion compensation plus appearance could reduce switches, but avoid double CMC with the existing stabilized reference. Current 512-d normalized OSNet checkpoint already works; no embeddings persisted for same-evidence arbitrary tracker replays. | Test in independent shadow with exact detections/crops; model card declares MIT converted weights but [MSMT17 training data agreement](https://www.pkuvmc.com/agreement/RELEASE_AGREEMENT-MSMT17.pdf) academic use, Duke/CUHK and derived rights need review; no production grant inferred. |
+| [MixSort/SportsMOT](https://arxiv.org/abs/2304.05170), [MIT code](https://github.com/MCG-NJU/MixSort/blob/main/LICENSE), [SportsMOT dataset](https://github.com/MCG-NJU/SportsMOT) | Interaction/association under sports motion, basketball/football/volleyball rather than badminton; similar appearance stress from DanceTrack ([author terms](https://github.com/DanceTrack/DanceTrack/blob/main/README.md)). | SportsMOT CC BY-NC4; DanceTrack annotations CC BY4, footage noncommercial. Research stress only, not local physical ground truth or unqualified weight adoption. |
+| [RTMPose](https://arxiv.org/abs/2303.07399), [MMPose](https://github.com/open-mmlab/mmpose), [RTMO CVPR](https://openaccess.thecvf.com/content/CVPR2024/papers/Lu_RTMO_Towards_High-Performance_One-Stage_Real-Time_Multi-Person_Pose_Estimation_CVPR_2024_paper.pdf) | M vs X actual body7/COCO17 at identical crops first; one-stage RTMO may avoid per-crop cost but must retain person matching, current joint source and pose support. AP/FPS on other datasets not badminton. | Apache-2 code; exact body7 checkpoint training/redistribution unresolved ([weight clarification](https://github.com/open-mmlab/mmpose/issues/3275)). Compare timing/pose labels independently, no swap. |
+| [TrackNetV3 paper](https://people.cs.nycu.edu.tw/~yushuen/data/TrackNetV3.pdf), [official repo](https://github.com/qaz812345/TrackNetV3), [WASB](https://arxiv.org/abs/2311.05237), [WASB code](https://github.com/nttcom/WASB-SBDT), [TrackNetV4 repo](https://github.com/TrackNetV4/TrackNetV4) | V3 selected observed heatmaps and distinct learned rectification; preserve provenance. WASB high-res temporal features, V4 three-frame sliding windows/motion attention may reduce gaps. V4 TensorFlow integration, overlapping windows and transfers may cost more. | V3 repository explicitly MIT code/pretrained checkpoints, WASB/V4 MIT code, their exact weight/data rights separate. Compare same source, visibility and point error (raw vs associated vs inferred), downstream contact recall and actual hardware. No inference benchmark or install now. |
+| [ShuttleHitFormer (Oct 2026)](https://doi.org/10.1587/transinf.2026EDP7100) | Pose/shuttle/court geometry gated fusion, window/NMS; upstream ShuttleSet22 P93.08/R97.24/F1 95.11%, matched MAE .44 frames; short-service recognition 66.9% vs clears96.4%. Singles source, not four-player deployment. | Strong first research target for learned contact timing; no verified code/weight release or license, not adopted. Requires same-source reviewed contact truth, bounded causal context and latency. |
+| [BST CVPRW 2026](https://openaccess.thecvf.com/content/CVPR2026W/CVsports/html/Chang_BST_Badminton_Stroke-type_Transformer_for_Skeleton-based_Action_Recognition_in_Racket_CVPRW_2026_paper.html), [MIT code](https://github.com/Va6lue/BST-Badminton-Stroke-type-Transformer/blob/main/LICENSE) | Pose/shuttle/position pre-clipped singles stroke classification, not autonomous contact/hitter detection; current baseline rules, BST conditional shadow remains unpromoted. | Checkpoint and data rights separately unresolved; measure all detected candidates including misses, false contacts and unknowns; explicit singles capability. |
+| [MonoTrack HitNet](https://github.com/jhwang7628/monotrack/blob/main/LICENSE), [SwingNet author repo](https://github.com/wish44165/A-New-Perspective-for-Shuttlecock-Hitting-Event-Detection), [SwingNet author Zenodo](https://zenodo.org/records/14677727) | MonoTrack two-player posthoc constraints, SwingNet RGB clips; cannot assume four-player support or causal real-time latency. | Adobe noncommercial research license MonoTrack, SwingNet repo code grant not verified, Zenodo record CC BY4 (separate broadcast/assets/dependencies). Do not promote. |
+| [BadmintonVision paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC13595539/), [author repo](https://github.com/liangyongjie51/BadmintonVision), [releases](https://github.com/liangyongjie51/BadmintonVision/releases) | Upstream 0.941 mAP@0.5 for five spatial classes with 10-frame/400-ms motion vs 0.885 single; *not* contact timing F1, 12-class shot accuracy or player attribution; professional singles. | MIT code, no visible published weight artifact at inspection, data by request and broadcaster/Ultralytics terms separate. Not adopted. |
+| [Online action detection with buffers](https://arxiv.org/abs/2010.03016), [TRN](https://arxiv.org/abs/1811.07391), [ORT I/O binding](https://onnxruntime.ai/docs/performance/tune-performance/iobinding.html), [ORT EP profiling](https://onnxruntime.ai/docs/performance/tune-performance/profiling-tools.html) | Separate event timestamp and availability latency; causal buffer must not read future unbounded context. ORT supports device buffers and operator timing; CPU→GPU transfer may dominate a nominal neural graph timing. | Profile actual CUDA providers/node placement and H2D/D2H first, compare causal versus bounded-latency VOD for identical workloads. No inference backend promotion in unavailable GPU runtime. |
+
+### Dataset and golden-evaluation specification
+
+| Candidate/source | Label information, fitness and restrictions |
+|---|---|
+| [ShuttleSet official](https://github.com/wywyWang/CoachAI-Projects/blob/main/ShuttleSet/README.md), [ShuttleSet22 paper](https://www.ijcai.org/proceedings/2024/1042), [repository license](https://github.com/wywyWang/CoachAI-Projects/blob/main/LICENSE) | Hit frame/time, hitter, 18 shot types, landing/score fields; 22 singles with shot prediction research splits (30,172/1,400/2,040 strokes per paper). Repo MIT; underlying broadcasts separate rights. Current local imported references explicitly draft translation, not exhaustive independently reviewed physical impacts or verified identities. |
+| [FineBadminton MM25](https://github.com/iLearn-Lab/MM25-FineBadminton), [20K dataset](https://huggingface.co/datasets/iLearn-Lab/Finebadminton-20K), [Benchmark](https://huggingface.co/datasets/iLearn-Lab/FineBadmintonBenchmark) | Author metadata Apache-2; 70 matches/2,066 rallies/20,757 hits, machine+expert/refined proposal origin. Inspect temporal semantics/JSON source and human review; viewer schema issue, original source footage rights separate. Distinct [2026 FineBadminton TAL](https://zenodo.org/records/20292976) contains 10 singles, 980,703 frames/9,817 stroke spans/29 classes, NC academic license; not a verified contact-anchor dataset. |
+| [DShuttleNet](https://arxiv.org/abs/2610.14016) | Doubles coordination/shot anchors, local publisher attribution for version7 CC BY-NC-SA4 (publisher DOI `10.34740/kaggle/dsv/16097938`; remote verification blocked). No blind/production grant. Existing reference has distinct hitter/team labels but no reliable physical event timing translation or dense continuous identity boxes. Noncommercial research only. |
+| [TrackNetV3 data publisher via official repository](https://github.com/qaz812345/TrackNetV3) | Use reviewed visibility and image x/y on same canonical proxy; published Frame/Visibility/X/Y with missing convention and camera scope. Explicit data redistribution grant unresolved, training overlap must be excluded. Do not infer dataset rights from model license. |
+| [TrackEval](https://github.com/JonathonLuiten/TrackEval) / [HOTA paper](https://arxiv.org/abs/2009.07736) | MIT reference for dense sequence HOTA split into detection/association/localization, identity and CLEAR metrics. Not a badminton corpus. Require dense complete per-sequence labeled boxes/IDs and target/ignore protocol; never fabricate HOTA by stitching sparse unrelated windows. |
+
+The existing preserved exposure manifest was actually validated: 15 records, 7 quarantined, **zero prospective unexposed holdout IDs**. The Part2 generated shuttle/player/rally references, coarse human-origin spans and published shot anchors are distinct diagnostic families; no new independent exhaustive labels were found in the available selected clips. Agent sight checks remain draft, not truth. Do not tune or select a threshold using these scores and then label these same recordings held-out.
+
+**Concrete feasible golden pilot:** solicit rights-cleared consented footage for 12 fresh whole physical matches (6 singles/6 doubles), stratify 4 development/4 validation/4 sealed test (2 each format per split; match, venue/day, player and re-encode/source groups disjoint where feasible). Freeze the source hash and exact source/proxy PTS mapping; records of video rights, reviewed frames, schema, taxonomy, annotation tool/version, model/checkpoint/config/backend fingerprints, exposure/use and split are immutable. Extend beyond this pilot until classes/rare negatives and hard cases have enough independent match populations. Two reviewers blinded to predictions independently mark exhaustive hit frame or uncertainty interval, actor ID/team/unknown, shot family/unknown, racket/shuttle observed support; adjudicate disagreement, record confidence, label source and reasons. Full-match rally start/end and legally adjudicated point/score evidence; dense contiguous windows for box/physical track IDs, target-court eligibility, occlusion/out-of-view and false detections. Include practice/no-shot negatives, varied court/camera/lighting, adjacent courts/spectators, doubles rotation/crossing/similar shirts, high clears/occlusion, brief serves/net kills, static floor/logo distractors, missed impacts, replay/cuts/game transitions, unknown row mapping, calibration failures and VFR. Retained run06 frame421 and 472/487/497, Test3 splits and earlier failure inventory are development review prompts, not a new test split. User footage is not automatically rights-cleared for publication.
+
+**Metrics and acceptance:** match one-to-one on canonical time, frozen ±1/3/6 frame and corresponding ms tolerances, always retain unmatched true and extra predicted events. Report P/R/F1, signed bias, MAE/RMSE and tails conditioned on timing matches *plus* FN/FP. Native12 class confusion including missing/extra/unknown, per-class P/R/F1, supported-class macro and support-weighted F1; conditional class accuracy among detected and resolved vs all corresponding anchors. Report persistent person and team correct/total all-labelled, conditional matched accuracy, resolved coverage and joint correctly detected+family+actor/team P/R/F1; no inference from near/far or scoring slot. Dense sequences: TrackEval HOTA DetA/AssA/LocA, IDF1/IDP/IDR, ID switches/fragments, localization; retain unknown identities with explicit exclusions and report coverage, no HOTA for sparse drafts. Shuttle: visibility P/R and localization pixel error/tolerance on independently reviewed visible coordinates, raw/association/imputed outputs separately, no invented invisible position. Rally interval match IoU≥0.5 and separate timing families, accepted points/team, exact score-sequence consistency and duplicate/retraction handling. Aggregate per match as well as pooled; bootstrap at match level, predeclare non-regression margins, release thresholds chosen with user/product evidence not tuned to sealed test. Hardware benchmark paired cold/warm runs, actual processed source FPS/RTF (≤1 real-time, preferably capacity margin), source-frame→publication availability lag, wall capture→client p50/p95/p99, queue age/overload, CPU/RAM/VRAM and board/system power/Wh per source minute; separate operation and session scope, no summing nested spans. No claim meets these gates today.
+
+### New experimental results and regression scope
+
+**A. Existing published-anchor agreement, re-evaluated with v3 (not new inference).** The source-bound saved predictions are unchanged, and the annotations are exposed draft translations with uncertain physical timestamp/taxonomy/identity completeness. The new arithmetic exposes coverage and conditional denominators; accuracy claim eligibility is false. At 30 FPS ±3 frames = ±100 ms; ±6 = ±200 ms.
+
+| Saved clip / tolerance | Matched / extra / missed | Contact P / R / F1 | Known-family macro / support-weighted F1 | Resolved / matched known; correct | Matched timing MAE / RMSE / signed bias (ms) |
+|---|---:|---|---|---|---|
+| India singles, ±3 or ±6 | 64 / 25 / 21 | .719 / .753 / .736 | .0667 / .0541 | 10/64; 3 | 18.2 / 28.6 / +2.6 |
+| Denmark singles, ±3 or ±6 | 25 / 8 / 14 | .758 / .641 / .694 | .0167 / .0444 | 3/25; 1 | 21.3 / 32.7 / +5.3 |
+| Doubles, ±3 | 21 / 14 / 24 | .600 / .467 / .525 | .0202 / .0364 | 6/21; 1 | 39.7 / 48.8 / −33.3 |
+| Doubles, ±6 | 27 / 8 / 18 | .771 / .600 / .675 | .0202 / .0364 | 7/27; 1 | 67.9 / 90.0 / −11.1 |
+
+Attribution correctly resolved **0/85, 0/39 and 0/45** labelled reference hits; all matched named-hitter predictions are unresolved (64/25/21 or 27), so accuracy conditional on resolved hitter is **NR**, not zero. All-labelled joint classified+hitter/contact F1 is zero. Doubles has 45 explicit team anchors and zero resolved matched teams; singles has no explicit independent team labels, so team accuracy is NR. Conditional classification accuracy among resolved vs all matched known is 30% vs 4.69% India, 33.33% vs 4% Denmark, 16.67% vs 4.76% doubles ±3 (14.29% vs 3.70% ±6). These are reference-agreement quantities, not physical performance claims.
+
+Per-class known-reference metrics at ±3 frames: pool the two singles references by TP/predicted/labelled counts; doubles separate. NR = denominator absent, not zero. Full confusion matrices (unknown/missed/extra included) and match-level metrics retained in `saved_external_anchor_metrics.json`.
+
+| Native family | Singles support | P | R | F1 | Doubles support | P | R | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| block | 8 | NR | .000 | .000 | 0 | NR | NR | NR |
+| clear | 4 | 1.000 | .250 | .400 | 1 | .000 | .000 | .000 |
+| cross_net | 2 | NR | .000 | .000 | 0 | NR | NR | NR |
+| drive | 6 | NR | .000 | .000 | 9 | .500 | .111 | .182 |
+| drop | 18 | .400 | .111 | .174 | 1 | .000 | .000 | .000 |
+| lift | 23 | .000 | .000 | .000 | 6 | .000 | .000 | .000 |
+| long_serve | 0 | NR | NR | NR | 1 | NR | .000 | .000 |
+| net_shot | 38 | .500 | .026 | .050 | 10 | .000 | .000 | .000 |
+| push | 9 | .000 | .000 | .000 | 6 | .000 | .000 | .000 |
+| rush | 0 | NR | NR | NR | 0 | NR | NR | NR |
+| short_serve | 8 | NR | .000 | .000 | 3 | NR | .000 | .000 |
+| smash | 8 | NR | .000 | .000 | 8 | NR | .000 | .000 |
+
+**B. Sparse amateur-doubles tracking diagnostic.** Existing AI-draft 16/250 frames, 64 labelled bodies / 60 saved predicted bodies (not 250 dense labelled frames), IoU≥.5, no new neural inference. Re-extracted prediction digest matches the historical report exactly (`9b872ce579348fb57c3bd3d5b4bd6dbef5707d12f32d959cdce714c07acbab27`). Localized TP/FP/FN 59/1/5, F1 .951613, mean matched IoU .897533; IDTP/IDFP/IDFN 43/17/21; IDF1 .693548, IDP .716667, IDR .671875; 55/59 matched known identities resolved, five sampled switches, three fragments, 11/16 four distinct. Historical earlier diagnostic reported .919355 IDF1 and 14/16 four distinct; earlier original prediction rows are unavailable for re-evaluation. Do not claim current tracker improved from that comparison. HOTA, complete-rally identity stability and between-sample switches cannot be measured from these sparse frames. In particular, high localization F1 does not imply persistent identity.
+
+**C. Paired complete frozen-observation replay, same inputs and harness.** Baseline is the exact pre-investigation dirty working-tree source snapshot, not the old Git HEAD. Explicit doubles for run06 and singles for Test3, current default semantic providers, initial calibration only, no historical human corrections, no new perception. Full frame coverage (4,462/4,462, 75 packets codec26; 8,414/8,414, 141 packets codec25). Inputs and code hashes recorded, each arm uses the identical packet bytes and exact final profiling harness. Semantic comparison normalizes generated ULIDs and compares event tuples grouped by kind, frame start/end, actor, class, physical support, winner, official flag and activity state, not serialized byte equality. The archive-repeat verification below also compares final event statuses explicitly.
+
+| Outcome (live final events after retractions) | Doubles before → after | Singles before → after |
+|---|---:|---:|
+| Rally ends (official subset) | 2 (0) → 2 (0) | 26 (17) → 26 (17) |
+| Contacts / strokes | 10/10 → 10/10 | 257/257 → 257/257 |
+| Known families / named actors | 0/0 → 0/0 | 0/0 → 0/0 |
+| Physical: ambiguous / insufficient | 7/3 → 7/3 | 130/127 → 130/127 |
+| Attribution: provisional episode / unresolved | 5/5 → 5/5 | 103/154 → 103/154 |
+| Accepted points | 0 → 0 | 0 → 0 |
+| Activity intervals | 34 → 32 | 43 → 43 |
+| Same normalized contact/stroke/rally/point signatures | yes | yes |
+
+The intended ambiguous-body movement change alters doubles activity intervals but not the canonical contact/stroke/rally/point sequence. Singles normalized activity also unchanged. There were no conflicting provider candidates in these particular stored sessions; rejection is verified by targeted regression controls rather than invented occurrence counts. 41 doubles confirmed stroke publications, 31 retractions; 275 singles publications, 18 retractions. The final ledger has 10/257 strokes, not 41/275. A provisional episode does not identify a physical person. No named actor or typed family emerged in this configuration: **this replay demonstrates preserved conservative event behavior, not solved shot classification, identity or physical accuracy.** No accepted point means the score's internal initialization is not evidence of score accuracy (no verified positive scoring chain). Existing controlled legal-score/analytics tests provide contract coverage, not physical scoreboard accuracy.
+
+The same source-bound Test3 Part2 diagnostic rally references yield identical baseline/new agreement: coarse human-origin `Test3_Full.csv` (22 spans), TP/FP/FN 22/4/0, P .846154, R 1, F1 .916667, mean matched IoU .802224, start/end MAE 14.909/44.273 frames; generated `Test3_Full_rally.csv` (19 spans), 18/8/1, P .692308, R .947368, F1 .800000, IoU .807600, MAE 28.667/47.778 frames. Keep these reference families separate. Neither is a physical hit/actor/score label set.
+
+**D. Resource and availability measurements (CPU semantic replay only).** Single before/after pair per recording on the same host, Python 3.12.12, OMP/OPENBLAS/MKL threads=1, no track file persistence in either arm. Percentiles are nearest rank over actual chunks; elapsed source processing includes cache decoding and flush, no original video decode, detector, pose, TrackNet, network or browser. Local microbenchmark repetition and controls are separate above.
+
+| Metric | Doubles before → after | Singles before → after |
+|---|---:|---:|
+| Wall elapsed s | 14.862 → 13.834 | 30.128 → 29.957 |
+| Semantic FPS | 300.22 → 322.54 | 279.28 → 280.87 |
+| Semantic RTF | .0999 → .0930 | .1074 → .1068 |
+| CPU process s | 14.816 → 13.781 | 29.917 → 29.752 |
+| Process peak RSS KiB (Linux) | 228656 → 228808 | 221340 → 221944 |
+| Cache decode ms p50/p95/p99 | 21.67/302.96/382.72 → 19.94/284.96/376.99 | 54.35/67.72/117.48 → 55.32/68.26/87.08 |
+| Semantic ingest+drain ms p50/p95/p99 | 107.52/184.93/228.07 → 100.18/173.51/209.64 | 150.92/240.30/302.82 → 149.25/247.01/343.04 |
+| Final flush ms | 19.59 → 17.27 | 154.58 → 153.39 |
+
+The first-pair singles tail is worse. To verify reproduction, we also executed the documented archive-extraction, input-hash and four-replay commands in a fresh temporary directory. All four repeated arms exactly reproduced the corresponding prior normalized event projections, final statuses, rally intervals, input hashes and source-context lag; UUIDs and wall timings are intentionally excluded from that equality. Second pair results:
+
+| Repeat metric | Doubles before → after | Singles before → after |
+|---|---:|---:|
+| Wall elapsed s | 15.857 → 15.206 | 34.449 → 30.787 |
+| Semantic FPS | 281.40 → 293.44 | 244.25 → 273.30 |
+| Semantic ingest+drain p95/p99 ms | 216.87/231.79 → 183.85/230.44 | 269.53/365.80 → 247.03/348.62 |
+
+Two paired observations show variable tails (the second singles pair improves rather than regresses). These timings are neither sufficient for a statistically defensible end-to-end latency gain nor a real-time release. More repeat runs and actual GPU/node/queue instrumentation are required. Power, utilization, VRAM, capture/decode/transport and inference latency = NR for both arms (not zero). Historical model benchmark matrix in Sections 5–13 remains historical measured data, not overwritten by these CPU results.
+
+**Context lag, not wall latency:** source frame watermark at drain minus event end frame (ms). Both arms identical. Includes emitted/retracted revisions, which must be distinguished from live unique accepted events. Even infinitely fast neural compute does not remove this lookahead/chunk/semantic delay.
+
+| Event/status | Doubles n; p50/p95/p99 ms | Singles n; p50/p95/p99 ms |
+|---|---|---|
+| Contact provisional | 90; 2300/3233/3300 | 294; 2267/3233/3300 |
+| Stroke confirmed | 41; 2800/4000/4067 | 275; 3133/5167/5900 |
+| Stroke retracted | 31; 4267/5333/5400 | 18; 2667/4033/4033 |
+| Rally end confirmed | 2; 3167/3467/3467 | 26; 4667/5733/5833 |
+
+### Code ownership, reproduction and next release gates
+
+| Code changed in this investigation (relative to the captured working-tree baseline) | Tests / rationale |
+|---|---|
+| `sports/badminton/src/bai_badminton/engine.py` | Contact admission and dedup/conflict diagnostics; stable canonical classification/abstention; nonnegative unique visual identity boundary. `test_streaming_contact_integrity.py`, `test_domain_component_selection.py`, `test_participant_activity_integration.py`. |
+| `sports/badminton/src/bai_badminton/events/contact.py` | Bounded monotone-deque local peak selection; same support partition and tie semantics. `test_contact_motion_reliability.py`. |
+| `sports/badminton/src/bai_badminton/events/stroke.py` | Same-frame two-foot jump evidence; preserve existing class rules. `test_stroke_temporal_motion.py`. |
+| `sports/badminton/src/bai_badminton/perception/players.py` | Drop redundant histogram work only for unsupported identity observations. `test_pose_observation_provenance.py`. |
+| `sports/badminton/src/bai_badminton/{components,plugin}.py`, `perception/components.py` | Explicit semantic/tracker version increments; existing cached codec unchanged. `test_player_tracker_birth_activation.py`. |
+| `evaluation/tools/{shot_benchmark,tracking_benchmark,replay_cached_observations}.py` | Correct unknown identity matching/denominator, new metrics, per-chunk/availability profiling and output drain. Corresponding files in `tests/evaluation/`. |
+| This master specification | Integrated evidence, current architecture, research, measured regressions and release gates. No new research scripts or standalone specification. Earlier cleanup and its source changes remain documented in the 3 December supplement and cleanup record. |
+
+**Reproducibility receipt**: `artifacts/benchmarking/experiments/deep_e2e_20261204_v1/` (local ignored evidence directory, not source/spec clutter) contains `inputs.json` (source paths and SHA-256 of every packet and frozen database), `pre_change_source_manifest.json`, `post_change_source_manifest.json` (145 source files each), corresponding `*_change_source.tar.gz` and frozen replay SQLite input copies. The archives preserve the actual uncommitted before/after source, so checkout of Git HEAD is not required. Both runs used harness hash `e1c69a4f8a82fa2e17fd6d1aab74cb40a6f1eccf19a4776f4af1824a436f6ab1`. `final_{pre,post}_{singles,doubles}/` has manifest, summary, fresh event DB; `comparison.json` has normalized signatures, metrics, and source-bound Part2 rally agreements. `saved_external_anchor_metrics.json` holds re-evaluated draft references. The archive reproduction repeat is bound in `reproduction_repeat.json`, with fresh event DBs and manifests in `archived_reproduction_repeat/`; the read-only verifier `verify_replay_repeat.py` checks the original comparison projection before validating each repeat. Earlier exploratory replay directories are retained as exploratory, not the final comparison. Original sources, videos, caches and historical runs were not modified; never replay into their folders.
+
+Run from `Sports_Analytics/` with the existing environment. The following reconstructs an isolated data root using frozen catalogue/event bytes and original immutable packet references from `inputs.json` (verify every SHA before executing):
+
+```bash
+source ../gpu-env.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+E="$PWD/artifacts/benchmarking/experiments/deep_e2e_20261204_v1"
+W="$(mktemp -d /tmp/bai-e2e-repeat-XXXXXX)"
+mkdir "$W/pre" "$W/post"
+tar -xzf "$E/pre_change_source.tar.gz" -C "$W/pre"
+tar -xzf "$E/post_change_source.tar.gz" -C "$W/post"
+cp -a "$E/frozen_replay_inputs" "$W/data"
+.venv/bin/python - "$E" "$W" <<'PYCODE'
+import hashlib, json, pathlib, sys
+e,w = map(pathlib.Path,sys.argv[1:])
+def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+for arm in ("pre","post"):
+    for f,h in json.loads((w/arm/"source_manifest.json").read_text()).items():
+        assert digest(w/arm/f)==h, f
+for r in json.loads((e/"inputs.json").read_text()):
+    s=w/"data"/r["label"]; sid=r["session_id"]
+    d=s/"sessions"/sid
+    original=pathlib.Path(r["source_data"])/"sessions"/sid/"perception"
+    assert digest(s/"sessions.sqlite")==r["sessions_sha"]
+    assert digest(d/"events.sqlite")==r["events_sha"]
+    for f,h in r["cache_files"].items(): assert digest(original/f)==h, f
+    (d/"perception").symlink_to(original, target_is_directory=True)
+PYCODE
+for ARM in pre post; do
+  export PYTHONPATH="$W/$ARM/engine/src:$W/$ARM/sports/badminton/src:$W/$ARM/evaluation/src"
+  .venv/bin/python "$W/post/evaluation/tools/replay_cached_observations.py" \
+    --data-dir "$W/data/doubles" --session-id 01M7AEZC82KAE6B152D6TWYJTB \
+    --doubles-session-id 01M7AEZC82KAE6B152D6TWYJTB \
+    --implementation-label "$ARM" --output-dir "$W/${ARM}_doubles"
+  .venv/bin/python "$W/post/evaluation/tools/replay_cached_observations.py" \
+    --data-dir "$W/data/singles" --session-id UPLOADTEST3 \
+    --implementation-label "$ARM" --output-dir "$W/${ARM}_singles"
+done
+unset PYTHONPATH
+.venv/bin/python "$E/verify_replay_repeat.py" "$W" --output "$W/repeat_verification.json"
+.venv/bin/python -m pytest -q engine/tests sports/badminton/tests tests/evaluation tests/benchmarking \
+  -m 'not gpu and not network and not slow' -p no:cacheprovider
+```
+
+Original input locations are sibling workspace run folders; if moved, resolve the same packet SHA rather than running on unrelated footage. Media SHA doubles `06a5cb888e58c64421114fecc582f60b85466900efec6db0bbf99420f4f6c010`, singles `d587569affa3b4fcabab0ea6b97ecd278af15675ce5cba36c79298bb6d0db5fa`; cache aggregate doubles `4207cc896fcfe8b1946f406a95f9fff3f3015e69eaf7647f88543e47ca9ec976`, singles `4903e885c0fd98f7dd991f6fb4fb7cb4cb2a02dfdf6ef6b6df306d54da051acd`. Reference CSV digests `85801c06250025f71c347f0f5305c7a9a52763c9aa8b02a211309e3aba14f01d` coarse and `252e4f43e3f719a18b112ab85d087ce4b2d50aec976ee4863114a9c0bb3b98d8` generated. Use the same timestamp tolerance, format, and one-to-one matching; no ground-truth mixing.
+
+The independent controls are also reproducible from the same evidence root:
+
+```bash
+.venv/bin/python "$E/identity_hsv_probe.py" --output "$W/identity_hsv_repeat.json"
+.venv/bin/python "$E/contact_peak_selector_control/benchmark.py"
+.venv/bin/python "$E/recalculated_historical_evidence/recalculate.py" \
+  --output-dir "$W/recalculated_historical_evidence"
+```
+
+HSV receipts include the original inline experiment and a second execution (median 1.000340→0.362538 s; identical eligibility, size and participant parity, original packet hashes unchanged). Peak selector control has the exact script, original measurement stdout and receipt. The recalculation verifies original media, annotation/prediction and executing evaluator digests and preserves the actual extracted tracking predictions and recalculated JSON; output names are fresh. The original source set is `artifacts/benchmarking/experiments/prod_20261105_external_{india,denmark,doubles}_reference_v1/`; tracking annotation `docs/testing/task2/annotations/doubles-tracking-60-70-independent-ai-draft.json`, saved data `data/recovery/task2-app-data`, session `01M60K38M17QTHTE7QFC1RDG0N`, source SHA `e50e00223bf41468ac4c913ff5a7647d909563326d256be8037fe79fedace640`, proxy SHA `316120c31b96e17aeebc4d8b3977affbdbb46c00637069cd4147b51d928d6b4c`. The reproduction manifest binds all underlying external input hashes and transparently excludes unreviewed material from accuracy claims.
+
+**Final regression receipt.** Executed the broad command above: **3,655 passed, 11 skipped in 242.89 s**, zero failures. The skips are 1 optional source-bound selected-video fixture and 10 explicit completed-NN integration fixtures not provided, not successful coverage. GPU/network/slow-marked tests excluded by selection. Ruff passed on all changed source/test files in this investigation; `git diff --check` passed. The full pytest output is `full_cpu_regression.log` under the experiment evidence root. Focused red/green controls and the actual frozen replay provide complementary evidence; the broad suite does not create labels, measure GPU or validate fresh live/mobile/browser behavior. API/browser integration, physical evaluation, new inference and production deployment remain unverified.
+
+**Remaining ranked engineering work (release priorities; not completed and no proposed metric claimed):**
+
+1. **P0 evidence**: independently review the golden pilot both formats and source-bound frame maps; recover actual CUDA GPU and repeat inference/projection/score-lifecycle benchmark. Existing published anchors and sparse pseudo-labels cannot certify accuracy. Require user/verifier agreement on operating envelope, class coverage and acceptable abstention before fixing release thresholds.
+2. **P0 physical support + ownership**: establish correctness of observed shuttle and pose around actual impact and four persistent player hypotheses under crossings; same-detector shadow OC-SORT vs ByteTrack and matched-crop appearance/reID comparisons; measure HOTA/IDF1 and joint contact/actor accuracy against dense reviewed labels. Select only by match-disjoint metrics and runtime/rights. Never fill missing hitter by team or near/far guess. Keep episode, named identity, team and score-row mapping separate.
+3. **P0 contact + class**: benchmark observed shuttle gap/alias suppression with WASB/V4 using exact visibility/pixel labels and matched compute; compare bounded causal pose/shuttle/motion fusion against existing rules on exhaustive contact negatives and four candidate bodies, including ambiguity/abstention. BST and ShuttleHitFormer-style methods are research candidates, not a new production model. Class-specific temporal windows/serve/endpoint cues require reviewed examples; macro/weighted/joint metrics and unresolved coverage must improve, not just resolved-only accuracy.
+4. **P1 bounded live operation**: choose causal/provisional and finalized contracts independently; negotiate availability lag rather than discarding needed future context. Measure real decode, transfer, runtime-provider profiling, queue P99, GPU and CPU utilization, VRAM/RAM, and system/board power, with warm/cold trials. Optimize repeated preprocessing and device transfers before resolution/cadence changes. Keep ordered semantic ingest and explicit back-pressure; compare correctness on identical recordings. The current 2–6 s context delays and unavailable inference make real-time readiness unverified.
+5. **P1 downstream release**: verify accepted point and exact score progression against adjudicated rallies in singles/doubles, corrections and cuts; user-reviewed roster/teams and scoreboard side-switches; reconcile immutable revisions to WebSocket/CSV/UI. Retain unknown when unsupported, verify consumer idempotence and absence of point duplication. Production release only after sealed evaluation and measured latency/resource gates pass.
+
+The core goal (who hit what, when, and how certainly) is **not achieved on available physical evidence**. The improved deterministic admission, abstention, ownership, local computation and evaluation protocols prevent specific proven faults, but cannot restore absent physical evidence or verify identity/shot accuracy. This is an evidence-bounded engineering advance, not a claim that the badminton vision system is now production-grade.
+
+
+## Current-status supplement — 3 December 2026
+
+### Reading order and authority
+
+1. **This document** is the living inventory of implemented and conditional components, interfaces, model selection, evidence, cost, limitations and improvement priorities. Its historical Sections 5–13 contain the detailed C01–C34 specifications, individual model tensor contracts, candidate evaluation matrices, exact input/output shapes and power/compute probes. The supplement updates them rather than creating a competing “current” report.
+2. [Latest retained evaluation index](../evaluation/ground_truth_validation/reports/CURRENT_VALIDATION_INDEX.md) and [complete consolidated evaluation, v2](../evaluation/ground_truth_validation/reports/CONSOLIDATED_EVALUATION_ALL_RESULTS_20261113_v2.md) are authoritative for saved reference agreement, per-component fields, raw details, resource and completion receipts. [First-principles and diagnosis guide](../evaluation/ground_truth_validation/reports/EVALUATION_FROM_FIRST_PRINCIPLES_AND_DIAGNOSIS_SPEC.md) remains intact: actual Test10 schemas, frame/time arithmetic, matching/calculation rules, CPU/GPU execution, causal diagnosis and validation exercises.
+3. [13 November controlled software/perception integration](../docs/architecture/single-video-end-to-end-validation-20261113-v1.md) is the most recent preserved full live-app comparison; [engineering overhaul](../docs/architecture/deep-pipeline-overhaul-20261113.md) describes the intervening source repairs. The [20 November publication receipt](../../main-release-validation-20261120/publication.json) records the clean published `b43e06a` state, with 1,367 selected Python and 264 frontend tests passing. Neither constitutes new sports accuracy evidence.
+4. [Research index](README.md) explains what is retained, why and how to retrieve retired historical narratives. The older 6 November technical report is superseded here; the exact report remains at `git show b43e06a:research/CURRENT_BADMINTON_PIPELINE_TECHNICAL_REPORT.md` (dated working-source and run snapshot, not a runtime assessment of main). In particular retain its older Test1 selected-arm 11.38677 FPS/2,880 MiB and scene-arm 9.623459 FPS/2,894 MiB records as historical, not a matched speedup. Its source hashes and detailed historical receipts remain recoverable with that command.
+
+### What is configured now vs what is proven
+
+Source/config inspected on main; no new GPU inference, model download, media reanalysis, profile promotion or session mutation in this cleanup. The local `.env` still selects `gpu-rtx4000`; the launcher sources the existing Pascal-compatible environment and starts `bai serve`. The settings default is embedded engine (`cpu-dev` if no selected profile); an external engine needs shared Redis. This is not a live-worker health observation. The normal profile requests CUDA FP16 TrackNet, RF-DETR Small and RTMPose M, OSNet appearance, CPU geometric racket and CUDA OCR. **The profile name/description is not a hardware or TensorRT execution certificate.** The RF-DETR/RTMPose saved graphs were actually FP32, and the experimentally measured profile uses CPU OCR and optional continuity, shuttle association, contact evidence and tracklet rally providers. Those optional providers are not silently promoted by this cleanup. The November controlled doubles run actually loaded and exercised pinned OSNet; the earlier reports' “unavailable” status was specific to those earlier runs, not an enduring capability assertion. Successful model loading does not establish physical identity accuracy.
+
+For this task `nvidia-smi` could not communicate with the NVIDIA driver. The existing `.venv` with `../gpu-env.sh` is available for CPU validation of contracts and deterministic algorithm controls. No recent GPU, board-power, whole-pipeline latency or labelled accuracy result is claimed here. All historical GPU measurements are frozen measurements from the hardware/workload described in their reports.
+
+### Current component/dependency/quality/cost matrix
+
+The IDs below are stable and map to the full original specifications in §6, model artifact and backend ledger in §7, tensor details in §8, quality definitions in §9–12, resource data in §13, and source/rights information in §20/22. `Default` means selected implementation under the regular profile, not proof a model is resident; `optional` means gated or specifically configured. NR = no applicable measured value in the retained scope (not zero). Runtime figures in the last column are **historical run06 host-wall p50/p95 ms per invocation** with sample counts, unless labelled model-only/other scope. Nested timings overlap; never add these rows. Physical precision/recall/AP/IDF1/PCK/timing/score metrics need source-bound independent labels; raw coverage, reference agreement, synthetic contract results and upstream scores are separate.
+
+| ID / component | Selection and compute path | Input → output → downstream dependency | Best retained evidence / cost and remaining gap |
+|---|---|---|---|
+| C01 Acquisition | Default, API + `engine/sources.py`, CPU/network/disk | Upload/download bytes → SHA-256 content source, validated ownership → media | Real app selected one exact source; cold upload/network scalability and energy NR. |
+| C02 Probe/proxy/HLS | Default, FFprobe/FFmpeg (selected CPU or verified encoder) | Source stream metadata → CFR dimensions/FPS/PTS, HLS and sprite → decode/UI | Media prep 1,588 ms (one run06 scope); selected 4,462-frame CFR case exact; broad VFR/adversarial input correspondence and power NR. |
+| C03 Decode/timebase | Default CPU PyAV `SegmentDecoder` | Segment → ordered canonical uint8 H×W×3 BGR frames, inclusive range → perception | 75 chunks: 147.073/166.082 ms. Fresh and cached interval guards in this cleanup; GPU decode alternative previously only CLI probe. |
+| C04 Scheduler/lifecycle | Default host `SessionRunner`, per-session thread and ordered commands | Profile/plugin, chunks and commands → cache, ingest, progress, flush → storage/transport | Sequential providers cannot reuse stale matcher state; stateless previews allowed. Run06 analysis scope 645.284 s, perception 578.454 s total. New validated interval checks before ingest; multi-session latency/energy NR. |
+| C05 Model/component registry | Default engine registry, pinned artifacts; backend-specific execution | Configuration/versions/format/model hash → scoped provider handles/capabilities → all stages | Run06 initialization 7.638 s (single scope including loading). Non-badminton component substitution tests; actual ORT operation placement not inferred from provider list. |
+| C06 Camera cut/view | Default histogram and view/shot eligibility, CPU | Current/previous image/court → shot/view/barrier metadata → C07/08/17 and temporal reset | Combined court/camera scope below; replay recognition and physical cut precision/recall NR. |
+| C07 Foreground continuity | Optional `foreground-content-continuity-v2` CPU | Current image + immediately prior court-origin foreground regions → hypothesis and detector-layout barrier → tracking, shuttle, semantic epochs | 4,462 content observation calls 1.202/54.506 ms; validation 0.123/8.634 ms. Historical frame369 false reset fixed; missed edits/layout ambiguity not solved universally. |
+| C08 Court/calibration/camera | Default classical lines and homography, CPU | BGR, manual/estimated court reference → valid/invalid state and reference→image transform → ROI and floor projection | 75 court/camera chunks 873.162/1,127.258 ms; 19.650 s warm start across selected source (includes other work). One-frame corner agreement ≠ validated court geometry. |
+| C09 Format | Default sustained-court evidence or explicit roster | Distinct observed target-court participants → singles/doubles/unknown + provenance → stage/reset configuration | No standalone timing or labelled format confusion; do not turn occluded doubles into singles. |
+| C10 Person detector | RF-DETR Small ONNX default; Nano/Medium/YOLOX conditional; CUDA requested | BGR court ROI → image xyxy and uncalibrated support → C11/C14 | 1,776 calls 23.985/25.663 ms; physical AP/recall NR; historical fixed adapter sampled small peak 416 MiB, mean/peak board 181/228.1 W including phase setup and cleanup (not per-frame). |
+| C11 Track episodes | ByteTrack + court continuity CPU | Detector boxes/matches and time → raw/episode IDs, current-vs-carried observations → C12/13/14 | 1,776 calls 0.713/0.877 ms; four-player physical identity can fragment, IDF1/HOTA NR. |
+| C12 Appearance | Optional OSNet-AIN x0.25 Torch CUDA, HSV descriptor support CPU | Fresh matched crops → ephemeral N×512 features → episode association, not names | 1,776 appearance calls 29.771/33.656 ms; run04/06 pinned neural provider executed. Independent re-ID accuracy and component-specific energy NR. |
+| C13 Participation/identity/team | Default participant provider, candidate and reviewed binding CPU | Episodes, fresh evidence, format, roster → anonymous participants/team/identity hypotheses → contacts, score and individual analytics | Unknown identity remains unknown; no evidence of stable automatic physical ownership. Temporal ingest aggregate 293.280/485.666 ms across 75 chunks (contains multiple stages). |
+| C14 Pose | RTMPose M body7 ONNX, CUDA requested; X alternative | BGR and per-person boxes → per-person COCO17 x/y/support and source frame or missing → C16/20/21/23 | 2,612 calls 22.991/28.465 ms; historical fixed crop adapter 5.583/5.660 ms, sampled 294 MiB, phase board 113.4/129.8 W. PCK/OKS NR; carried crop is not fresh matched geometry. |
+| C15 Segmentation | Not implemented as a person-mask stage | No operational person-mask model; court/flight mask is different | NR; do not claim segmentation accuracy or overhead. |
+| C16 Movement/jump | Conditional CPU analytics and rule features | Fresh feet + valid matching camera contexts → floor path estimates; exact supported anatomy → jump cues | NR physical path/jump accuracy; no 3D airborne measurement. Missing evidence breaks movement link, not inactivity. |
+| C17 Shuttle | TrackNetV3 default, CPU resize and median background, Torch CUDA FP16 | RGB 512×288 L=8 + background → finite heatmaps → raw masked image observations/missing and optional candidates | 75 preprocess chunks 194.522/938.933 ms; 149 forward batches 97.645/105.305 ms; 75 total shuttle scopes 808.233/1,529.303 ms. Historical fixed batch1 FP16 peak 578 MiB (FP32 630 MiB); isolated whole-workload energy/physical localization NR. |
+| C18 Shuttle association | Optional coobserved static hypotheses, NumPy CPU | Raw peak and competing observed candidate support + scene epoch → selected raw/coobserved alternate or abstain → C19 onward | Remaining static aliases, gaps, adjacent courts; no fresh independent accuracy or separate latency/power value. |
+| C19 Trajectory/features | Default CPU observed/estimated segmented windows | Selected observations + context → guarded repair, interp flags, image motion → C21/22/24 | No crossing cut/freshness provenance; interpolation cannot assert impact. Physical speed/landing and isolated timing NR. |
+| C20 Racket | `racket-geometry-v1` OpenCV CPU | Current pose wrists and image → ellipse/shaft equipment observation with source stamp → contact support | 4,462 calls 0.038/70.520 ms (includes skips), 85.330 s sum; anatomy aliases and absent labelled racket accuracy remain. |
+| C21 Contact | Default contact fusion; optional evidence provider CPU | Observed shuttle shifts + current participants/racket/pose/context → candidate, physical reliability, attribution/unknown → rally/shot | 76 candidate windows 8.301/23.180 ms; candidate count is not TP; impact-time precision and hitter/team labelling NR. |
+| C22 Stroke | Default `stroke-rules-v0`, CPU; BST shadow not default and singles-gated | Supported contact/trajectory endpoints and pose/movement → estimated class or unknown → analytics | 41 invocations 0.030/0.174 ms; final run06 ten unknown stroke events, no confusion/physical class accuracy. |
+| C23 Activity | Default temporal-activity-v3 CPU | Observed scene, participant and motion evidence → activity hypothesis/abstention → phase/rally | Temporal ingest aggregate as C13; no isolated timing, activity labels or power. Exact source freshness remains a required contract. |
+| C24 Rally | Default FSM; optional evidence/tracklet CPU providers | Chronological contact, shuttle and participant evidence → candidate start/end, maturity/cancellation and delayed confirmation → C26/27 | Historical interval comparison below. Latest controlled amateur doubles run06 only 2 unofficial candidates vs ~15 draft exchanges; coverage inadequate, not tuning target. |
+| C25 OCR/reconciliation | RapidOCR alias `rapidocr_v4` (actual PP-OCRv6 graphs), requested CUDA normal / CPU experimental | Eligible source image → rows/text/digits/observed transition → score mapping evidence | 75 chunks 536.502/808.004 ms. Earlier 25-crop test CPU p50 658.362 ms vs default-thread CUDA 8,431.106 ms; not same integrated scope. No readable board in run06; positive score accuracy NR. |
+| C26 Outcome/score | Default guarded terminal decision and BWF score CPU | Official eligibility + qualified terminal/row ownership/legal rule evidence → accepted point or unknown → fold | 2 outcome calls 3.050/3.788 ms. No accepted automatic winners/points in run06; winner-timing reference is not winner accuracy. |
+| C27 Analytics | Default transactional event and spatial folds CPU | Accepted events + qualified same-context tracks/review → match, presence, individual/heatmaps → UI/exports | Existing no-official-rallies optimization same-output fold median 135.08→1.32 ms in six alternating saved-run04 folds. Named positive analytics still unvalidated. |
+| C28 Highlights/exports | Conditional rules/API CPU + media export | Accepted/evidence events and media → ranked intervals/CSV/JSONL/PDF/MP4 | Run06 output contracts and actual PDF/export; no qualified official highlights, physical relevance or isolated latency NR. |
+| C29 Persistence/cache/transport | Generic events/SQLite, Parquet, MessagePack, bus CPU/I/O | Observations/events/revisions/generations → persisted immutable evidence, tracks and messages → API | 75 perception writes 15.873/44.262 ms; 76 track persistence+transport scopes 26.237/50.226 ms. Sequential cache is diagnostic only; changes with relevant identity/version must invalidate reused results. |
+| C30 API/browser | REST, event WS, canonical timeline/display transforms CPU/client | Store and playable media → overlays, review, synchronized analytics | Run06 analytics n153 p50/p95 33.5/205 ms; heatmaps n302 34.9/195.7 ms; current query bottleneck reduced in prior implementation, not proven at concurrent production load. |
+| C31 Grounded insights | Optional provider or deterministic fallback, CPU/network | Grounded read-only tools and accepted/reviewed facts → text with uncertainty | No LLM execution/cost/power measurement in this task; strict/reporting budget distinction retained. |
+| C32 Observability | Generic structured logs, metrics, opt-in JSONL spans CPU/I/O | Correlation/frame ranges and host wall scopes → diagnostic telemetry | Run06 has 319 resource samples, process RSS max 2,762,399,744 bytes, CPU mean 323.06% (logical-core usage). No GPU kernel occupancy equivalence; readiness/load SLO still NR. |
+| C33 Evaluation | Separate harnesses and manifests CPU + optional isolated GPU inference | Source-bound frozen annotations/predictions → per-reference matches/coverage/resource receipts | All latest Tests1/2/3/4/6/7/9/10 preserved; source/revision split restrictions below. No new full-video runs in this cleanup. |
+| C34 Live/second opinion/learned refiners | Declared `shuttle_live`, WASB, inpaint and other alternatives, not operational for default path | No executed substitute for TrackNet evidence path in default VOD analysis | No live causal SLO, alternative accuracy or energy. Names and published scores are not integration proof. |
+
+**Compute/power accounting:** Unless a row explicitly cites a measured historical model/phase scope, stage-level CPU/GPU peak memory, board watts and joules are NR. The complete historical adapter resource table (including RF-DETR Nano/Small/Medium, YOLOX, RTMPose M/X board power/energy and RSS) is §13. Historical sampled peaks bind to their trial, device, timing and process; default configuration does not prove all-node CUDA/TensorRT. Full-pipeline system Wh/source minute and simultaneous multi-job capacity remain NR. [Raw run06 trace summary](../../single-video-validation-20261113/run06/trace-summary.json) and [saved output checks](../../single-video-validation-20261113/run06/saved-output-contracts.json) are the source for the scoped table above.
+
+### Latest preserved evaluation matrix (not a new benchmark)
+
+From the complete consolidated v2: each row is an immutable completed run, with separate legacy coarse and generated interval references, not physical contact or winner accuracy. Source FPS is **frames processed per elapsed worker second**, not recording FPS. All source clips are 30 FPS; throughput is materially below playback. GPU MiB is historical sampled worker peak, not a new allocation or energy measurement.
+
+| Test | Frozen revision | Canonical frames | Worker s / FPS | Peak GPU MiB | Coarse F1 | Generated rally F1 | Generated mean IoU |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 V7 | 88aa0ad | 17,268 | 1,953.842 / 8.838 | 2,124 | 1.0000 | 1.0000 | 0.87034 |
+| 2 V5 | 5ae6148 | 29,296 | 3,645.819 / 8.036 | 2,132 | 0.9189 | 0.9452 | 0.83393 |
+| 3 | 88aa0ad | 8,414 | 967.476 / 8.697 | 2,122 | 0.9565 | 0.8372 | 0.89538 |
+| 4 | 88aa0ad | 20,034 | 2,225.779 / 9.001 | 2,124 | 0.9348 | 0.8636 | 0.82083 |
+| 6 | 88aa0ad | 17,915 | 2,175.115 / 8.236 | 2,124 | 0.8889 | 0.7778 | 0.87936 |
+| 7 | 88aa0ad | 10,725 | 1,155.961 / 9.278 | 2,122 | 0.9206 | 0.9032 | 0.83665 |
+| 9 | 88aa0ad | 33,157 | 4,064.123 / 8.158 | 2,124 | 0.8765 | 0.8313 | 0.86317 |
+| 10 retry | 88aa0ad | 37,133 | 4,768.768 / 7.787 | 2,126 | 0.9072 | 0.8901 | 0.84526 |
+
+Tests5/8 excluded; Test10 original preparation timeout retained, successful retry changes deadline only. Six same-revision evaluation-only recordings (3/4/6/7/9/10), coarse: 293 TP / 40 FP / 21 FN; micro P/R/F1 0.87988/0.93312/0.90572; generated: 273/60/34, micro P/R/F1 0.81982/0.88925/0.85313. This is exposed-development agreement, not a blind generalization claim. Test2 V5 has mixed reference results and may not be pooled into an all-88aa0ad benchmark. The eight-video matrix in original §9 describes a different earlier cohort; both remain preserved. Test1 Full2 is a partial-positive reference; FP/precision/F1 unsupported. No annotation is changed or relabelled.
+
+For the later independent-from-eight-recordings amateur doubles engineering run06: 4,462 frames/148.733 s source, 648.574 s full workflow vs 773.924 s run04, identical cached frame payloads and eight early uncalibrated image observations retained in persisted tracks. Analysis throughput remains ~4.34× source duration; no physical correctness gain from lower latency is implied. Ten unknown strokes, two unofficial rally candidates, no accepted points and roughly fifteen visually drafted exchanges demonstrate the remaining coverage problem. There is no independent exhaustive ground truth in this clip. Positive scoring and qualifying named individual analytics are *not exercised*. [Full run comparison](../docs/architecture/single-video-end-to-end-validation-20261113-v1.md#acceptance-and-remaining-blockers).
+
+### Improvements in this cleanup and their validation scope
+
+These changes are confined to existing generic host and badminton components; no new model weights, thresholds, profile defaults, annotation families or application-session data were introduced. The [exact changes and removal register](RESEARCH_CLEANUP_AND_PIPELINE_IMPROVEMENTS_20261203.md) records source files, root causes, controls and test outcomes.
+
+Implementation identity: `badminton-broadcast` pipeline 10→11, `court-player-episodes-v1` tracking 6→7, shuttle provider 2→3, evidence-tracklets rally 4→5 and evidence-v2 rally 5→6. These version changes preserve reproducibility and invalidate dependent component identity without changing model weights or wire codec 26. They do not certify a new compatible historical analysis or change the old evaluation receipts.
+
+Final CPU-scoped validation: engine 421 passed, badminton 2,438 passed/one optional source-bound fixture skipped, root benchmark harness 77 passed (2,936 passes across these disjoint suites). Existing stale synthetic fixtures were repaired to contain actual generated source stamps/context, with negative abstention controls preserved. API/agent integration retry stalled in the local test-client startup and is not a pass; no fresh GPU/real-video inference or system-power benchmark was possible. Full details are in the change register.
+
+| Component | Previously lacking | Current change / expected benefit | Evidence and remaining measurement |
+|---|---|---|---|
+| C02/03/04/29 generic host | Record-only tracing broke a valid mapping-based plugin; frame bounds checked after semantic ingest; final preview/flush could overstate frame range; successful encoder exit with empty/incomplete output could leave waiters stuck | Normalize mapping/record bounds, require exact fresh decoded interval, reject invalid stale cache bounds before reuse, guard gaps and invalid ranges before ingest, use actual inclusive final bounds for progress/preview/flush; require nonempty complete HLS and disallow empty analysis success | Independent machine-sensor pipeline plus replacement, mapping, malformed cache, partial final, missing-media completion and gap controls; final scoped engine suite 421 passed. No fresh E2E latency change measured. |
+| C17 TrackNet background | `np.median(np.stack(samples),axis=0).astype(uint8)` made large temporaries and slow strided reductions on each refresh; run06 preprocess p95 938.933 ms | Compute same uint8 temporal median with contiguous 16-row tiles and widened even-count central-pair arithmetic; preserve shot reservoir, sampling, refresh, model window, precision and thresholds | On exact 288×512×3 synthetic frames, five alternating pairs, 20 samples median 141.23→101.57 ms / tracked scratch peak 20.31→1.47 MiB; 120 samples 848.68→282.45 ms / 104.69→6.16 MiB. Byte-equal to old computation for tested populations. Operation-local allocation, not process RSS, VRAM or board power. New full-video quality/latency NR. |
+| C07/10/11 detector diagnostics | A layout probe executed before selecting diagnostics; the ordered tracking call reconfigured the provider and lost the raw summary of the inference it reused | Select current frame diagnostics before probe, attach a bounded detached summary to the existing source-bound probe, carry it to ordered tracking without re-running detector or affecting observation identity | 2/4-player and selected/unselected, reset/reuse, same single detector call controls. No changes to raw boxes or physical identity guarantees. |
+| C14/23/24 temporal motion | Scheduled pose tick was used without requiring pose source stamp; stale/missing/future pose could assert motion; repeated brackets revalidated the same suffix | Require exact current-frame pose stamp and valid cadence; preserve independently supported box displacement; accumulate valid episode/pose suffix evidence once rather than re-scan every candidate bracket | Source-confirmed red/green regressions; 6,000 generated old-strict-reference/new comparisons agree (2,946 unknown/1,980 true/1,074 false). Five alternating pairs, 160 stationary four-person motion checks: 30 FPS 511.774→216.361 ms, 60 FPS 997.399→301.202 ms. These are synthetic CPU timings, not real rally accuracy or resource savings. |
+| C21/24 replay and replaceable semantic boundary | A custom contact provider could emit a candidate in a known non-main/replay/invalid temporal interval; offline rally helper called contact before replay suppression | Admit candidates only within requested canonical selection and valid non-replay context before semantic enrichment/emission; trace excluded count; suppress offline replay contacts before FSM step. Update pipeline/rally provider versions | Synthetic singles/doubles positive and negative integration regressions; replay cannot reopen retained gap. Raw observations remain reviewable; not proof that view eligibility itself is perfect. |
+
+### Engineering policy going forward
+
+- Preserve original inputs, model/source/profile hashes, source-to-proxy timeline, evidence/unknown statuses, matching policy and all pre/post metrics. Separate frozen replay from fresh inference; never repair a pipeline by changing labels to match predictions.
+- Prefer reusable fixes at the responsible module/port with regression cases and both singles/doubles/unknown-format capability. Use deterministic baseline algorithms and existing pinned models efficiently, not hard-coded video IDs, relaxed thresholds or a new unvalidated model. Real-time is an explicit latency/accuracy/resource acceptance target, not an inferred property of a GPU profile.
+- Measure p50/p95/p99 end-to-end and per-stage timing with invocation counts, real FPS throughput, confirmation delay, queue age, peak RSS/VRAM, board watts and energy/source minute under controlled same-input conditions. Include cold/warm and sustained multi-job runs; use same hardware, labels, cadence, precision, model and evidence gates. Instrument operation placement separately from advertised providers.
+- Retain complete reviewed physical truth for shuttle visible/location, actual contact timing and hitter/team, shot classes, rally start/end, player identity, points and legal score sequences. Include singles/doubles, cuts, replay, sparse observation, adjacent courts, held-out match disjointness and uncertainty/abstention. Track coverage even for unknown results (never omit failures from denominators).
+- Next major work remains upstream evidence recovery: source-reviewed shuttle/raw-candidate and negative annotations, participant identity/disambiguation, exact contact/endpoint labels and camera-appropriate alternatives. Court/re-ID/OCR positives need their own labelled tests; avoid tuning to the amateur clip draft count. Model swaps, cadence reduction or defaults promotion require comparable accuracy as well as measured resource gain. The original model/candidate/licensing matrices remain the starting inventory, not approval to acquire/ship unverified checkpoints.
+
+---
+
+## Frozen original audit (10 November 2026)
+
+**Research access and runtime inspection:** 10 November 2026, Asia/Kolkata. **Repository:** `/home/administrator/Desktop/sport-analytics/Sports_Analytics`. **Branch:** `repair/pipeline-generalization-20261105`. **HEAD:** `caa91761948d09f2cfe4937b0db743fff8643a12`, plus inherited modified/untracked implementation. **Deliverable at that time:** this consolidated Markdown document.
 
 
 ## 1. Executive Summary
@@ -357,7 +1674,7 @@ OCR row text, normalized competitor labels, P1/P2 ownership hypotheses, observed
 
 The old Test2 parser stabilized `SXFI 21 / LIVE 12` branding instead of the athlete board. The repaired parser abstains on the documented missing digit example and produces many athlete-labelled readouts, but the repaired run still emits no accepted points. Thus OCR execution and improved reading coverage have not solved score ownership or end-to-end scoring.
 
-References: [OCR search and parser](../sports/badminton/src/bai_badminton/perception/scoreboard.py), [source transition reconciliation](../sports/badminton/src/bai_badminton/score_ocr.py), [repair evidence](../../pipeline-repair-runs-20261105/OCR_REPAIR_REPORT_v2.md), [original component validation](TEST2_COMPONENT_VALIDATION.md).
+References: [OCR search and parser](../sports/badminton/src/bai_badminton/perception/scoreboard.py), [source transition reconciliation](../sports/badminton/src/bai_badminton/score_ocr.py), [repair evidence](../../pipeline-repair-runs-20261105/OCR_REPAIR_REPORT_v2.md), original component validation (historical: `git show b43e06a:research/TEST2_COMPONENT_VALIDATION.md`).
 
 
 The cards below describe the inspected code paths, not a claim that the inspection-only API process is actively analysing video. **NR** means no verified result exists for the stated metric and scope; proposed metrics are not measured results. Source links are relative to this report in `research/`. Upstream/downstream relationships are summarized in Section 17, with concrete exchanges stated in each card.
@@ -1072,7 +2389,7 @@ Actual package configuration: global text score 0.5; detector pixel threshold 0.
 
 Normal profile requests CUDA; repaired benchmarks explicitly request CPU and leave thread count unset. Runtime metadata records actual provider sequences, package version and graph hashes per substage. A standalone original-Test2 node profile showed real CUDA execution despite plugin warnings; that is separate from the repaired CPU configuration.
 
-References: [OCR adapter/parser](../sports/badminton/src/bai_badminton/perception/scoreboard.py), installed `.venv/lib/python3.12/site-packages/rapidocr/config.yaml`, [performance report](PIPELINE_PERFORMANCE_REPORT.md), [original OCR placement diagnostic](TEST2_COMPONENT_VALIDATION.md).
+References: [OCR adapter/parser](../sports/badminton/src/bai_badminton/perception/scoreboard.py), installed `.venv/lib/python3.12/site-packages/rapidocr/config.yaml`, performance report (historical: `git show b43e06a:research/PIPELINE_PERFORMANCE_REPORT.md`), original OCR placement diagnostic (historical: `git show b43e06a:research/TEST2_COMPONENT_VALIDATION.md`).
 
 ### Model outputs versus derived application records
 
@@ -1152,7 +2469,7 @@ The previously requested subset remains Tests 1/2/3/4/6/7/9/10. Tests 5/8 are ex
 
 Pooled matched start/end MAE is 25.042440/18.477454 frames at 30 FPS, or 0.834748/0.615915 seconds. Macro F1 is 0.880101, distinct from pooled F1 of 0.878788. Boundary error is conditional on qualified matches; missed rallies receive no invented endpoint errors.
 
-The original fixed Test2 result had 73 predictions, 67 TP / 6 FP / 6 FN, F1 0.917808, and mean IoU 0.849962. The repaired result with 75 predictions has slightly higher F1 but lower precision and mean IoU. Historical selected Test1 mean IoU of 0.867622 differs from the latest 0.871026. Keep results from each revision and configuration separate. References: [original comparison](TEST1_TEST2_COMPARISON.md), [sequential report](CONSOLIDATED_SEQUENTIAL_BENCHMARK_REPORT.md), and [preserved metrics](../../sequential-benchmark-20261106/consolidated_v1/consolidated_metrics.json).
+The original fixed Test2 result had 73 predictions, 67 TP / 6 FP / 6 FN, F1 0.917808, and mean IoU 0.849962. The repaired result with 75 predictions has slightly higher F1 but lower precision and mean IoU. Historical selected Test1 mean IoU of 0.867622 differs from the latest 0.871026. Keep results from each revision and configuration separate. References: original comparison (historical: `git show b43e06a:research/TEST1_TEST2_COMPARISON.md`), sequential report (historical: `git show b43e06a:research/CONSOLIDATED_SEQUENTIAL_BENCHMARK_REPORT.md`), and [preserved metrics](../../sequential-benchmark-20261106/consolidated_v1/consolidated_metrics.json).
 
 ### Current semantic and product coverage
 
@@ -1601,9 +2918,9 @@ Stage sums were court 96.364 seconds, content continuity plus players 767.070 se
 
 The original historical Test2 run took 6544.650 seconds at 4.4763 FPS, with sampled worker GPU memory of 3400 MiB. Later repaired Test1/Test2 runs had failure-inclusive parent times of 2037.224/3643.507 seconds and sampled memory of 2126/2122 MiB, but **no final worker timing** because catalogue publication failed. A newly completed Test1 run does not rewrite those failures.
 
-Successful sequential Tests 3/4/6/7/9/10 recorded worker rates of 9.8014/9.9930/9.0297/10.3713/8.9173/8.3976 FPS and roughly 2122–2130 MiB of sampled GPU memory. Content, host concurrency, timing scope, and profiling differ between runs; these results are not controlled speedup comparisons. References: [historical performance](PIPELINE_PERFORMANCE_REPORT.md), [GPU placement](GPU_PERFORMANCE_REPORT.md), and [sequential metrics](CONSOLIDATED_SEQUENTIAL_BENCHMARK_REPORT.md).
+Successful sequential Tests 3/4/6/7/9/10 recorded worker rates of 9.8014/9.9930/9.0297/10.3713/8.9173/8.3976 FPS and roughly 2122–2130 MiB of sampled GPU memory. Content, host concurrency, timing scope, and profiling differ between runs; these results are not controlled speedup comparisons. References: historical performance (historical: `git show b43e06a:research/PIPELINE_PERFORMANCE_REPORT.md`), GPU placement (historical: `git show b43e06a:research/GPU_PERFORMANCE_REPORT.md`), and sequential metrics (historical: `git show b43e06a:research/CONSOLIDATED_SEQUENTIAL_BENCHMARK_REPORT.md`).
 
-The historical fixed-25-crop OCR backend probe measured p50/p95 of 8431.106/10289.992 ms with CUDA/default threads, 1388.176/1500.070 ms with CPU/four threads, and 658.362/1041.115 ms with CPU/default threads. Text and boxes matched on 25/25 inputs, but raw numerical tolerance passed on 11/25 and one parsed confidence changed. No model or threshold was retuned. Neither identical CPU/CUDA outputs nor a nearly 10× whole-pipeline improvement follows from this probe. This audit did not repeat the OCR experiment. [Exact scope and graphs](PIPELINE_PERFORMANCE_REPORT.md).
+The historical fixed-25-crop OCR backend probe measured p50/p95 of 8431.106/10289.992 ms with CUDA/default threads, 1388.176/1500.070 ms with CPU/four threads, and 658.362/1041.115 ms with CPU/default threads. Text and boxes matched on 25/25 inputs, but raw numerical tolerance passed on 11/25 and one parsed confidence changed. No model or threshold was retuned. Neither identical CPU/CUDA outputs nor a nearly 10× whole-pipeline improvement follows from this probe. This audit did not repeat the OCR experiment. Exact scope and graphs (historical: `git show b43e06a:research/PIPELINE_PERFORMANCE_REPORT.md`).
 
 ### Per-component resource completeness and scheduling
 
@@ -2003,7 +3320,7 @@ All external source access in this audit is dated **10 November 2026**. Per-resu
 |Hardware package inventory|[Hardware package inventory](../../comprehensive-audit-runs-20261110/runtime_inventory.json)|
 |Prior source-hash verification|[Prior source-hash verification](../../comprehensive-audit-runs-20261110/previous_report_source_verification.json)|
 |Product blueprint|[Product blueprint](../Design/Badminton_Analytics_Amateur_Product_Blueprint_v2.md)|
-|Original report|[Original report](CURRENT_BADMINTON_PIPELINE_TECHNICAL_REPORT.md)|
+|Original report|Historical 6 November report: `git show b43e06a:research/CURRENT_BADMINTON_PIPELINE_TECHNICAL_REPORT.md` (superseded by current-status supplement).|
 
 ### Inspected working-source fingerprint ledger
 

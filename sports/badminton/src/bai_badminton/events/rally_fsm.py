@@ -319,16 +319,19 @@ def segment_offline(
     contacts: set[int] | None = None,
     replay: list[bool] | None = None,
 ) -> list[RallySegment]:
-    """Convenience: run the FSM over full arrays and return finalised rallies."""
+    """Run the FSM over full arrays, admitting no contacts from known replays."""
     fsm = RallyFSM(params)
     out: list[RallySegment] = []
     contacts = contacts or set()
     for k, f in enumerate(frames):
-        if f in contacts:
+        is_replay = replay[k] if replay is not None else False
+        # The discontinuity must win over a replay contact. Calling
+        # on_contact first can reopen a retained gap or erase its true end.
+        if not is_replay and f in contacts:
             u = fsm.on_contact(f)
             if u.finalized:
                 out.append(u.finalized)
-        u = fsm.step(f, visible[k], speed[k], replay[k] if replay else False)
+        u = fsm.step(f, visible[k], speed[k], is_replay)
         if u.finalized:
             out.append(u.finalized)
     u = fsm.flush(frames[-1] if frames else 0)

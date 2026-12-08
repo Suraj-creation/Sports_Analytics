@@ -127,6 +127,38 @@ def test_contextual_nms_is_partition_invariant_under_new_policy():
     assert [c.frame for c in full] == [c.frame for c in partition]
 
 
+@pytest.mark.parametrize("radius", [1, 6, 12, 100])
+@pytest.mark.parametrize("proximity_split", [None, 0.05])
+def test_linear_peak_selector_matches_pairwise_reference_with_ties_and_scene_boundaries(radius, proximity_split):
+    rng = np.random.default_rng(20261204)
+    frames = rng.choice(np.arange(400), size=240, replace=False)
+    # Equal scores are deliberate: unlike ordinary greedy NMS, an earlier
+    # equal peak suppresses a later peak even if that earlier one loses itself.
+    candidates = [
+        contact.ContactCandidate(int(frame) + 100, None, float(rng.choice([0.4, 0.5, 0.8])),
+                                 {"proximity": float(rng.choice([0.0, 0.05, 0.8]))})
+        for frame in sorted(frames)
+    ]
+    breaks = np.zeros(400, bool)
+    breaks[[30, 65, 66, 189, 246, 378]] = True
+    segments = np.cumsum(breaks, dtype=np.int64)
+    expected = {
+        index for index, candidate in enumerate(candidates)
+        if not any(
+            abs(candidate.frame - other.frame) <= radius
+            and segments[candidate.frame - 100] == segments[other.frame - 100]
+            and (proximity_split is None or (
+                candidate.scores["proximity"] >= proximity_split
+            ) == (other.scores["proximity"] >= proximity_split))
+            and (other.p > candidate.p or (other.p == candidate.p and other.frame < candidate.frame))
+            for other in candidates
+        )
+    }
+    assert contact._local_peak_indices(
+        candidates, frame0=100, segments=segments, radius=radius, proximity_split=proximity_split,
+    ) == expected
+
+
 @pytest.mark.parametrize(
     "which", ["all_missing", "incoming_missing", "outgoing_missing", "interpolated_incoming", "excluded_view"]
 )

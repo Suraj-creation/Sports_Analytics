@@ -9,7 +9,7 @@ import math
 import pytest
 
 from bai_badminton.components import _Rally
-from bai_badminton.events.rally_fsm import RallyFSM, RallyParams, RallyState
+from bai_badminton.events.rally_fsm import RallyFSM, RallyParams, RallyState, segment_offline
 
 
 def _playing(params=None, provider=RallyFSM):
@@ -164,6 +164,22 @@ def test_cut_during_boundary_candidate_prevents_cross_context_merge():
         update = fsm.step(frame, True, 12.0)
     assert update.started == 123
     assert fsm.start == 123
+
+
+@pytest.mark.parametrize("missing_count", [10, 15])
+def test_offline_replay_contact_cannot_override_a_retained_pre_cut_end(missing_count):
+    replay_frame = 100 + missing_count
+    frames = list(range(replay_frame + 1))
+    visible = [True] * 100 + [False] * missing_count + [True]
+    speed = [12.0] * 100 + [math.nan] * missing_count + [12.0]
+    replay = [False] * replay_frame + [True]
+    expected = segment_offline(frames, visible, speed, RallyParams(fps=30), {0}, replay)
+    assert [(item.start, item.end) for item in expected] == [(0, 99)]
+
+    # A provider/recorded contact hypothesis at a known replay frame must
+    # not reopen the retained gap before the replay discontinuity is applied.
+    actual = segment_offline(frames, visible, speed, RallyParams(fps=30), {0, replay_frame}, replay)
+    assert actual == expected
 
 
 def test_recovery_contact_outside_budget_remains_a_distinct_exchange():

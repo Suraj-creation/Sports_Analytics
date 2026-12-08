@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from research.next_evidence_provenance import (
+from evaluation.tools.next_evidence_provenance import (
     executor_sources_unchanged,
     snapshot_executor,
     trace_epoch_reset_indices,

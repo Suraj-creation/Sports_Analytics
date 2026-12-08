@@ -23,26 +23,51 @@ def synthetic_detector(batch=2):
 
 def test_temporal_input_stacks_are_built_only_for_the_current_batch(monkeypatch):
     model = synthetic_detector()
-    concatenate = np.concatenate
-    constructed = 0
+    empty, divide = np.empty, np.divide
+    allocated = []
+    writes = []
     executed = []
 
-    def stack(*args, **kwargs):
-        nonlocal constructed
-        constructed += 1
-        return concatenate(*args, **kwargs)
+    def allocate(shape, *args, **kwargs):
+        result = empty(shape, *args, **kwargs)
+        if result.ndim == 4 and result.shape[1:] == (model.in_dim, tracknet.HEIGHT, tracknet.WIDTH):
+            # Observe the actual model-input allocation, rather than requiring
+            # the retired per-window uint8 concatenate implementation.
+            assert not allocated, "more than one model batch built before forward"
+            assert 0 < len(result) <= model.batch
+            allocated.append(result)
+        return result
+
+    def normalize(*args, **kwargs):
+        destination = kwargs.get("out")
+        if isinstance(destination, np.ndarray) and allocated and np.shares_memory(destination, allocated[0]):
+            assert destination.shape == (3, tracknet.HEIGHT, tracknet.WIDTH)
+            writes.append(destination.ctypes.data)
+        return divide(*args, **kwargs)
 
     def forward(inputs):
-        nonlocal constructed
-        assert constructed == len(inputs) <= model.batch
+        assert len(allocated) == 1 and allocated[0] is inputs
+        assert 0 < len(inputs) <= model.batch
+        assert inputs.dtype == np.float32 and inputs.flags.c_contiguous
+        # Exactly one write to every background/frame RGB slot in the
+        # current batch, with no skipped or aliased destination slots.
+        expected = {
+            inputs[i, j * 3 : (j + 1) * 3].ctypes.data
+            for i in range(len(inputs))
+            for j in range(model.seq_len + 1)
+        }
+        assert len(writes) == len(expected) and set(writes) == expected
         executed.append(len(inputs))
-        constructed = 0
+        allocated.clear()
+        writes.clear()
         return np.zeros((len(inputs), 8, tracknet.HEIGHT, tracknet.WIDTH), np.float32)
 
-    monkeypatch.setattr(tracknet.np, "concatenate", stack)
+    monkeypatch.setattr(tracknet.np, "empty", allocate)
+    monkeypatch.setattr(tracknet.np, "divide", normalize)
     model._forward = forward
     outputs = model.detect([np.zeros((36, 64, 3), np.uint8) for _ in range(24)])
     assert len(outputs) == 24 and executed == [2, 1]
+    assert not allocated and not writes
 
 
 @pytest.mark.parametrize("bad", ["shape", "nonfinite"])

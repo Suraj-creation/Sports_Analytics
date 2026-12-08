@@ -143,6 +143,46 @@ def test_classifier_factory_replacement_reaches_actual_stroke_events(tmp_path):
         assert all(event.payload["stroke"] == "drop" for event in strokes)
 
 
+@pytest.mark.parametrize(("scores", "abstention", "reason"), [
+    ({"drop": .5, "clear": .5}, None, "classifier_top_score_tie"),
+    ({"clear": .5, "drop": .5}, None, "classifier_top_score_tie"),
+    ({"drop": .6, "smash": .4}, "insufficient_input", "insufficient_input"),
+    ({"foreign_label": 1.0}, None, "invalid_classifier_output"),
+    ({"drop": float("nan")}, None, "invalid_classifier_output"),
+    ({}, None, "invalid_classifier_output"),
+])
+@pytest.mark.parametrize("discipline", ["singles", "doubles"])
+def test_classifier_ambiguity_or_invalid_output_remains_unknown_in_live_events(
+    tmp_path, scores, abstention, reason, discipline,
+):
+    from bai_badminton.rules import MatchConfig
+
+    class Controlled:
+        name = "controlled-abstention@1"
+
+        def predict(self, context):
+            return StrokePrediction(scores, self.name, abstention)
+
+    rally = make_rally()
+    frames = to_frames(rally, 0)
+    with EventStore(tmp_path / "classified.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine(
+            "S1", EngineConfig(fps=30, frame_width=1280, frame_height=720, match=MatchConfig(discipline=discipline)),
+            store, stroke_classifier=Controlled(),
+        )
+        engine.set_calibration(0, rally.homography)
+        engine.ingest(ChunkPerception(
+            0, frames[-1].frame_idx, frames, models={"player_detector": "synthetic-person-observations@1"},
+        ))
+        engine.flush()
+        strokes = store.query(types=["stroke"])
+        assert strokes
+        assert all(e.payload["stroke"] == "unknown" and e.confidence is None for e in strokes)
+        assert all(e.payload["classification_status"] == "unknown" for e in strokes)
+        assert all(e.payload["classification_abstention_reason"] == reason for e in strokes)
+        assert not any(e.payload.get("subtype") == "jump_smash" for e in strokes)
+
+
 def test_analytics_has_explicit_data_checkpoint_restore_even_after_reset():
     api, registry, context = _setup()
     analytics = _create(registry, context, "analytics", api.BASELINE_IMPLEMENTATIONS["analytics"]).instance

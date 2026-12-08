@@ -8,7 +8,7 @@ import sys
 import pytest
 
 from bai_engine.schema.session import MediaInfo, Session, Source, SourceKind
-from research.evaluate_session import load_annotations
+from evaluation.tools.evaluate_session import load_annotations
 
 
 @pytest.fixture
@@ -292,7 +292,7 @@ def stored_media(sample, tmp_path):
 
 
 def test_media_byte_verification_supports_the_stored_source_extension(stored_media):
-    from research.evaluate_session import verify_media_binding
+    from evaluation.tools.evaluate_session import verify_media_binding
 
     data_dir, session, labels, _, _, _ = stored_media
 
@@ -305,7 +305,7 @@ def test_media_byte_verification_supports_the_stored_source_extension(stored_med
 
 @pytest.mark.parametrize("changed_file", ["source", "proxy"])
 def test_media_byte_verification_rejects_changed_files(stored_media, changed_file):
-    from research.evaluate_session import verify_media_binding
+    from evaluation.tools.evaluate_session import verify_media_binding
 
     data_dir, session, labels, _, source_path, proxy_path = stored_media
     (source_path if changed_file == "source" else proxy_path).write_bytes(b"different bytes")
@@ -316,7 +316,7 @@ def test_media_byte_verification_rejects_changed_files(stored_media, changed_fil
 
 @pytest.mark.parametrize("missing_file", ["source", "proxy"])
 def test_media_byte_verification_does_not_silently_accept_missing_files(stored_media, missing_file):
-    from research.evaluate_session import verify_media_binding
+    from evaluation.tools.evaluate_session import verify_media_binding
 
     data_dir, session, labels, _, source_path, proxy_path = stored_media
     (source_path if missing_file == "source" else proxy_path).unlink()
@@ -326,7 +326,7 @@ def test_media_byte_verification_does_not_silently_accept_missing_files(stored_m
 
 
 def test_legacy_labels_report_unbound_proxy_without_inventing_annotation_binding(stored_media):
-    from research.evaluate_session import verify_media_binding
+    from evaluation.tools.evaluate_session import verify_media_binding
 
     data_dir, session, labels, _, _, proxy_path = stored_media
     labels.pop("proxy_sha256")
@@ -358,7 +358,7 @@ def stored_evaluation(stored_media, monkeypatch):
 
 @pytest.mark.parametrize("changed_file", ["source", "proxy"])
 def test_cli_refuses_to_report_metrics_for_changed_media(stored_evaluation, capsys, changed_file):
-    from research import evaluate_session
+    from evaluation.tools import evaluate_session
 
     _, _, _, _, source_path, proxy_path = stored_evaluation
     (source_path if changed_file == "source" else proxy_path).write_bytes(b"different bytes")
@@ -373,7 +373,7 @@ def test_cli_refuses_to_report_metrics_for_changed_media(stored_evaluation, caps
 
 
 def test_cli_hashes_the_annotation_bytes_it_evaluated_even_if_file_changes(stored_evaluation, monkeypatch, capsys):
-    from research import evaluate_session
+    from evaluation.tools import evaluate_session
 
     _, _, labels, annotation_path, _, _ = stored_evaluation
     original_bytes = annotation_path.read_bytes()

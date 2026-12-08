@@ -3,11 +3,53 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from bai_badminton.engine import BadmintonMatchEngine, EngineConfig
 from bai_badminton.perception_types import ChunkPerception, FramePerception, PersonObs
 from bai_badminton.testing.synth import make_match
 from bai_engine.store import EventStore
+
+
+@pytest.mark.parametrize("duplicate_id", [2, -1])
+def test_ambiguous_visual_ids_cannot_supply_movement_or_named_geometry(tmp_path, duplicate_id):
+    match = make_match(["P1"])
+    with EventStore(tmp_path / "ambiguous-motion.sqlite", "S1") as store:
+        engine = BadmintonMatchEngine("S1", EngineConfig(fps=30, frame_width=1280, frame_height=720), store)
+        engine.set_calibration(0, match.homography)
+        observed = []
+        original = engine.activity.update
+
+        def capture(observation):
+            observed.append(observation)
+            return original(observation)
+
+        engine.activity.update = capture
+        frames = []
+        for index in range(24):
+            people = [
+                PersonObs(track_id=n, bbox=np.array([100.0 * n, y-80, 100.0*n+30, y]), conf=.95,
+                          raw_track_id=n, detector_matched=True)
+                for n,y in [(1, 250.), (2, 550.)]
+            ]
+            if index == 5:
+                people.append(PersonObs(track_id=duplicate_id, bbox=np.array([700., 450., 740., 550.]),
+                                        conf=.95, raw_track_id=3, detector_matched=True))
+            frames.append(FramePerception(index, None, 0., persons=people, detector_observed=True))
+        engine.ingest(ChunkPerception(0, 23, frames, models={"player_detector":"fixture"}))
+        engine.flush()
+        assert observed[5].moving is None and observed[5].person_count is None
+        assert not any(o.moving is True for o in observed)
+        assert engine._participant_identity_unresolved[5] is True
+        from bai_engine.schema import TrackObject
+        player_rows = [r for r in engine.drain_tracks() if r.obj is TrackObject.PLAYER and r.frame_idx == 5]
+        assert len(player_rows) == 3
+        assert len({r.track_id for r in player_rows}) == 3
+        if duplicate_id == 2:
+            duplicates = [r for r in player_rows if r.raw_track_id in {2, 3}]
+            assert all(
+                r.track_id < 0 and r.participant_observation_id is None and r.court_x is None for r in duplicates
+            )
 
 
 def test_four_participants_and_activity_are_recorded_without_scoring(tmp_path: Path):

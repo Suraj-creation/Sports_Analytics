@@ -3,7 +3,7 @@ import json
 import msgpack
 import pytest
 
-from research.next_evidence_compare_runs import folded_events, frame_rows
+from evaluation.tools.next_evidence_compare_runs import folded_events, frame_rows
 
 
 def write_cache(run, frames, *, start=None, end=None, name="seg_00000.msgpack"):

@@ -66,9 +66,12 @@ service; it applies at the shared decoded-frame perception boundary.
 ## Validation
 
 Run `pytest sports/badminton/tests/test_court_isolation.py` for deterministic
-regressions, the existing badminton/engine/API suite for compatibility, and
-`python research/evaluate_court_isolation.py` (after sourcing `../gpu-env.sh`)
-for real-video sample metrics and annotated frames in `data/court-evaluation`.
+regressions, and the existing badminton/engine/API suite for compatibility.
+The former `research/evaluate_court_isolation.py` was a fixed-session incident
+diagnostic, retired on 4 December. Its exact earlier script is available with
+`git show b43e06a:research/evaluate_court_isolation.py`; the resulting metrics
+and annotated frames remain in `data/court-evaluation`. For new isolated
+evaluations, use the [maintained evaluation tools](../evaluation/README.md).
 Codec version 6 rejects older perception caches and fingerprints the selected
 homography, geometry mode, and fixed-camera policy even for static manual
 calibrations. Recalibration cannot silently reuse another court's observations.

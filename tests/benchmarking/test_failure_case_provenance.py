@@ -15,7 +15,7 @@ from scripts.benchmarking.production_inference import digest
 def packager():
     # Import through sys.modules so the preserved pre-fix source can run these
     # same black-box regressions in the separately recorded red evidence run.
-    return importlib.import_module("research.build_failure_cases")
+    return importlib.import_module("evaluation.tools.build_failure_cases")
 
 
 @pytest.fixture

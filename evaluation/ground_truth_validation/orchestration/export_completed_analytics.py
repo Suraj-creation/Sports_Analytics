@@ -8,7 +8,7 @@ import argparse,collections,dataclasses,hashlib,json,shutil,sys,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT))
-from research.production_external_semantic_replay import load_finished_input
+from evaluation.tools.production_external_semantic_replay import load_finished_input
 from bai_engine.schema import Event,Session
 from bai_engine.store import EventStore,TrackStore
 from bai_badminton.analytics.rebuild import build,rally_records

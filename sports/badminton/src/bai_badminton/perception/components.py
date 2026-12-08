@@ -225,7 +225,7 @@ def _tracking_factory(context: TrackingContext, configuration: dict[str, Any]) -
         reid=context.reid,
         identity_retention_s=float(params.get("identity_retention_s", context.identity_retention_s)),
     )
-    context.record_model("tracking", "court-player-episodes-v1@6")
+    context.record_model("tracking", "court-player-episodes-v1@9")
     return result
 
 
@@ -412,8 +412,8 @@ def register_perception_components(registry: ComponentRegistry) -> None:
                 kind=kind,
                 implementation=BASELINE_IMPLEMENTATIONS[kind],
                 version=(
-                    "6" if kind == "tracking" else "3" if kind == "ocr"
-                    else "2" if kind in {"pose", "shuttle"} else "1"
+                    "9" if kind == "tracking" else "4" if kind in {"ocr", "shuttle"}
+                    else "2" if kind in {"pose", "player_reid", "racket"} else "1"
                 ),
                 input_schema=f"badminton-{kind}-input:v1",
                 output_schema=f"badminton-{kind}-output:v1",
@@ -445,9 +445,22 @@ def register_perception_components(registry: ComponentRegistry) -> None:
                                 "maximum_regions": 8,
                                 "authority": "image_continuity_only;never_participant_pose_or_identity",
                                 "failure": "overflow_abstains_until_reset;other_providers_use_person_regions",
-                            }
+                            },
+                            "layout_probe_diagnostics": "optional_current_probe_snapshot_no_duplicate_forward",
+                            "appearance_output": "unique_current_detector_matched_identity_v2",
+                            "court_projection": "finite_nonplaceholder_projection_v2",
                         }
                         if kind == "tracking"
+                        else {}
+                    ),
+                    **(
+                        {"background": "exact_rgb_uint8_temporal_median_16_row_tiles"}
+                        if kind == "shuttle"
+                        else {}
+                    ),
+                    **(
+                        {"recognition_batch": "explicit_optional_positive_int_verified_in_loaded_runtime"}
+                        if kind == "ocr"
                         else {}
                     ),
                     "state_restore": "recompute_in_frame_order"
@@ -460,7 +473,7 @@ def register_perception_components(registry: ComponentRegistry) -> None:
 
     def association(context: PerceptionContext, configuration: dict[str, Any]) -> ShuttleAssociationPort:
         result = CausalShuttleAssociation(fps=context.fps, **configuration.get("params", {}))
-        context.record_model("shuttle_association", "coobserved-static-hypotheses-v1@2")
+        context.record_model("shuttle_association", "coobserved-static-hypotheses-v1@4")
         context.record_runtime("shuttle_association", {"backend": "numpy-cpu", "weights": None})
         return result
 
@@ -468,7 +481,7 @@ def register_perception_components(registry: ComponentRegistry) -> None:
         ComponentContract(
             kind="shuttle_association",
             implementation=BASELINE_IMPLEMENTATIONS["shuttle_association"],
-            version="2",
+            version="4",
             input_schema="badminton-shuttle-candidates:v1",
             output_schema="badminton-shuttle-association:v3",
             interface=ShuttleAssociationPort,
@@ -484,6 +497,8 @@ def register_perception_components(registry: ComponentRegistry) -> None:
                 "required_evidence": ["bounded_heatmap_candidates"],
                 "optional_evidence": ["current_verified_image_registration"],
                 "selection": "retain_raw_argmax;unique_current_observed_alternative_after_static_contradiction",
+                "tracked_authority": "exact_current_eligible_masked_peak_or_proven_observed_alternative",
+                "registration_failure": "unprojectable_current_point_preserves_raw_unknown_resets_continuity",
                 "state_restore": "checkpoint_or_recompute_in_frame_order",
                 "score_semantics": "heuristic_support_not_calibrated_probability;experimental",
             },

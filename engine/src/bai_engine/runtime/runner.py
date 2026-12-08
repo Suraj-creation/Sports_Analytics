@@ -24,6 +24,7 @@ import contextlib
 import queue
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
@@ -187,7 +188,8 @@ class SessionRunner(threading.Thread):
         # (YouTube sessions start with sha256=None until the video is downloaded).
         if s.source.sha256 and len(s.source.sha256) == 64:
             mp = self.repo.media_paths(s.source.sha256)
-            if s.media is not None and hls_status(mp).ended:
+            saved_status = hls_status(mp)
+            if s.media is not None and saved_status.ended and saved_status.segments > 0:
                 self.plan = ProxyPlan(
                     fps=s.media.fps,
                     height=s.media.height,
@@ -283,6 +285,12 @@ class SessionRunner(threading.Thread):
                     if self.shared.stop.is_set():
                         return
                     st = hls_status(mp)
+                    # A successful child exit is not a completion certificate.
+                    # Without a playable segment the first-ready wait would
+                    # otherwise never finish; without ENDLIST analysis could
+                    # wait forever for another segment after the writer exits.
+                    if st.segments == 0 or not st.ended:
+                        raise MediaError("Proxy preparation did not produce a complete HLS playlist")
                     n = sum(round(d * float(plan.fps)) for d in st.durations)
                     cur = self.session
                     if cur.media is not None and n > 0:
@@ -351,22 +359,48 @@ class SessionRunner(threading.Thread):
         # and cache reuse. A persisted result cannot restore private matcher state.
         return getattr(self.sport, "requires_sequential_perception", False) is True
 
-    def _perceive(self, dec: SegmentDecoder, k: int) -> Any:
+    def _segment_bounds(self, perception: Any, k: int, *, require_full: bool = False) -> tuple[int, int]:
+        """Validate the plugin's inclusive canonical interval before it can mutate semantics.
+
+        The host supports both record objects and mapping-based plugin results;
+        it never interprets the domain payload. A final segment may be shorter.
+        """
+        assert self.plan is not None
+        if isinstance(perception, Mapping):
+            start, end = perception.get("start"), perception.get("end")
+        else:
+            start, end = getattr(perception, "start", None), getattr(perception, "end", None)
+        expected_start = k * self.plan.frames_per_segment
+        planned_end = expected_start + self.plan.frames_per_segment - 1
+        if (
+            type(start) is not int or type(end) is not int
+            or start != expected_start or not start <= end <= planned_end
+            or (require_full and end != planned_end)
+        ):
+            raise ValueError(f"Perception chunk has invalid frame bounds for segment {k}: {start!r}, {end!r}")
+        return start, end
+
+    def _perceive(self, dec: SegmentDecoder, k: int, *, require_full: bool = False) -> Any:
         assert self.sport is not None
         cp = self._cache_path(k)
         if not self._requires_sequential_perception and cp.exists():
             try:
-                return self.sport.decode_perception(cp.read_bytes())
+                cached = self.sport.decode_perception(cp.read_bytes())
+                self._segment_bounds(cached, k, require_full=require_full)
+                return cached
             except ValueError as e:  # stale (made against another calibration reference) or unreadable
                 log.info("perception.cache_stale", segment=k, reason=str(e))
         with trace_span("decode", segment=k) as details:
             chunk: DecodedChunk = dec.decode_segment(k)
+            decoded_bounds = self._segment_bounds(chunk, k, require_full=require_full)
             details.update(
                 frame_start=chunk.start, frame_end=chunk.end, frames=len(chunk.frames),
                 shape=list(chunk.frames[0].shape) if chunk.frames else None,
             )
         with trace_frames(chunk.start, chunk.end), trace_span("perception", cache_reused=False) as details:
             p = self.sport.perceive(chunk)
+            if self._segment_bounds(p, k, require_full=require_full) != decoded_bounds:
+                raise ValueError(f"Perception chunk does not cover decoded segment {k}")
             details.update(output_type=type(p).__name__, models=getattr(p, "models", {}))
         # Stateful results are still useful diagnostics, but never substitute
         # for processing every preceding frame with the same live matcher.
@@ -496,6 +530,7 @@ class SessionRunner(threading.Thread):
         lead_segs = max(1, int(profile.lead_buffer_s * fps / F))
         self._status(SessionStatus.ANALYSING, "Analysing", lead_buffer_s=profile.lead_buffer_s)
         k = 0
+        last_bounds: tuple[int, int] | None = None
         while not self.shared.stop.is_set():
             self._drain_commands()
             st = hls_status(mp)
@@ -511,25 +546,26 @@ class SessionRunner(threading.Thread):
             if not self._requires_sequential_perception and play_k > k + lead_segs + 2:
                 for pk in range(play_k, min(play_k + 2, st.segments)):
                     if not self._cache_path(pk).exists():
-                        p = self._perceive(dec, pk)
-                        self._publish_tracks(self.sport.tracks_from_perception(p), pk * F, pk * F + F - 1, write=True)
+                        p = self._perceive(dec, pk, require_full=pk < st.segments - 1)
+                        start, end = self._segment_bounds(p, pk, require_full=pk < st.segments - 1)
+                        self._publish_tracks(self.sport.tracks_from_perception(p), start, end, write=True)
                         break
-            p = self._perceive(dec, k)
-            with trace_frames(p.start, p.end), trace_span("temporal_ingest"):
+            p = self._perceive(dec, k, require_full=k < st.segments - 1)
+            start, end = self._segment_bounds(p, k, require_full=k < st.segments - 1)
+            if last_bounds is not None and start != last_bounds[1] + 1:
+                raise ValueError(f"Non-contiguous canonical frame interval at segment {k}")
+            with trace_frames(start, end), trace_span("temporal_ingest"):
                 self.sport.ingest(p)
-            start, planned_end = k * F, k * F + F - 1
-            # The final decoded segment can be shorter than the segment plan.
-            # Sport plugins with explicit chunk bounds report the actual end.
-            end = getattr(p, "end", planned_end)
-            if not isinstance(end, int) or not start <= end <= planned_end:
-                raise ValueError("Perception chunk has invalid frame bounds")
             self._publish_tracks(self.sport.drain_tracks(), start, end)
+            last_bounds = start, end
             k += 1
             self.main_k = k
             self._progress(end, fps)
         if not self.shared.stop.is_set():
+            if last_bounds is None:
+                raise MediaError(self._transcode_error or "No canonical frames were available for analysis")
             self.sport.flush()
-            self._publish_tracks(self.sport.drain_tracks(), max(0, (k - 1) * F), k * F)
+            self._publish_tracks(self.sport.drain_tracks(), *last_bounds)
             self._apply_carried()
             self.bus.publish(
                 topic(self.session_id, "state"),
