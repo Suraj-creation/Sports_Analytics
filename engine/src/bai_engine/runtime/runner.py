@@ -28,7 +28,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import av
 import cv2
@@ -36,7 +36,7 @@ import numpy as np
 
 from bai_engine.bus import Bus, topic
 from bai_engine.config import Profile, Settings, load_profile
-from bai_engine.decode import DecodedChunk, SegmentDecoder
+from bai_engine.decode import DecodedChunk, SegmentDecoder, SourceFrameSample
 from bai_engine.media import MediaError, Tools, hls_status, plan_proxy, probe, transcode, validate
 from bai_engine.media.ffmpeg import FFmpegJob
 from bai_engine.media.proxy import ProxyPlan, build_sprite, media_writer_lock
@@ -53,7 +53,7 @@ from bai_engine.schema import (
     samples_to_table,
 )
 from bai_engine.sources import YouTubeSource, parse_youtube_url
-from bai_engine.sport import SportSession, get_plugin
+from bai_engine.sport import SourceAwareSeed, SportSession, get_plugin
 from bai_engine.store import SessionRepository
 from bai_engine.trace import trace_frames, trace_session, trace_span
 from bai_engine.wire import encode_tracks
@@ -316,9 +316,12 @@ class SessionRunner(threading.Thread):
 
     # ================================================================== warm start
     def _sample_keyframes(self, n: int = 24) -> list[np.ndarray]:
+        return [sample.image for sample in self._sample_source_frames(n)]
+
+    def _sample_source_frames(self, n: int = 24) -> list[SourceFrameSample]:
         s = self.session
         assert s.media is not None
-        out: list[np.ndarray] = []
+        out: list[SourceFrameSample] = []
         try:
             rotation = s.meta.get("source_rotation")
             stream_index = s.meta.get("source_video_stream_index")
@@ -341,11 +344,21 @@ class SessionRunner(threading.Thread):
                         img = fr.to_ndarray(format="bgr24")
                         if rotation in (90, 180, 270):
                             img = np.ascontiguousarray(np.rot90(img, int(rotation) // 90))
-                        out.append(cv2.resize(img, (s.media.width, s.media.height), interpolation=cv2.INTER_AREA))
+                        image = cv2.resize(img, (s.media.width, s.media.height), interpolation=cv2.INTER_AREA)
+                        time_base = fr.time_base or st.time_base
+                        source_clock = Fraction(time_base.numerator, time_base.denominator)
+                        out.append(SourceFrameSample(image, i, st.index, fr.pts, source_clock))
                         break
         except (av.FFmpegError, OSError, MediaError) as e:
             log.warning("keyframes.failed", error=str(e))
         return out
+
+    def _seed_sport(self) -> None:
+        assert self.sport is not None
+        if callable(getattr(self.sport, "seed_from_source", None)):
+            cast(SourceAwareSeed, self.sport).seed_from_source(self._sample_source_frames())
+        else:
+            self.sport.seed(self._sample_keyframes())
 
     # ================================================================== analysis loop
     def _cache_path(self, k: int) -> Path:
@@ -522,7 +535,7 @@ class SessionRunner(threading.Thread):
         for d in self.sport.degraded():
             DEGRADED.labels(reason=d["stage"]).inc()
         with trace_span("warm_start"):
-            self.sport.seed(self._sample_keyframes())
+            self._seed_sport()
         mp = self.repo.media_paths(s.source.sha256 or "")
         dec = SegmentDecoder(mp, self.plan.frames_per_segment)
         F = self.plan.frames_per_segment

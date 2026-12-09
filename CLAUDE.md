@@ -28,9 +28,15 @@ Before every task, coding change, investigation, review or handoff, read
   data license before reuse, even for noncommercial work. Keep weights, generated
   data and credentials out of Git and retain required attribution.
 
-The workspace was consolidated on 2026-11-04. Author and validate in the primary
-`Sports_Analytics` checkout on `main`; obsolete task worktrees have been retired.
-The user authorized consolidation and publication of useful recent improvements
-and removal of obsolete worktrees and Cloudflare artifacts. Source ../gpu-env.sh
-and use the existing .venv. Preserve application sessions, model assets, accepted
-evidence and unrelated server jobs. Never commit credentials or generated data.
+Author changes in one designated task worktree. Use Windows by default or
+the existing GPU task worktree when the owner moves the continuation there.
+Use the same branch and verify the full commit and any scoped patch digest.
+Run tests, inference and visual diagnostics in the configured GPU environment.
+Preserve unrelated checkouts, sessions, model assets, jobs and accepted
+evidence. Commit or push only with explicit authorization.
+
+Use Tune Vision Pipeline and the
+[vision pipeline spec](docs/architecture/vision-pipeline/README.md) to work
+component by component. Document actual contracts and effective settings,
+freeze the baseline, diagnose failures on real footage, and record paired
+results with source-bound visuals and explicit evidence limits.

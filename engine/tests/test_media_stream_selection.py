@@ -67,7 +67,9 @@ def test_warm_start_samples_movie_instead_of_attached_picture(monkeypatch) -> No
         def decode(self, stream):
             used.append(stream.index)
             pixels = np.full((180, 320, 3), 20 if stream is cover else 180, np.uint8)
-            yield SimpleNamespace(pts=self.target, to_ndarray=lambda **kwargs: pixels)
+            decoded_clock = SimpleNamespace(numerator=1, denominator=30)
+            yield SimpleNamespace(pts=self.target - 1, time_base=decoded_clock, to_ndarray=lambda **kwargs: pixels)
+            yield SimpleNamespace(pts=self.target + 2, time_base=decoded_clock, to_ndarray=lambda **kwargs: pixels)
 
     monkeypatch.setattr("bai_engine.runtime.runner.av.open", lambda *args, **kwargs: Container())
     session = SimpleNamespace(
@@ -83,3 +85,16 @@ def test_warm_start_samples_movie_instead_of_attached_picture(monkeypatch) -> No
     frames = runner._sample_keyframes(n=1)
     assert used == [movie.index], "Calibration/background sampling used cover art"
     assert len(frames) == 1 and frames[0].mean() == 180
+
+    class SourceAwareSport:
+        def seed_from_source(self, samples):
+            self.samples = samples
+
+    runner.sport = SourceAwareSport()
+    runner._seed_sport()
+    assert len(runner.sport.samples) == 24
+    sample = runner.sport.samples[0]
+    assert sample.stream_index == 2 and sample.seek_index == 0
+    assert sample.pts == 3
+    assert isinstance(sample.time_base, Fraction) and sample.time_base == Fraction(1, 30)
+    assert sample.image.mean() == 180

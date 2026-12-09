@@ -11,12 +11,18 @@ from collections.abc import Callable
 from typing import Any, Protocol
 
 from bai_engine.config import Profile
-from bai_engine.decode import DecodedChunk
+from bai_engine.decode import DecodedChunk, SourceFrameSample
 from bai_engine.runtime.registry import ModelRegistry
 from bai_engine.schema import Event, Session, TrackSample
 from bai_engine.store import EventStore
 
 EmitFn = Callable[[list[Event]], None]
+
+
+class SourceAwareSeed(Protocol):
+    """Optional warm-start port for plugins that publish source-frame evidence."""
+
+    def seed_from_source(self, samples: list[SourceFrameSample]) -> None: ...
 
 
 class SportSession(Protocol):

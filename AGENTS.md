@@ -85,31 +85,37 @@ into the generic host or creating a parallel engine for each use case.
 
 # Project workspace
 
-The workspace was consolidated on 2026-11-04. Author code and run validation in
-`/home/administrator/Desktop/sport-analytics/Sports_Analytics` on `main`.
-The user authorized consolidation and publication of useful recent improvements,
-removal of obsolete worktrees and cleanup of Cloudflare and temporary artifacts.
-Preserve original application sessions, model assets, accepted evidence and
-unrelated server jobs. Recovery snapshots are recorded in the cleanup report.
-Never store SSH passwords or application secrets in this repository.
+Use one designated integration worktree per task. Windows is the default
+authoring host. For an owner-directed GPU handoff, use the existing dedicated
+GPU task worktree as the sole writer and runtime for that continuation. Keep
+the same task branch on both hosts. The current pipeline investigation uses
+`codex/vision-pipeline`. Verify branch, full HEAD and worktree status at every
+handoff. Verify the digest of any scoped uncommitted patch. Commit or push
+only with explicit authorization. Preserve other worktrees, untracked files,
+production sessions, accepted evidence and model assets.
 
 ## Runtime
 
-On the GPU server, source `../gpu-env.sh` before inference, media processing or
-tests and use the existing `.venv`. Run all tests, model inference and media
-processing on the GPU server; the space-constrained Windows device is for
-editing, Git and browser access only. The server's Pascal GPUs require its configured
-CUDA/FFmpeg environment; do not replace that environment during routine work.
-Do not stop unrelated GPU training jobs. Keep Cloudflare disabled during testing;
-use localhost or an SSH local port forward for browser access.
-Keep generated builds, caches and local secrets out of Git.
+Use the configured private GPU SSH alias with strict host-key checking and
+noninteractive key authentication. Source the existing `gpu-env.sh` and use
+the existing Python environment from the approved GPU installation. Run
+pipeline tests, real-video inference, media processing and resource measurements
+in the dedicated compute worktree. Record the actual backend and device. CPU
+execution can validate CPU components there when CUDA is unavailable. Keep
+production services, unrelated jobs, credentials and the shared runtime intact.
+Keep test data, generated artifacts and secrets out of Git.
 
 ## Validation
 
-The application is started with `../start-server.sh` on port 8010.
-Court-isolation design and evaluation instructions are in
-`docs/multi-court-isolation.md`. Back up session results before reanalysis.
-Geometric exclusion metrics are not labelled shuttle/event accuracy.
+Use the Tune Vision Pipeline skill for one component at a time. Start at the
+[vision pipeline spec](docs/architecture/vision-pipeline/README.md). Resolve
+the normal application path and document the actual inputs, outputs, versions,
+models, knobs, downstream effects and failure behavior before proposing a fix.
+Freeze the baseline, run the smallest diagnostic and verify a supported change
+on real footage. Record pin identities, paired results, coverage, failures and
+source-bound visual evidence. Keep agent visual checks separate from reviewed
+labels and preserve independent evaluation groups. Use isolated outputs and
+keep existing session results and accepted evidence available.
 
 ## Engineering principles
 

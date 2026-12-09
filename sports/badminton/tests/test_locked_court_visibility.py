@@ -95,3 +95,17 @@ def test_identical_visible_geometry_is_not_rejected_by_sampled_hull_undercoverag
     reference = np.array([[50., 0., -108.5], [0., 40., 360.], [0., 0., 1.]])
     assert court.visible_area(reference, (800, 720)) >= court.MIN_AREA
     assert court._close_in_view(reference, reference, (800, 720), tol=16.)
+
+
+def test_bootstrap_requires_agreement_on_both_cropped_visible_regions():
+    candidate = LOCKED.copy()
+    candidate[2, 0] += 0.00175
+    candidate[2, 1] -= 0.0005
+    candidate[0, 2] -= 6
+    candidate[1, 2] -= 1
+    assert court._close_in_view(candidate, LOCKED, SIZE, tol=15.24)
+    assert not court._close_in_view(LOCKED, candidate, SIZE, tol=15.24)
+    pose = court.camera_pose(LOCKED, SIZE)
+    assert pose is not None
+    options = [replace(measured_fit(h), pose=pose) for h in (LOCKED, candidate)]
+    assert court.choose_fixed_court(options, SIZE) is None

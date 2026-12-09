@@ -31,7 +31,17 @@ from bai_badminton.participant_geometry import GeometryBracketPolicy
 from bai_badminton.perception.calibration_state import CalibrationState
 from bai_badminton.perception.components import register_perception_components
 from bai_badminton.perception.court_lines import METHOD as LINES_METHOD
-from bai_badminton.perception.court_lines import CourtFit, camera_pose, choose_main, detect_court, refine_court
+from bai_badminton.perception.court_lines import (
+    SAME_HEAD_TOL,
+    CourtFit,
+    camera_pose,
+    choose_fixed_court,
+    choose_main,
+    detect_court,
+    head_residual,
+    refine_court,
+    verify_locked_court,
+)
 from bai_badminton.perception.isolation import is_fixed_camera
 from bai_badminton.perception.pipeline import BadmintonPerception, lines_ref_id
 from bai_badminton.perception_types import (
@@ -46,7 +56,7 @@ from bai_badminton.rules import SCORE_REVIEW_EVENT_TYPES
 from bai_badminton.rules.bwf import MatchConfig
 from bai_engine.components import ComponentRegistry
 from bai_engine.config import ModelChoice, Profile
-from bai_engine.decode import DecodedChunk
+from bai_engine.decode import DecodedChunk, SourceFrameSample
 from bai_engine.obs import get_logger
 from bai_engine.runtime.registry import ModelRegistry
 from bai_engine.schema import Event, EventStatus, Provenance, Session, TrackObject, TrackSample
@@ -57,6 +67,7 @@ log = get_logger(__name__)
 AUTO_CALIBRATION_MIN_SCORE = 0.6
 REF_FILE = "camera_ref.png"  # the frame the calibration was made on (lossless: its id is a content hash)
 CODEC_VERSION = 26  # observed player lifecycle, bounded reconstruction and temporal-context policy
+COURT_ISOLATION_VERSION = 2
 MAX_ADJUST = 0.03  # a human calibration the court lines move by more than this (× frame width) is kept as is
 
 
@@ -391,6 +402,14 @@ class BadmintonSession:
         return extra
 
     def seed(self, keyframes: list[Any]) -> None:
+        self._seed(keyframes)
+
+    def seed_from_source(self, samples: list[SourceFrameSample]) -> None:
+        self._seed([sample.image for sample in samples], source_samples=samples)
+
+    def _seed(
+        self, keyframes: list[np.ndarray], *, source_samples: list[SourceFrameSample] | None = None
+    ) -> None:
         self.perception.seed_background(keyframes)
         if not keyframes:
             return
@@ -408,19 +427,29 @@ class BadmintonSession:
                     source=pay.get("source", "auto"),
                     ref_frame=pay.get("ref_frame"),
                     net_top=((net[0][0], net[0][1]), (net[1][0], net[1][1])) if net else None,
-                    record={"fixed_camera": self._fixed_camera, "isolation_version": 1},
+                    record={
+                        **({"source_reference": pay["source_reference"]} if "source_reference" in pay else {}),
+                        "fixed_camera": self._fixed_camera,
+                        "isolation_version": 1,
+                    },
                 )
-        if self.calibration is not None and self.perception.mode != "lines" and self._upgrade_legacy(keyframes):
+        if (
+            self.calibration is not None
+            and self.perception.mode != "lines"
+            and self._upgrade_legacy(keyframes, source_samples=source_samples)
+        ):
             return
         if self.calibration is not None:
             return
-        if self._auto_calibrate(keyframes):
+        if self._auto_calibrate(keyframes, source_samples=source_samples):
             return
         # A shared mat can include several courts: its outline is not a valid
         # substitute for one court's painted landmarks.
         self.perception._degrade("court", "Court not verified; select court landmarks before analysis")
 
-    def _upgrade_legacy(self, keyframes: list[np.ndarray]) -> bool:
+    def _upgrade_legacy(
+        self, keyframes: list[np.ndarray], *, source_samples: list[SourceFrameSample] | None = None
+    ) -> bool:
         """A new analysis restored a calibration made before court-line tracking (one homography for one
         camera pose).  A hand-placed one is refined onto the painted lines of its own frame when they confirm
         it (and kept as it was otherwise); an automatic one (the mat outline) is replaced by court-line
@@ -430,7 +459,7 @@ class BadmintonSession:
             return False
         pay = cal[-1].payload
         if pay.get("source") != "human":
-            return self._auto_calibrate(keyframes)
+            return self._auto_calibrate(keyframes, source_samples=source_samples)
         ref_frame = pay.get("ref_frame")
         img = None
         if ref_frame is not None and self._frame_at is not None:
@@ -448,9 +477,14 @@ class BadmintonSession:
         log.info("calibration.upgraded", mode=self.perception.mode)
         return True
 
-    def _auto_calibrate(self, frames: list[np.ndarray], ref_frames: list[int] | None = None) -> bool:
-        """Calibrate from the painted lines of sampled frames: the camera seen most often becomes the main
-        camera, its widest view the reference.  Returns whether a court was found."""
+    def _auto_calibrate(
+        self,
+        frames: list[np.ndarray],
+        ref_frames: list[int] | None = None,
+        *,
+        source_samples: list[SourceFrameSample] | None = None,
+    ) -> bool:
+        """Select repeatable image geometry for fixed cameras, or the main head for broadcasts."""
         from concurrent.futures import ThreadPoolExecutor
 
         def one(img: np.ndarray) -> CourtFit | None:
@@ -460,18 +494,62 @@ class BadmintonSession:
                 log.warning("calibration.detect_failed", error=str(e))
                 return None
 
+        fixed_camera = is_fixed_camera(frames)
         with ThreadPoolExecutor(max_workers=4) as pool:  # OpenCV releases the GIL
             fits = list(pool.map(one, frames))
-        found = [(i, f) for i, f in enumerate(fits) if f is not None and f.ok]
-        main = choose_main([f for _, f in found])
-        if main is None:
-            log.info("calibration.lines_not_found", frames=len(frames))
-            return False
+            found = [(i, f) for i, f in enumerate(fits) if f is not None and f.ok]
+            if fixed_camera:
+                height, width = frames[0].shape[:2]
+                sample_keys = [sha256(image.tobytes()).digest() for image in frames]
+                distinct_fits: dict[bytes, CourtFit] = {}
+                for i, fit in found:
+                    distinct_fits.setdefault(sample_keys[i], fit)
+                main = choose_fixed_court(list(distinct_fits.values()), (width, height))
+            else:
+                main = choose_main([f for _, f in found])
+            if main is None or main.pose is None:
+                log.info("calibration.court_not_verified", frames=len(frames), raw_fits=len(found), fixed=fixed_camera)
+                return False
+
+            if fixed_camera:
+                def verify(image: np.ndarray) -> CourtFit | None:
+                    try:
+                        return verify_locked_court(image, main.H)
+                    except cv2.error as e:
+                        log.warning("calibration.verify_failed", error=str(e))
+                        return None
+
+                supported = [i for i, fit in enumerate(pool.map(verify, frames)) if fit is not None]
+                if len({sample_keys[i] for i in supported}) < 2:
+                    log.info("calibration.court_confirmation_failed", frames=len(frames), supported=len(supported))
+                    return False
+            else:
+                supported = [
+                    i for i, f in found
+                    if f.pose is not None and head_residual(main.pose, main.H, f.H, f.pose.size) <= SAME_HEAD_TOL
+                ]
         i = next(i for i, f in found if f is main)
-        extra = {"coverage": round(len(found) / len(frames), 3), "sampled_frames": len(frames)}
-        # Infer a fixed installation from the background, not competing court fits.
-        extra["fixed_camera"] = is_fixed_camera(frames)
-        extra["isolation_version"] = 1
+        extra: dict[str, Any] = {
+            "coverage": round(len(found) / len(frames), 3),
+            "sampled_frames": len(frames),
+            "selected_court_coverage": round(len(supported) / len(frames), 3),
+            "selected_court_samples": supported,
+            "selected_court_sample_basis": "seed_batch_index",
+            "selected_court_evidence": "locked_court_refit" if fixed_camera else "camera_head_agreement",
+        }
+        if source_samples is not None:
+            sample = source_samples[i]
+            extra["source_reference"] = {
+                "schema_version": 1,
+                "media_sha256": self.session.source.sha256,
+                "seek_index": sample.seek_index,
+                "stream_index": sample.stream_index,
+                "pts": sample.pts,
+                "time_base": [sample.time_base.numerator, sample.time_base.denominator],
+                "bgr24_sha256": sha256(sample.image.tobytes()).hexdigest(),
+            }
+        extra["fixed_camera"] = fixed_camera
+        extra["isolation_version"] = COURT_ISOLATION_VERSION
         self._apply_calibration(
             Homography(main.H, main.rms_px, sum(main.lines)),
             reference=frames[i],
@@ -486,7 +564,9 @@ class BadmintonSession:
             method=LINES_METHOD,
             precision=round(main.precision, 3),
             lines=main.lines,
-            found=f"{len(found)}/{len(frames)}",
+            raw_fits=len(found),
+            selected_court_samples=len(supported),
+            sampled=len(frames),
         )
         return True
 
@@ -1058,6 +1138,8 @@ class BadmintonSession:
         }
         if self.perception.mode == "lines":
             policy["court_line_surface"] = 1
+            if self._fixed_camera:
+                policy["court_isolation"] = COURT_ISOLATION_VERSION
         profile = getattr(self.perception, "profile", None)
         if isinstance(profile, Profile):
             policy["profile"] = profile.model_dump(mode="json")

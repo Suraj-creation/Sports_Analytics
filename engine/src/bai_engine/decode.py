@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Protocol
 
@@ -24,6 +25,17 @@ from bai_engine.media.proxy import init_path, segment_path
 from bai_engine.store.sessions import MediaPaths
 
 Frame = NDArray[np.uint8]
+
+
+@dataclass(frozen=True)
+class SourceFrameSample:
+    """A warm-start image in analysis pixels with its position in the source clock."""
+
+    image: Frame
+    seek_index: int
+    stream_index: int
+    pts: int | None
+    time_base: Fraction
 
 
 @dataclass

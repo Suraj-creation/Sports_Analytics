@@ -64,6 +64,7 @@ Mat = NDArray[np.float64]
 Frame = NDArray[np.uint8]
 
 METHOD = "court_lines_v1"
+FIXED_COURT_TOL = 0.02  # maximum visible line displacement, in frame widths
 
 # ---------------------------------------------------------------------------------------- court model
 ACROSS_Y: tuple[float, ...] = (
@@ -1024,6 +1025,33 @@ def _close_in_view(A: Mat, reference: Mat, size: tuple[int, int], tol: float) ->
     return bool((np.linalg.norm(compared - selected, axis=1) < tol).all())
 
 
+def _matches_locked_court(H: Mat, reference: Mat, size: tuple[int, int]) -> bool:
+    tol = FIXED_COURT_TOL * size[0]
+    return _close_in_view(H, reference, size, tol) or _close_in_view(H @ _TURN, reference, size, tol)
+
+
+def choose_fixed_court(fits: Sequence[CourtFit], size: tuple[int, int]) -> CourtFit | None:
+    """Choose a court supported repeatedly at the same image position."""
+    valid = [fit for fit in fits if fit.ok and fit.pose is not None]
+    if len(valid) < 2:
+        return None
+    def agrees(first: CourtFit, second: CourtFit) -> bool:
+        return first is second or (
+            _matches_locked_court(first.H, second.H, size) and _matches_locked_court(second.H, first.H, size)
+        )
+
+    votes = [sum(agrees(candidate, fit) for candidate in valid) for fit in valid]
+    best = max(range(len(valid)), key=lambda i: (votes[i], valid[i].support))
+    reference = valid[best]
+    if votes[best] < 2 or any(
+        count == votes[best] and not agrees(fit, reference)
+        for count, fit in zip(votes, valid, strict=True)
+        if fit is not reference
+    ):
+        return None
+    return reference
+
+
 def detect_court(frame: Frame, work_width: int = 960) -> CourtFit | None:
     """Measure the court in a single frame (``None``: no court found)."""
     feat = line_features(frame, work_width)
@@ -1037,6 +1065,15 @@ def refine_court(frame: Frame, H: Mat, work_width: int = 960, method: str = "see
     if Hr is None:
         return None
     return _fit(Hr, feat, (frame.shape[1], frame.shape[0]), method)
+
+
+def verify_locked_court(frame: Frame, H: Mat, work_width: int = 960) -> CourtFit | None:
+    """Measure evidence for the selected court and retain its stationary geometry."""
+    size = (frame.shape[1], frame.shape[0])
+    fit = refine_court(frame, H, work_width)
+    if fit is None or not fit.ok or not _matches_locked_court(fit.H, H, size):
+        return None
+    return replace(fit, H=H, pose=camera_pose(H, size))
 
 
 # ---------------------------------------------------------------------------------------- per frame tracking
@@ -1161,14 +1198,10 @@ class CourtTracker:
             if st is not None and _still(st.thumb, thumb) and st.since_verify < self.verify_every:
                 self.stats.static += 1
                 return replace(st.fit, method="static"), _TrackState(f, gray, st.thumb, st.fit, st.since_verify + 1, 0)
-            fit = refine_court(frame, self._locked, self.search_width)
-            # A moving camera, changed scene or mismatched lines invalidate the
-            # lock. Do not search the frame for another equally plausible court.
-            if fit is None or not fit.ok or not _close_in_view(fit.H, self._locked, full, tol=0.02 * full[0]):
+            fit = verify_locked_court(frame, self._locked, self.search_width)
+            if fit is None:
                 return None, None
             self.stats.refined += 1
-            # Preserve the reference geometry instead of accumulating line jitter.
-            fit = replace(fit, H=self._locked, pose=camera_pose(self._locked, full))
             return fit, _TrackState(f, gray, thumb, fit)
         if st is not None and _still(st.thumb, thumb) and st.since_verify < self.verify_every:
             self.stats.static += 1

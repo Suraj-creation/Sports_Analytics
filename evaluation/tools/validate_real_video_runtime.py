@@ -686,10 +686,10 @@ def run_session(raw: dict, profile, registry, args, output: Path) -> dict:
         sampler = SessionRunner.__new__(SessionRunner)
         sampler.session_id, sampler.repo, sampler.tools = sid, repo, tools
         sampler.settings = SimpleNamespace(ffprobe_timeout_s=30)
-        seeds = sampler._sample_keyframes(n=args.seed_frames)
-        report["seed_images_sha256"] = [hashlib.sha256(image.tobytes()).hexdigest() for image in seeds]
+        seeds = sampler._sample_source_frames(n=args.seed_frames)
+        report["seed_images_sha256"] = [hashlib.sha256(sample.image.tobytes()).hexdigest() for sample in seeds]
         report["seed_images"] = len(seeds)
-        sport.seed(seeds)
+        sport.seed_from_source(seeds)
         del seeds
         report["capabilities_at_start"] = sport.capabilities()
         write_json(root / "report.json", report)

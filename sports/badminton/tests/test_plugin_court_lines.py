@@ -95,9 +95,91 @@ def test_the_court_is_calibrated_without_a_click(tmp_path: Path, keyframes: list
     assert p["mode"] == "lines" and p["method"] == "court_lines_v1" and p["validity"] == "per_frame"
     assert p["quality"]["precision"] > 0.8 and p["camera"]["centre_m"][1] < -15  # behind the near baseline
     assert p["coverage"] == pytest.approx(7 / 8)  # the close-up has no court
+    assert p["selected_court_samples"] == [0, 1, 2, 6, 7]
+    assert p["selected_court_coverage"] == pytest.approx(.625)
     assert err(np.asarray(p["H"]), MAIN.H) < 2.0  # the main camera (seen most), not the side camera
     assert p["net_top"] is not None and cal.confidence is not None and cal.confidence > 0.8
     assert s.perception.mode == "lines"
+
+
+@pytest.mark.parametrize("contested", [False, True])
+def test_fixed_camera_requires_repeatable_court_ownership(tmp_path: Path, monkeypatch, contested: bool) -> None:
+    from dataclasses import replace
+
+    from bai_badminton import plugin
+
+    frames = [render(MAIN, players=[(x, -4)]) for x in (-1.0, 0.0, 1.0, 2.0)]
+    target = plugin.detect_court(frames[0])
+    assert target is not None
+    neighbour_h = target.H @ np.array([[1, 0, -6.7], [0, 1, 0], [0, 0, 1]], dtype=float)
+    neighbour = replace(target, H=neighbour_h, pose=plugin.camera_pose(neighbour_h, (W, H)), support=2 * target.support)
+    raw_fits = (neighbour, neighbour if contested else target, target, target)
+    observations = {id(image): fit for image, fit in zip(frames, raw_fits, strict=True)}
+    monkeypatch.setattr(plugin, "detect_court", lambda image: observations[id(image)])
+    session, store = make_session(tmp_path)
+
+    session.seed(frames)
+
+    calibrations = store.query(types=["calibration"])
+    if contested:
+        assert not calibrations
+        assert session.calibration is None
+    else:
+        payload = calibrations[-1].payload
+        np.testing.assert_array_equal(payload["H"], target.H)
+        assert payload["selected_court_samples"] == [0, 1, 2, 3]
+        assert payload["selected_court_coverage"] == 1.0
+        assert payload["coverage"] == 1.0
+
+
+def test_fixed_camera_rejects_a_lock_without_distinct_verification(tmp_path: Path, monkeypatch) -> None:
+    from bai_badminton import plugin
+
+    frames = [render(MAIN, players=[(x, -4)]) for x in (-1.0, 0.0, 1.0)]
+    frames.insert(1, frames[0].copy())
+    target = plugin.detect_court(frames[0])
+    assert target is not None
+    monkeypatch.setattr(plugin, "detect_court", lambda _: target)
+    monkeypatch.setattr(
+        plugin, "verify_locked_court", lambda image, _h: target if np.array_equal(image, frames[0]) else None
+    )
+    session, store = make_session(tmp_path)
+
+    session.seed(frames)
+
+    assert not store.query(types=["calibration"])
+    assert session.calibration is None
+
+
+def test_source_warm_start_records_the_selected_observation(tmp_path: Path, keyframes: list[np.ndarray]) -> None:
+    from fractions import Fraction
+    from hashlib import sha256
+
+    from bai_engine.decode import SourceFrameSample
+
+    s, store = make_session(tmp_path)
+    samples = [
+        SourceFrameSample(image, i * 2, 2, 1001 * i, Fraction(1, 30000))
+        for i, image in enumerate([frame(80), *keyframes])
+    ]
+
+    s.seed_from_source(samples)
+
+    payload = store.query(types=["calibration"])[-1].payload
+    observation = payload["source_reference"]
+    selected = next(sample for sample in samples if sample.seek_index == observation["seek_index"])
+    assert selected.seek_index > 0
+    assert observation == {
+        "schema_version": 1,
+        "media_sha256": s.session.source.sha256,
+        "seek_index": selected.seek_index,
+        "stream_index": 2,
+        "pts": selected.pts,
+        "time_base": [1, 30000],
+        "bgr24_sha256": sha256(selected.image.tobytes()).hexdigest(),
+    }
+    assert payload["ref_frame"] is None
+    assert err(np.asarray(payload["H"]), MAIN.H) < 2.0
 
 
 def test_every_frame_gets_its_view_and_only_the_main_camera_is_analysed(
