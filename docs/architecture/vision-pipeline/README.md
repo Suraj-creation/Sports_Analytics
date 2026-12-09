@@ -4,9 +4,16 @@ Revision 1 describes the application at base commit
 `7446b9093b92887ece33bd74bc21f5860dedd025`. The first component under active
 investigation is [court calibration and camera geometry](court-calibration.md).
 The rest of this page is the dependency map. Changes to any later component
-need their own contract and evidence record.
+need their own contract and evidence record. The published court candidate
+was verified on the three exposed development recordings; the next measured
+slice is [shuttle observation and flight masking](shuttle-observation.md).
+CUDA remains blocked by the driver/module mismatch; CPU evidence is explicitly
+separated from GPU inference and full-match validation. A diagnostic
+[association trace](shuttle-association.md) found the existing optional
+provider does not resolve competing-peak switches. Local evidence has been
+consolidated; see [workspace layout](workspace-layout.md).
 
-[Resume on the GPU server](resume-on-gpu.md).
+[Resume on the GPU server](resume-on-gpu.md) · [Main publication validation](publication-validation.md).
 
 ## Runtime path
 

@@ -27,6 +27,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
+from inspect import getattr_static
 from pathlib import Path
 from typing import Any, cast
 
@@ -36,7 +37,7 @@ import numpy as np
 
 from bai_engine.bus import Bus, topic
 from bai_engine.config import Profile, Settings, load_profile
-from bai_engine.decode import DecodedChunk, SegmentDecoder, SourceFrameSample
+from bai_engine.decode import DecodedChunk, Frame, SegmentDecoder, SourceFrameSample
 from bai_engine.media import MediaError, Tools, hls_status, plan_proxy, probe, transcode, validate
 from bai_engine.media.ffmpeg import FFmpegJob
 from bai_engine.media.proxy import ProxyPlan, build_sprite, media_writer_lock
@@ -344,7 +345,10 @@ class SessionRunner(threading.Thread):
                         img = fr.to_ndarray(format="bgr24")
                         if rotation in (90, 180, 270):
                             img = np.ascontiguousarray(np.rot90(img, int(rotation) // 90))
-                        image = cv2.resize(img, (s.media.width, s.media.height), interpolation=cv2.INTER_AREA)
+                        # bgr24 decoding yields uint8; rotation and resize preserve its dtype.
+                        image = cast(
+                            Frame, cv2.resize(img, (s.media.width, s.media.height), interpolation=cv2.INTER_AREA)
+                        )
                         time_base = fr.time_base or st.time_base
                         source_clock = Fraction(time_base.numerator, time_base.denominator)
                         out.append(SourceFrameSample(image, i, st.index, fr.pts, source_clock))
@@ -355,7 +359,11 @@ class SessionRunner(threading.Thread):
 
     def _seed_sport(self) -> None:
         assert self.sport is not None
-        if callable(getattr(self.sport, "seed_from_source", None)):
+        # An optional port must be explicitly supplied, not synthesized by a
+        # generic proxy's __getattr__. Legacy plugins still accept pixels only.
+        if getattr_static(self.sport, "seed_from_source", None) is not None and callable(
+            getattr(self.sport, "seed_from_source", None)
+        ):
             cast(SourceAwareSeed, self.sport).seed_from_source(self._sample_source_frames())
         else:
             self.sport.seed(self._sample_keyframes())

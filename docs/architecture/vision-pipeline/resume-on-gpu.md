@@ -121,16 +121,18 @@ on CPU on this same server. Record its backend separately from the CUDA check.
   could be read. Treat that final verdict as pending until verified.
 
 Read existing receipts first and reconcile them against the exact source.
-These experiment folders are siblings of the GPU task worktree, outside Git.
+These experiment folders were originally siblings of the GPU task worktree.
+They are now stored under its ignored `artifacts/benchmarking/` archive.
+Original receipts retain their execution-time paths; see [workspace layout](workspace-layout.md).
 
 | Artifact | Purpose |
 | --- | --- |
-| `../vision-pipeline-evidence-20261209/comparison-normalized.json` and `source-reference-replay.json` | Provenance-only paired result and exact source PTS reproduction |
-| `../vision-pipeline-court-20261209/diagnosis/receipt.json` | Incumbent raw fit, anchor match, locked refit and camera residual data |
-| `../vision-pipeline-court-20261209/incumbent/receipt.json` | Pinned source/proxy bytes and canonical-window baseline |
-| `../vision-pipeline-court-20261209/worker.status`, `green.log`, `court-consensus/` | Intermediate ownership experiment |
-| `../vision-pipeline-court-20261209/final.status`, `green-final.log`, `ownership-final/`, `comparison-final.json` | Latest worker receipt, tests and final paired results if the job reached completion |
-| `../vision-pipeline-court-20261209/visual.py` and `compare-final.py` | Source-bound diagnostic render and comparison harness |
+| `artifacts/benchmarking/vision-pipeline-evidence-20261209/comparison-normalized.json` and `source-reference-replay.json` | Provenance-only paired result and exact source PTS reproduction |
+| `artifacts/benchmarking/vision-pipeline-court-20261209/diagnosis/receipt.json` | Incumbent raw fit, anchor match, locked refit and camera residual data |
+| `artifacts/benchmarking/vision-pipeline-court-20261209/incumbent/receipt.json` | Pinned source/proxy bytes and canonical-window baseline |
+| `artifacts/benchmarking/vision-pipeline-court-20261209/worker.status`, `green.log`, `court-consensus/` | Intermediate ownership experiment |
+| `artifacts/benchmarking/vision-pipeline-court-20261209/final.status`, `green-final.log`, `ownership-final/`, `comparison-final.json` | Latest worker receipt, tests and final paired results if the job reached completion |
+| `artifacts/benchmarking/vision-pipeline-court-20261209/visual.py` and `compare-final.py` | Source-bound diagnostic render and comparison harness |
 
 The archived `worker.sh` and `final.sh` were patch-transfer jobs pinned to
 the old working state. Read their logs, but run the diagnostic Python entry
@@ -153,10 +155,10 @@ export PYTHONPATH="$PWD/engine/src:$PWD/sports/badminton/src:$PWD/agents/src:$PW
   engine/tests/test_media_stream_selection.py \
   engine/tests/test_independent_pipeline_plugin.py
 
-run=../vision-pipeline-court-20261209
+run=artifacts/benchmarking/vision-pipeline-court-20261209
 output="$run/published-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  "$GPU_PY" "$run/visual.py" "$output"
+  "$GPU_PY" "$run/visual-relocated.py" "$output"
 ```
 
 For a fresh run, copy the comparator into the experiment directory and bind

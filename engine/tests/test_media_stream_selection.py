@@ -98,3 +98,26 @@ def test_warm_start_samples_movie_instead_of_attached_picture(monkeypatch) -> No
     assert sample.pts == 3
     assert isinstance(sample.time_base, Fraction) and sample.time_base == Fraction(1, 30)
     assert sample.image.mean() == 180
+
+
+def test_optional_source_seed_does_not_opt_dynamic_legacy_plugin_in(monkeypatch) -> None:
+    """A legacy adapter can dynamically expose unknown attributes without declaring the source port."""
+    frames = [np.zeros((2, 3, 3), np.uint8)]
+
+    class LegacySport:
+        def __getattr__(self, name):
+            return lambda *args: None
+
+        def seed(self, images):
+            self.images = images
+
+    runner = SessionRunner.__new__(SessionRunner)
+    runner.sport = LegacySport()
+    monkeypatch.setattr(runner, "_sample_keyframes", lambda: frames)
+
+    def unexpected_source_sampling():
+        raise AssertionError("Legacy plugin must use its pixel-only warm-start port")
+
+    monkeypatch.setattr(runner, "_sample_source_frames", unexpected_source_sampling)
+    runner._seed_sport()
+    assert runner.sport.images is frames

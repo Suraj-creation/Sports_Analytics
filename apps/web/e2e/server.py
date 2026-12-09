@@ -148,7 +148,9 @@ def install_review_fixture(app) -> None:  # type: ignore[no-untyped-def]
                         court_x=-1 + frame * 0.01,
                         court_y=(-4, -2, 2, 4)[i],
                         conf=0.95,
+                        detector_observed=True,
                         detector_matched=True,
+                        context_id="synthetic-browser-court-epoch",
                         model="controlled_browser_fixture",
                     )
                 )
@@ -167,7 +169,13 @@ def install_review_fixture(app) -> None:  # type: ignore[no-untyped-def]
                 )
             samples.append(
                 TrackSample(
-                    frame_idx=frame, obj=TrackObject.CAMERA, track_id=0, cam=(1, 0, 0, 0, 1, 0, 0, 0, 1), conf=0.95
+                    frame_idx=frame,
+                    obj=TrackObject.CAMERA,
+                    track_id=0,
+                    cam=(1, 0, 0, 0, 1, 0, 0, 0, 1),
+                    conf=0.95,
+                    detector_observed=True,
+                    context_id="synthetic-browser-court-epoch",
                 )
             )
         for kind in (TrackObject.PLAYER, TrackObject.RACKET, TrackObject.CAMERA):

@@ -123,7 +123,7 @@ three exact BGR hashes. The final receipts are `comparison-normalized.json`
 and `source-reference-replay.json`.
 
 `comparison.json`, the per-arm receipts, overlays and logs are stored in the
-isolated run directory beside the GPU worktree. The CUDA smoke check could not
+isolated run directory under the GPU worktree's ignored artifact archive. The CUDA smoke check could not
 initialize: the loaded NVIDIA kernel module was 580.178.04 and installed NVML
 was from 580.196. No CUDA inference performance or downstream model accuracy
 was measured by this first-component run.
@@ -161,3 +161,92 @@ The new policy executes for fresh automatic calibration. Existing event
 records restore their saved geometry, and manually selected courts retain
 ownership. Fixed-camera court cache identity includes the verifier version.
 Historical artefacts remain available with their recorded producer identity.
+
+## Published-candidate verification — 9 December 2026
+
+Tested pin: `dd1f8d7722d66df5fba31344079612e6833bf8a4` on the existing
+`codex/vision-pipeline` GPU task worktree, fast-forwarded from `7446b90`.
+The transferred source was the intermediate ownership version. The exact
+published ref and ancestry were verified; scoped binary diffs, untracked
+specifications and the retained stash
+`9315924515148c2e55fac92f5665803321933b20` preserve the old working copies.
+No independent changes were identified. The earlier final worker had status
+1, an empty log and no final receipt; the intermediate comparator had
+compared the intentionally changed reference-selection bit as raw detector
+lineage. No earlier files were overwritten.
+
+**Runtime:** the host boot is still 2026-10-05 06:34:14 IST; kernel
+`6.8.0-138-generic`, loaded NVIDIA 580.178.04, on-disk module 580.196.07,
+NVML library 580.196. Both real CUDA arithmetic attempts (sum of squares
+0–15, expected 1240) failed at initialization, error 804; no arithmetic
+completed. Python 3.12.12, PyTorch 2.14.1+cu126, OpenCV 5.0.0. Do not
+restart the production application or modify shared drivers/installed packages
+outside an owner-authorized maintenance window. The following court-only
+checks use CPU, not a CUDA performance or model-quality run.
+
+**Focused regressions:** 72 passed in 65.41 seconds (court lines, isolation,
+locked visibility, plugin court/camera, engine stream selection and independent
+pipeline plugin). Fresh isolated stores, default `court-component-cpu`
+profile (neural models disabled), same source/proxy bytes, 24 source samples
+and a 64-frame canonical window per recording. Exact raw hypotheses and
+resized BGR image SHA-256s match all 72 incumbent samples; only the selected
+reference flag may change. All 192 canonical (frame index, BGR SHA-256) pairs
+match. An independent timestamp seek reproduced each of the three candidate
+source-reference BGR digests. All keep `ref_frame: null`.
+
+| Recording | Raw fits (both) | Selected-context support (candidate) | Withheld sample indices | Reference seek before → after | Canonical valid-main before → after |
+| --- | ---: | ---: | --- | --- | ---: |
+| Stationary multi-court | 18/24 | 24/24 locked refits | none | 0 → 2 | 62/64 → 62/64 (896–959) |
+| Low-angle doubles | 17/24 | 16/24 head agreement | 1, 5, 6, 10, 11, 13, 17, 23 | 0 → 0 | 54/64 → 54/64 (4200–4263) |
+| Broadcast singles | 19/24 | 18/24 head agreement | 1, 5, 11, 15, 18, 23 | 10 → 10 | 62/64 → 62/64 (1500–1563) |
+
+Multi-court source overlays: raw samples 4, 6 and 15 span courts; 10 is
+shifted; 18, 19, 20 and 22 select the neighboring left court. These eight
+raw proposals fail the selected reference proximity gate and are replaced
+by verified right-court geometry. Nine failed proximity to the *incumbent*
+reference (also sample 23, a marginal right-court fit now inside the selected
+reference tolerance). The independent replay calls `verify_locked_court` on each source sample:
+24/24 distinct sample replays verify. That verifier measures a refit and
+then deliberately returns the frozen reference H on success. An additional
+replay records the measured `refine_court` H before locking, with all 24
+fits passing the proximity gate, and paired overlays for the implicated
+images. Both measured and locked geometries follow the painted right court
+in the reviewed examples. Six samples with no raw fit recover via the
+locked verifier.
+
+Doubles sample 11 is misaligned over the audience; singles sample 11 is a
+different close camera. Both are valid raw fit proposals but not selected
+head evidence, and are withheld. Main-view reference H and all canonical
+geometry/state rows remain exactly unchanged on the two broadcast/nonfixed
+cases. Source sheet labels say "verified court" for selected head agreement;
+this is weaker than a locked geometric refit, not independently verified
+ownership. Canonical overlays inspected side by side at offsets 0, 16, 32,
+63; right court remains selected in multi-court, normal floor line coverage
+remains in singles/doubles. Geometry/state counts are unchanged per frame:
+two REACQUIRING in each window and eight additional alt/LOST in doubles.
+Those abstentions are preserved; no extra valid views manufactured.
+
+**Verdict:** passes the published slice's explicit development checks;
+not a held-out accuracy or full-match ownership claim. We did not assign
+player identities, measure shuttle depth, infer contacts or score points.
+The raw fit fractions and selected-context coverage have different
+denominators/authority. Diagnostic visual judgement is separate from
+independently reviewed labels. Further tests need other courts with
+owner-specified targets and independently reviewed difficult negatives.
+
+Artifacts (under `artifacts/benchmarking/vision-pipeline-court-20261209/published-dd1f8d7-20261209T135523Z/`):
+`tested-sha.txt`, `reconciliation/`, `gpu-check.log`,
+`focused-tests.log`, `visual.log`, `input-hashes.txt`,
+`candidate/receipt.json` and per-case `samples.jpg`, `selected.jpg`,
+`canonical.jpg`; `comparison-published.py` and
+`comparison-published.json`; `source-reference-replay.json`;
+`locked-refit-replay/receipt.json` and `sample-XX.jpg`;
+`locked-measured-refit-replay/receipt.json` and `sample-XX.jpg` record both
+measured and locked H. Frozen incumbent
+is the sibling `incumbent/` with its receipt and overlays; raw historical
+diagnosis is the sibling `diagnosis/`. New scripts and artefacts remain
+outside Git. The comparison explicitly checks the raw fields excluding the
+selection flag, then independently checks selected H, source linkage and
+playback state. No threshold or model was changed to pass the comparison.
+
+Next dependency: [shuttle observation](shuttle-observation.md).
