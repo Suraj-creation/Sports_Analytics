@@ -1,0 +1,10 @@
+# Search and optimize under a fixed budget
+
+**Inputs.** Authorized proposal, pinned incumbent, declared active knobs and constraints, run budget, development labels and replay capability.
+
+1. Confirm that each knob is effective in the actual code path and can affect the target cluster. Record type, domain, dependency, invalidation boundary and per-trial cost. Reject out-of-range or inactive knobs. Pin selection policy, metric, threshold, seeds, sampler version and effective parameters in `search.yaml`. Start with the incumbent and seeded grid or random search; use a dedicated optimizer for justified larger spaces.
+2. Verify baseline reproducibility and no-change replay at the selected boundary. Lookback, lookahead, flush, scene/format resets and state must match. A downstream replay cannot recover data discarded before the cache. Key observations by upstream inputs/model/runtime/config/state and metrics additionally by predictions, labels, splits and scorer. Fall back to fresh execution when replay validity is unproved and an approved runner is available.
+3. Run each authorized candidate through the coordinator, with a stable trial ID, separate attempt ID, pinned effective config, budget reservation and immutable result. Account for failures. Keep wall/device time, resource and model-call costs distinct. Use protected-slice coverage and feasibility gates instead of hiding trade-offs in a single score. Enable pruning only after cheaper complete match groups preserve full-fidelity ordering and protected cases acceptably.
+4. Compare feasible candidates on the frozen validation rule. Record selection uncertainty, interactions and regressions. Stop on budget, declared target/plateau or insufficient evidence. No feasible candidate is an outcome. Reserve fresh confirmation and target-device measurement for the frozen challenger.
+
+**Output.** `search.yaml`, trial refs and `candidate.json` with exact hashes, selection rationale, evidence gaps and eligible modes if the project provides the runtime. Otherwise return the proposed search, information required and a blocked execution status.

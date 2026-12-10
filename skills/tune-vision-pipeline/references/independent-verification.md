@@ -1,0 +1,9 @@
+# Verify a frozen candidate
+
+**Inputs.** Exact incumbent and candidate, pinned policy and runner, approved evaluation data, device profile and project evidence.
+
+1. Verify identities and evidence lineage first. Freeze the candidate, incumbent, evaluator, policy, group assignments, protected slices, target workload and practical margin. Reproduce the incumbent when the claimed comparison needs it. Evaluate both on the same eligible groups. Keep the scorer and sealed labels under an independent identity. A fresh role can check reasoning; access isolation requires a real control.
+2. Apply deterministic matching, metric/coverage floors, critical regressions and paired group-level uncertainty defined before scoring. Record counts and undefined metrics. Check the targeted cluster, disconfirming case, held-good behavior and whole-stream false outputs. Distinguish trace or replay parity from deployment speed on the actual target. Inspect canonical source evidence and published UI behavior when relevant and authorized.
+3. Keep holdout feedback away from adaptive selection. Run the frozen confirmation according to its access budget; treat outcomes used to choose later changes as consumed for new confirmation. Recheck current authority before privileged evaluation and promotion. Report accepted, rejected or inconclusive with a binding to exact hashes. Missing label/device authority or insufficient independent groups can make claims inconclusive. Human approval and rollout are separate records.
+
+**Output.** Project-generated `verify.json` when that evaluator is available, plus evidence-backed recommendation. Static review and historical reports carry their corresponding claim scope. Never substitute a fixture, screenshot, agent agreement or retrospective score for sealed confirmation.
