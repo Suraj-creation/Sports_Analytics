@@ -1,0 +1,115 @@
+{
+  "source_sha256": "877c6d39d34ccfb302865ed44f7e08949b0f72be2833f71777066f837e6b8bd6",
+  "source_frame_index": 1200,
+  "source_pts": 614400,
+  "coordinate_frame": "native_pixels",
+  "physical_units": "metres",
+  "corners_xy": [
+    [
+      620.0,
+      455.0
+    ],
+    [
+      1291.0,
+      453.0
+    ],
+    [
+      1476.0,
+      983.0
+    ],
+    [
+      438.0,
+      986.0
+    ]
+  ],
+  "corner_order": [
+    "far_left",
+    "far_right",
+    "near_right",
+    "near_left"
+  ],
+  "manual_corner_estimated_error_px": 4,
+  "court_dimensions_metres": [
+    6.1,
+    13.4
+  ],
+  "pixels_to_ground_m": [
+    [
+      0.01720911246379215,
+      0.005898415194746083,
+      -13.353428641160598
+    ],
+    [
+      0.00022023196316054181,
+      0.07388782364036292,
+      -33.75550357352466
+    ],
+    [
+      6.133347912059396e-06,
+      0.001949559188017201,
+      1.0
+    ]
+  ],
+  "ground_m_to_pixels": [
+    [
+      58.16202434383514,
+      -13.29466005068302,
+      327.89449685122185
+    ],
+    [
+      -0.17789082341969267,
+      7.199054329277161,
+      240.63225172146113
+    ],
+    [
+      -9.919241308601701e-06,
+      -0.013953441737213898,
+      0.5288620916955191
+    ]
+  ],
+  "status": "single_visual_review_anchor",
+  "physical_basis": "flat regulation doubles court; only ground-plane positions",
+  "anchor_points_xy": [
+    [
+      620.0,
+      455.0
+    ],
+    [
+      1291.0,
+      453.0
+    ],
+    [
+      1476.0,
+      983.0
+    ],
+    [
+      438.0,
+      986.0
+    ],
+    [
+      574.0,
+      592.0
+    ],
+    [
+      1339.0,
+      591.0
+    ],
+    [
+      523.0,
+      744.0
+    ],
+    [
+      1398.0,
+      742.0
+    ],
+    [
+      956.0,
+      455.0
+    ],
+    [
+      957.0,
+      984.0
+    ]
+  ],
+  "eligibility": "proposals on unreviewed frames need pixel check; no 3D shuttle measurement"
+}

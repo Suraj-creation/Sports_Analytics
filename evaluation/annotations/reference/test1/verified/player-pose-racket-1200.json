@@ -1,0 +1,21 @@
+{
+ "frame_index":1200, "source_pts":614400,
+ "status":"single_visual_review_approximate",
+ "coordinate_space":"native_pixels_1920x1080",
+ "evidence":["review/pose-manual-far-1200.jpg","review/pose-manual-near-1200.jpg","dataset/frames/001/frame-001200.jpg"],
+ "anatomical_convention":"left/right are the player's anatomical sides. Null joint is not sufficiently observable. Silhouette polygons approximate boundaries; not pixel-perfect masks.",
+ "players":[
+  {"name":"An Se Young","court_side":"far","bbox_xyxy":[768,423,927,581],"bbox_uncertainty_px":6,
+   "visible_pose_joints_xy":{"nose":[827,443],"right_shoulder":[820,461],"left_shoulder":[852,447],"right_elbow":[801,490],"left_elbow":null,"right_wrist":[775,520],"left_wrist":null,"right_hip":[833,502],"left_hip":[865,502],"right_knee":[807,535],"left_knee":[887,525],"right_ankle":[790,561],"left_ankle":[906,531]},
+   "joint_uncertainty_px":8,"foot_contacts_xy":[[783,576],[921,541]],"foot_contact_status":"apparent_floor_support",
+   "body_outline_polygon_xy":[[815,427],[832,422],[842,438],[850,440],[864,441],[884,452],[884,461],[868,467],[868,497],[878,508],[900,527],[922,535],[926,543],[913,547],[893,537],[870,528],[846,516],[829,528],[811,546],[799,564],[796,575],[783,580],[768,576],[772,568],[786,562],[797,541],[807,519],[819,502],[815,476],[803,497],[787,517],[773,529],[768,526],[777,513],[793,490],[810,466],[815,451]],
+   "racket":{"head_center_xy":[735,557],"grip_xy":[774,522],"uncertainty_px":10,"visibility":"motion_blurred","head_polygon":null},
+   "observable_action":"extended forward-right lunge, racket reaching toward descending shuttle"},
+  {"name":"Ratchanok Intanon","court_side":"near","bbox_xyxy":[952,620,1063,892],"bbox_uncertainty_px":8,
+   "visible_pose_joints_xy":{"nose":null,"left_shoulder":[988,675],"right_shoulder":[1030,672],"left_elbow":[980,703],"right_elbow":[1046,705],"left_wrist":[960,714],"right_wrist":[1052,735],"left_hip":[997,766],"right_hip":[1034,765],"left_knee":[999,817],"right_knee":[1036,819],"left_ankle":[1008,867],"right_ankle":[1045,855]},
+   "joint_uncertainty_px":10,"foot_contacts_xy":[[1007,885]],"foot_contact_status":"left support apparent; right foot airborne/uncertain",
+   "body_outline_polygon_xy":[[991,628],[1006,620],[1018,631],[1018,650],[1012,658],[1033,665],[1042,676],[1051,695],[1060,716],[1060,737],[1050,743],[1046,722],[1043,710],[1039,704],[1045,744],[1043,772],[1042,796],[1045,824],[1054,852],[1052,875],[1043,883],[1039,863],[1034,839],[1026,815],[1022,788],[1013,789],[1006,815],[1012,847],[1017,872],[1011,888],[1001,892],[996,887],[1001,871],[997,842],[991,820],[989,796],[987,780],[981,766],[982,729],[979,707],[973,717],[958,721],[952,715],[964,710],[972,696],[977,679],[990,666],[996,658],[990,645]],
+   "racket":{"head_center_xy":null,"grip_xy":null,"visibility":"not_reliably_observable"},
+   "observable_action":"recovering toward center, back facing camera. No inference of internal emotion."}
+ ]
+}

@@ -1,0 +1,38 @@
+game,reference_rally,status,review_sheet,notes
+1,1,anchor_match,rally-review-00.jpg,Three court-view anchors consistent with expected player locations; contact timestamps not reviewed
+1,2,anchor_match,rally-review-00.jpg,Three anchors consistent; separate full rally contact review supersedes raw aligned timing
+1,5,anchor_match,rally-review-00.jpg,Three anchor poses and sides consistent
+1,6,anchor_match,rally-review-00.jpg,Three anchor poses and sides consistent
+1,7,anchor_match,rally-review-00.jpg,Three anchor poses and sides consistent
+1,8,anchor_match,rally-review-00.jpg,Three anchor poses and sides consistent
+1,10,anchor_match,rally-review-01.jpg,Three anchor poses and sides consistent
+1,11,partial,rally-review-01.jpg,First anchor close-up rather than court; remaining anchors plausible; exclude full rally from benchmark
+1,14,rejected,rally-review-01.jpg,Walking between points and no corroborating scoreboard; false match
+1,17,anchor_match,rally-review-01.jpg,Three anchor poses and sides consistent
+1,19,anchor_match,rally-review-01.jpg,Three anchor poses and sides consistent
+1,22,anchor_match,rally-review-01.jpg,Short rally plausible from all three anchors and score; temporal ambiguity remains
+1,23,anchor_match,rally-review-02.jpg,Three anchor poses and sides consistent
+1,25,anchor_match,rally-review-02.jpg,Three anchor poses and sides consistent
+1,29,partial,rally-review-02.jpg,Weak initial and middle position match; no verified contact times
+1,31,anchor_match,rally-review-02.jpg,Three anchor poses and sides consistent
+1,33,anchor_match,rally-review-02.jpg,Three anchor poses and sides consistent
+1,35,anchor_match,rally-review-02.jpg,Three anchor poses and sides plausible; contact times not verified
+1,39,partial,rally-review-03.jpg,Last anchor offset and short ambiguous rally; retain as proposal
+1,41,anchor_match,rally-review-03.jpg,Three anchor poses and sides consistent
+1,42,anchor_match,rally-review-03.jpg,Three anchor poses and sides consistent
+2,1,anchor_match,rally-review-03.jpg,Game switch and three distinctive anchor poses consistent despite invisible board
+2,4,anchor_match,rally-review-03.jpg,All three anchors and score consistent
+2,5,partial,rally-review-03.jpg,First anchor between points; last two plausible; no complete verified mapping
+2,7,anchor_match,rally-review-04.jpg,Three anchor poses and sides consistent
+2,13,anchor_match,rally-review-04.jpg,Three anchor poses and sides consistent
+2,17,anchor_match,rally-review-04.jpg,Three anchor poses and sides consistent
+2,19,anchor_match,rally-review-04.jpg,Three anchor poses and sides consistent; offset alternative close
+2,20,anchor_match,rally-review-04.jpg,Distinctive near player lunges in mid and last anchors
+2,21,anchor_match,rally-review-04.jpg,Three anchor poses and sides plausible with foot-coordinate error
+2,22,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,23,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,24,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,25,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,28,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,29,anchor_match,rally-review-05.jpg,Three anchor poses and sides consistent
+2,33,anchor_match,rally-review-06.jpg,Three anchor poses and sides consistent

@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "source_sha256": "877c6d39d34ccfb302865ed44f7e08949b0f72be2833f71777066f837e6b8bd6",
+  "source_bytes": 1026166541,
+  "native_resolution": [
+    1920,
+    1080
+  ],
+  "fps": [
+    30,
+    1
+  ],
+  "frame_count": 17268,
+  "source_clock": [
+    1,
+    15360
+  ],
+  "review_status": "pilot: source-bound single review and external human reference, not dual-adjudicated full-match gold",
+  "production_pipeline_used": false,
+  "coverage": "coverage.json",
+  "source_frame_manifest": "../dataset/manifest.json",
+  "proposal_pose_manifest": "../pose/manifest.json",
+  "direct_gold_eligibility": "only reviewed observations; second independent reviewer needed for final gold",
+  "source_frame_index_convention": "zero-based display order; exact source_pts authoritative",
+  "reference_license": "see ../reference/shuttleset/provenance.json",
+  "prohibitions": [
+    "no pretending absent/unobservable are negative labels",
+    "no physical shuttle speed from single uncalibrated view",
+    "no emotion inference",
+    "no reuse of tuned Test1 as an independent held-out match"
+  ]
+}

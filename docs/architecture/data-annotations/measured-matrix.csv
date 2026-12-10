@@ -1,0 +1,23 @@
+component,reference_population,observed_result,evidence_limit
+Source/canonical identity,exact rational PTS / complete source frames,17268,verified source/proxy media; no time offset fitted
+Court geometry,4 reviewed native-image corners,4.84 px mean error,single-frame approximate visual reference
+Court coverage,independent anchor pixel-match proposals,16941/16984,"diagnostic agreement, not fully reviewed court truth"
+Player detection,reviewed two boxes at frame 1200,"far: IoU 0.967, near: IoU 0.897",exact current detection freshness separately recorded
+Pose,23 manually visible COCO joints in one frame,17/23 within 10 px,single-frame sample only
+Player segmentation,no production instance mask in packet,N/A,not a measured failure rate
+Shuttle localization,44 directly reviewed visible positives,42/44 within 10 px; mean 2.59 px,3 ambiguous excluded; no unreviewed negatives
+Shuttle association,current observed association frames,0,association unavailable in this profile if no results; not localization recall
+Racket localization,far racket head at reviewed frame 1200,not detected,raw current ellipse only; no dense racket truth
+Contact timing,"13 reviewed impacts, ±3 frames","10 TP, 6 FP, 3 FN; F1 69.0%",kinematic candidate event evaluation; physical confirmed separately
+Shot class,known native12 families of matched contacts ±3 frames,0/10 correct; 0 resolved,unknown is an abstention and not correct
+Named hitter,independent named episode mapping,N/A,no roster binding; track/slot not person identity
+Rally boundary,one fully reviewed active interval,best IoU 44.2%; 2 overlaps,last contact and terminal floor touch separate
+Point outcome,reviewed rally; predicted overlapping rally point events,0,named winner/point evaluation unavailable if no binding; no invented score
+Scoreboard OCR,direct representative frames with emitted reading,0/0,"no overlap is N/A, not 0% accuracy"
+Scoreboard OCR diagnostic,emitted reads at appearance-propagated stable frames,241/241; 100.0%,not independently adjudicated per-frame labels
+Score state coverage,reviewed representative appearance clusters,34/56,correct read within independently propagated cluster; not score transition accuracy
+Reviewed rally score update,source-visible 0:1 → 1:1 interval,False,raw named score read within source interval plus one configured sampling period; not accepted point
+External human stroke anchors,"approximate timed anchors, ±10 frames",234/362; recall 64.6%,external alignment diagnostic; unmatched predictions not false positives
+Movement proxy agreement,unique current person detection vs independent model pose-foot proposal,4702/17799; 0.68 m mean,not actual physical speed or verified body ground point
+True shuttle/player 3D speed,no calibrated independent 3D or speed truth,N/A,cannot measure from this pilot
+Offline end-to-end runtime,17268 processed frames,7.36 fps; 2344.64 s,"CPU-dev only, not real-time capture latency"

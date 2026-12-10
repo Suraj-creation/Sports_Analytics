@@ -1,0 +1,6 @@
+# Frozen annotation records must survive Git checkout byte-for-byte.
+*.csv -text whitespace=cr-at-eol
+*.json -text
+LICENSE -text
+*.sha256 -text
+SHA256SUMS -text

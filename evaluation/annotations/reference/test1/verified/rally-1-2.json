@@ -1,0 +1,18 @@
+{
+  "game": 1, "reference_rally": 2,
+  "status": "single_visual_review_with_independent_external_corroboration",
+  "serve_contact_interval_frames": [831, 833],
+  "last_racket_contact_interval_frames": [1231, 1232],
+  "net_collision_interval_frames": [1233, 1235],
+  "terminal_floor_contact_interval_frames": [1250, 1251],
+  "landing_xy_px_approx": [769, 663],
+  "landing_uncertainty_px": 6,
+  "rally_end_rule": "first terminal floor touch on striker side after net fault, not last racket contact or scoreboard change",
+  "winner": "An Se Young", "winner_evidence": "Shuttle returns to Intanon side following net contact; source scoreboard advances An from 0 to 1; ShuttleSet final stroke outcome corroborates",
+  "pre_score": [0, 1], "post_score": [1, 1],
+  "last_stable_prior_score_frame": 1317, "first_stable_new_score_frame": 1328,
+  "score_transition_interval_frames": [1318, 1328],
+  "evidence": ["review/rally-1-2-contacts", "review/contact-1194-1205.jpg", "review/contact-1229-1240.jpg", "review/rally-1-2-landing.jpg", "scoreboard/clusters-00.jpg"],
+  "shot_type_provenance": "ShuttleSet human ontology; each source stroke visually reviewed for action/flight consistency, distinctions among fine subtypes have not been dual-adjudicated",
+  "uncertainty": "30 fps presentation frames can contain repeated source images; no subframe precision or exact impact instant is asserted"
+}

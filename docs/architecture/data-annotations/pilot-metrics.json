@@ -1,0 +1,103 @@
+{
+  "status": "pilot QA, not production pipeline benchmark or final gold",
+  "shuttle_heuristic": {
+    "eligible_visible_frames": 44,
+    "ambiguous_excluded_frames": 3,
+    "no_proposal_frames": 6,
+    "rank1_localization_recall": {
+      "5": 0.4090909090909091,
+      "10": 0.4090909090909091,
+      "20": 0.4090909090909091
+    },
+    "any_candidate_recall_upper_bound": {
+      "5": 0.8181818181818182,
+      "10": 0.8181818181818182,
+      "20": 0.8181818181818182
+    },
+    "rank1_median_error_px": 82.82040939179726,
+    "scope": "reviewed visible sample; no true-negative/false-positive estimate over unreviewed frames; wide blur uncertainty retained"
+  },
+  "pose_and_segmentation_at_single_reviewed_frame": [
+    {
+      "name": "An Se Young",
+      "frame_index": 1200,
+      "bbox_iou": 0.957282000153386,
+      "mask_iou_approx": 0.7483337163870375,
+      "joint_count": 11,
+      "pck_at_10px": 1.0,
+      "mean_joint_error_px": 5.273192812055721
+    },
+    {
+      "name": "Ratchanok Intanon",
+      "frame_index": 1200,
+      "bbox_iou": 0.8888888888888888,
+      "mask_iou_approx": 0.7918990518683771,
+      "joint_count": 12,
+      "pck_at_10px": 0.75,
+      "mean_joint_error_px": 8.575590852511615
+    }
+  ],
+  "external_timestamp_alignment_QA": {
+    "reviewed_contacts": 13,
+    "mean_error_to_review_interval_frames": 4.6923076923076925,
+    "mean_error_to_review_interval_ms": 156.4102564102564,
+    "max_error_to_review_interval_frames": 9,
+    "one_to_one_timing_metrics": {
+      "0": {
+        "tp": 0,
+        "fp": 13,
+        "fn": 13,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mae_frames": null
+      },
+      "1": {
+        "tp": 0,
+        "fp": 13,
+        "fn": 13,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mae_frames": null
+      },
+      "2": {
+        "tp": 2,
+        "fp": 11,
+        "fn": 11,
+        "precision": 0.15384615384615385,
+        "recall": 0.15384615384615385,
+        "f1": 0.15384615384615385,
+        "mae_frames": 2.0
+      },
+      "3": {
+        "tp": 3,
+        "fp": 10,
+        "fn": 10,
+        "precision": 0.23076923076923078,
+        "recall": 0.23076923076923078,
+        "f1": 0.23076923076923078,
+        "mae_frames": 2.3333333333333335
+      },
+      "6": {
+        "tp": 11,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.8461538461538461,
+        "recall": 0.8461538461538461,
+        "f1": 0.8461538461538461,
+        "mae_frames": 4.090909090909091
+      },
+      "10": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mae_frames": 4.6923076923076925
+      }
+    },
+    "explanation": "unaltered external alignment compared to source-reviewed contact intervals. These are not independent match detector metrics."
+  }
+}
