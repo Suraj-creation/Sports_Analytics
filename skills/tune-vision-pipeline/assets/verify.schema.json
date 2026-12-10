@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tune-vision-pipeline:verify:1",
+  "title": "Frozen vision candidate evaluation",
+  "type": "object",
+  "required": [
+    "schema_version", "binding", "verdict", "reason", "primary",
+    "target_cluster", "protected_gates", "holdout"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "binding": {
+      "type": "object",
+      "required": ["incumbent_sha256", "challenger_sha256", "policy_sha256", "cohort_sha256"],
+      "properties": {
+        "incumbent_sha256": { "$ref": "#/$defs/digest" },
+        "challenger_sha256": { "$ref": "#/$defs/digest" },
+        "policy_sha256": { "$ref": "#/$defs/digest" },
+        "cohort_sha256": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "verdict": { "enum": ["accepted", "rejected", "inconclusive"] },
+    "reason": { "$ref": "#/$defs/text" },
+    "primary": {
+      "type": "object",
+      "required": [
+        "metric", "delta", "minimum_worthwhile_gain", "independent_groups",
+        "incumbent_denominator", "challenger_denominator", "confidence_interval"
+      ],
+      "properties": {
+        "metric": { "$ref": "#/$defs/text" },
+        "delta": { "type": ["number", "null"] },
+        "minimum_worthwhile_gain": { "type": "number", "minimum": 0 },
+        "independent_groups": { "$ref": "#/$defs/count" },
+        "incumbent_denominator": { "$ref": "#/$defs/denominator" },
+        "challenger_denominator": { "$ref": "#/$defs/denominator" },
+        "confidence_interval": {
+          "oneOf": [
+            { "$ref": "#/$defs/interval" },
+            { "type": "null" }
+          ]
+        },
+        "interval_unavailable_reason": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "confidence_interval": { "type": "null" } } },
+      "then": { "required": ["interval_unavailable_reason"] }
+    },
+    "target_cluster": {
+      "type": "object",
+      "required": [
+        "id", "metric", "delta", "independent_groups", "incumbent_denominator",
+        "challenger_denominator", "disconfirming_check", "status", "reason"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "metric": { "$ref": "#/$defs/text" },
+        "delta": { "type": ["number", "null"] },
+        "independent_groups": { "$ref": "#/$defs/count" },
+        "incumbent_denominator": { "$ref": "#/$defs/denominator" },
+        "challenger_denominator": { "$ref": "#/$defs/denominator" },
+        "disconfirming_check": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/gateStatus" },
+        "reason": { "$ref": "#/$defs/text" }
+      }
+    },
+    "protected_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "reason"],
+        "properties": {
+          "id": { "$ref": "#/$defs/text" },
+          "status": { "$ref": "#/$defs/gateStatus" },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "required": ["ledger_ref", "query_cap", "queries_used", "request_id"],
+      "properties": {
+        "ledger_ref": { "$ref": "#/$defs/text" },
+        "query_cap": { "$ref": "#/$defs/count" },
+        "queries_used": { "$ref": "#/$defs/count" },
+        "request_id": { "type": ["string", "null"], "minLength": 1 }
+      }
+    }
+  },
+  "if": { "properties": { "verdict": { "const": "accepted" } } },
+  "then": {
+    "properties": {
+      "primary": {
+        "properties": {
+          "delta": { "type": "number" },
+          "independent_groups": { "minimum": 2 },
+          "confidence_interval": { "$ref": "#/$defs/interval" }
+        }
+      },
+      "target_cluster": {
+        "properties": {
+          "delta": { "type": "number" },
+          "status": { "const": "passed" }
+        }
+      },
+      "protected_gates": {
+        "minItems": 1,
+        "items": { "properties": { "status": { "const": "passed" } } }
+      },
+      "holdout": {
+        "properties": {
+          "query_cap": { "minimum": 1 },
+          "queries_used": { "minimum": 1 },
+          "request_id": { "$ref": "#/$defs/text" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "count": { "type": "integer", "minimum": 0 },
+    "denominator": { "type": ["number", "null"], "minimum": 0 },
+    "gateStatus": { "enum": ["passed", "failed", "insufficient_evidence"] },
+    "interval": {
+      "type": "object",
+      "required": ["lower", "upper", "level", "method", "unit"],
+      "properties": {
+        "lower": { "type": "number" },
+        "upper": { "type": "number" },
+        "level": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "method": { "$ref": "#/$defs/text" },
+        "unit": { "$ref": "#/$defs/text" },
+        "construction": { "$ref": "#/$defs/text" },
+        "replicates": { "type": "integer", "minimum": 1 },
+        "seed": { "$ref": "#/$defs/count" }
+      },
+      "if": { "properties": { "method": { "const": "paired_group_bootstrap" } } },
+      "then": { "required": ["construction", "replicates", "seed"] }
+    }
+  }
+}

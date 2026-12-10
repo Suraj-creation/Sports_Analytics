@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tune-vision-pipeline:handoff:1",
+  "title": "Vision pipeline engineering handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "message_id", "run_id", "task_id", "task_revision",
+    "attempt_id", "sender", "recipient", "kind", "objective", "current_understanding",
+    "evidence_refs", "confidence_basis", "artifact_refs", "recommended_next"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "message_id": { "$ref": "#/$defs/identifier" },
+    "in_reply_to": { "$ref": "#/$defs/identifier" },
+    "run_id": { "$ref": "#/$defs/identifier" },
+    "task_id": { "$ref": "#/$defs/identifier" },
+    "task_revision": { "type": "integer", "minimum": 1 },
+    "attempt_id": { "$ref": "#/$defs/identifier" },
+    "sender": { "$ref": "#/$defs/identifier" },
+    "recipient": { "$ref": "#/$defs/identifier" },
+    "kind": {
+      "enum": [
+        "assigned", "started", "finding", "blocked", "request", "checkpoint",
+        "redirected", "superseded", "result", "acknowledged"
+      ]
+    },
+    "objective": { "$ref": "#/$defs/text" },
+    "current_understanding": { "$ref": "#/$defs/text" },
+    "finding": { "$ref": "#/$defs/text" },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/reference" }
+    },
+    "confidence_basis": { "$ref": "#/$defs/text" },
+    "uncertainty": { "$ref": "#/$defs/text" },
+    "blocker_or_request": { "$ref": "#/$defs/text" },
+    "requested_direction": { "$ref": "#/$defs/text" },
+    "artifact_refs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/reference" }
+    },
+    "recommended_next": { "$ref": "#/$defs/text" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "finding" } } },
+      "then": { "required": ["finding"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["blocked", "request"] } } },
+      "then": { "required": ["blocker_or_request"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "redirected" } } },
+      "then": { "required": ["requested_direction"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "acknowledged" } } },
+      "then": { "required": ["in_reply_to"] }
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$"
+    },
+    "text": { "type": "string", "minLength": 1 },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri", "access_scope"],
+      "properties": {
+        "uri": { "$ref": "#/$defs/text" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "access_scope": { "enum": ["public", "project", "restricted"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "access_scope": { "enum": ["project", "restricted"] } } },
+          "then": { "required": ["sha256"] }
+        }
+      ]
+    }
+  }
+}

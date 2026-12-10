@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tune Vision Pipeline"
+  short_description: "Diagnose, tune, and verify vision pipelines"
+  default_prompt: "Use $tune-vision-pipeline to trace a pipeline failure, identify what evidence is missing, and propose a controlled experiment."

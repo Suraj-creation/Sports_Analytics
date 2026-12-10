@@ -94,6 +94,20 @@ handoff. Verify the digest of any scoped uncommitted patch. Commit or push
 only with explicit authorization. Preserve other worktrees, untracked files,
 production sessions, accepted evidence and model assets.
 
+## Windows UI-only tasks
+
+For owner-directed Windows UI-only tasks, stay in the designated local checkout,
+preserve unrelated changes, and report unchecked behavior. This scope excludes
+tests, pipeline execution, media processing, model installation, backend startup
+and remote runtime access. The GPU workflow below applies to separately
+authorized pipeline tasks.
+
+## Tune Vision Pipeline
+
+Install the complete [skill package](skills/tune-vision-pipeline/README.md)
+from main on the designated host. Its specialist references load through
+the single skill entry point. Follow the task scope before running diagnostics.
+
 ## Runtime
 
 Use the configured private GPU SSH alias with strict host-key checking and

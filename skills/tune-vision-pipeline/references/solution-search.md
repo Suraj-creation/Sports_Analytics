@@ -1,0 +1,16 @@
+# Search and optimize under a fixed budget
+
+**Inputs.** Authorized proposal, pinned incumbent, declared active knobs and constraints, run budget, development labels and replay capability.
+
+1. Check [pilot feasibility](pilot-feasibility.md) and accept only a traced Tier A proposal. Confirm that each knob is effective in the actual path and reaches the target cluster. Record type, domain, dependency, invalidation boundary and per-trial cost. Pin selection policy, metric, threshold, seeds, sampler version and effective parameters in `search.yaml`. Start with the incumbent and seeded grid or random search at full fidelity.
+2. Start at the latest replayable boundary that can actually affect the diagnosed failure. Keep upstream artifacts and the initial state pinned, and move upstream when a downstream setting cannot affect the failure. Verify no-change replay for ordered outputs, coverage and initial state, including lookback, lookahead, flush and scene/format resets. Lowering a threshold requires evidence from before the stage discarded candidates. Key observations by upstream inputs/model/runtime/config/state and metrics additionally by predictions, labels, splits and scorer. Use an authorized fresh run when equivalence is unproved.
+3. Run each authorized candidate through the coordinator, with a stable trial ID, separate attempt ID, pinned effective config, budget reservation and immutable result. Account for failures. Keep wall/device time, resource and model-call costs distinct. Use protected-slice coverage and feasibility gates. Leave a refinement or model replacement in its approved tier.
+4. Compare feasible candidates on the frozen validation rule. Record selection uncertainty, interactions and regressions. Stop on budget, declared target/plateau or insufficient evidence. No feasible candidate is an outcome. Reserve fresh confirmation and target-device measurement for the frozen challenger.
+
+**Output.** `search.yaml`, trial refs and `candidate.json` with exact hashes, selection rationale, evidence gaps and eligible modes if the project provides the runtime. Otherwise return the proposed search, information required and a blocked execution status.
+
+## Enable pruning only after checking fidelity
+
+Prefer fixed nested sets of complete development match groups with protected slices and full temporal context. Compare cheap and full runs on the incumbent and representative, already fully evaluated candidates. Predeclare what agreement suffices, including retention of the full-fidelity shortlist and known-good behavior in protected slices. Record measured savings and periodically run a sample of pruned candidates at full fidelity to catch rank reversals. Keep bounded full-fidelity search when the corpus or evidence is too small for that check. Use Optuna or another optimizer only when its observed capabilities match the objective. If using Optuna's built-in intermediate pruning, use a supported scalar only for screening and apply independent quality, coverage and resource gates before selection.
+
+[Hyperband](https://www.jmlr.org/papers/v18/16-558.html) · [Optuna trial API](https://optuna.readthedocs.io/en/stable/reference/generated/optuna.trial.Trial.html)
