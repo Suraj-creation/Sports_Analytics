@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031410">
+  <meta name="description" content="Explore Rally, a computer vision platform for searching and understanding video, starting with badminton.">
+  <meta property="og:title" content="Vision in motion · Rally">
+  <meta property="og:description" content="Explore Rally, a computer vision platform for searching and understanding video, starting with badminton.">
+  <meta property="og:type" content="website">
+  <title>Vision in motion · Rally</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/rally-favicon.svg">
+  <link rel="preload" href="./assets/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/styles.css">
+  
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body id="top" class="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast dark-surface">
+    <div class="wrap mast-row">
+      <a class="brand" href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="112" height="44"></a>
+      <nav class="wide-nav" aria-label="Main">
+        <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+      </nav>
+      <a class="demo-link" href="./analytics.html">Try the demo <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+      <details class="mobile-nav">
+        <summary aria-label="Site menu"><span></span><span></span></summary>
+        <nav aria-label="Mobile">
+          <a href="./index.html">Home</a>
+          <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+          <a href="./analytics.html">Interactive demo</a>
+          <a href="./data.html">Data &amp; privacy</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    <section class="opening dark-surface" data-view="pose" aria-labelledby="headline">
+      <div class="plate">
+        <img class="player" fetchpriority="high" src="./assets/flight.png" width="1672" height="941" alt="Illustration of a badminton player arching back to strike, with a lime streak trailing his arm.">
+        <svg class="trace" viewBox="0 0 1672 941" aria-hidden="true">
+          <g class="limbs">
+            <path d="M709 653 880 578 1054 473 1296 427 1481 463 1424 352"/>
+            <path d="M1054 473 1097 725 1249 763 1296 427 M1097 725 966 893"/>
+          </g>
+          <g class="joints">
+            <circle cx="709" cy="653" r="6"/><circle cx="880" cy="578" r="6"/>
+            <circle cx="1054" cy="473" r="6"/><circle cx="1296" cy="427" r="6"/>
+            <circle cx="1481" cy="463" r="6"/><circle cx="1424" cy="352" r="6"/>
+            <circle cx="1097" cy="725" r="6"/><circle cx="1249" cy="763" r="6"/>
+            <circle cx="966" cy="893" r="6"/>
+          </g>
+          <g class="locator">
+            <circle cx="880" cy="578" r="15"/><circle cx="1424" cy="352" r="15"/>
+            <path d="M868 568 806 506h-80M1438 345l64-41h89"/>
+          </g>
+          <g class="joint-labels"><text x="728" y="493">Elbow</text><text x="1512" y="292">Wrist</text></g>
+        </svg>
+        <canvas class="bird" width="900" height="900" aria-hidden="true"></canvas>
+      </div>
+      <div class="wrap opening-body">
+        <div class="hero-words">
+          <h1 id="headline"><span>Vision in</span> motion.</h1>
+          <p>We’re building a computer vision platform for video. Start with badminton and explore rallies, shots and movement.</p>
+          <a class="button button-lime" href="#platform">Explore the platform <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+        </div>
+      </div>
+      <div class="orbit" hidden>
+        <label for="angle">Rotate shuttle</label>
+        <input type="range" id="angle" min="-180" max="180" value="0" aria-valuetext="0 degrees">
+      </div>
+      <div class="wrap plate-foot">
+        <p id="plate-note" aria-live="polite">Badminton · Illustrated pose</p>
+        <div class="modes" role="group" aria-label="View the illustrated study" hidden>
+          <button data-view-choice="image" aria-pressed="false">Image</button>
+          <button data-view-choice="pose" aria-pressed="true">Pose</button>
+          <button data-view-choice="shuttle" aria-pressed="false">3D shuttle</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap story" id="platform">
+      <div class="spread">
+        <h2>The rally you<br>remember.</h2>
+        <div class="prose">
+          <p class="lead">You remember reaching the shuttle inches above the floor. Where was that moment in an hour of video?</p>
+          <p>Rally organises a recording into exchanges you can revisit. A coach can look at the shot before a late recovery. A player can keep a favourite return, whoever won the point.</p>
+          <a class="line-link" href="./badminton.html">Rally for badminton</a>
+        </div>
+      </div>
+      <figure class="sequence">
+        <img src="./assets/sequence.png" width="1672" height="941" loading="lazy" alt="Three illustrated phases of a player moving from ready position into a low forehand lunge.">
+        <figcaption>Forecourt recovery · Illustrated sequence</figcaption>
+      </figure>
+    </section>
+
+    <section class="example">
+      <div class="section wrap duo">
+        <figure class="capture" id="highlight">
+          <img src="./assets/highlight.jpg" alt="Rally of the Match in the Rally app. An illustrated court links 28 shots to rally 18." width="541" height="584" loading="lazy">
+          <figcaption>Rally app · Synthetic doubles example · <a href="./assets/highlight.jpg">Full screenshot</a></figcaption>
+        </figure>
+        <div class="prose">
+          <h2>Why this<br>highlight?</h2>
+          <p class="lead">Rally 18 had 28 shots, the most in the app’s 40-rally example.</p>
+          <p>The count includes everyone on court. The example shows the sequence without giving one player credit for all 28 shots.</p>
+          <p>Try the same question on a separate six-rally sample. Open the rally with the most shots to see which shots still need a label.</p>
+          <a class="button button-forest" href="./analytics.html">Explore the sample</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="horizon dark-surface">
+      <div class="wrap section">
+        <div class="spread">
+          <h2>Beyond<br>badminton.</h2>
+          <div class="prose">
+            <p class="lead">When did the runner leave the blocks? Which part reached inspection first?</p>
+            <p>Those are questions we want Rally to answer in the future. Each setting needs its own definition of an event and a way to check it against the recording.</p>
+            <a class="line-link" href="./vision.html">How vision analytics works</a>
+          </div>
+        </div>
+      </div>
+      <figure class="wide-photo"><img src="./assets/track.png" width="1672" height="941" loading="lazy" alt="An illustrated sprinter moving through streaks of trackside light."></figure>
+    </section>
+    <section class="wrap section closing">
+      <h2>What would you<br>look for?</h2>
+      <a href="./brief.html" class="button button-forest">Start a project brief</a>
+    </section>
+  </main>
+  <footer class="dark-surface end">
+    <div class="wrap">
+      <div class="end-row">
+        <a href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="132" height="51"></a>
+        <nav aria-label="Footer">
+          <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+          <a href="./analytics.html">Demo</a>
+        </nav>
+      </div>
+      <div class="end-note">
+        <span>© <span id="current-year">2026</span> Rally</span>
+        <a href="./data.html">Data, image credits &amp; privacy</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

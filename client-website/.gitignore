@@ -1,0 +1,10 @@
+dist/
+.100x/
+.taste-skill/
+.dist-build-*/
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

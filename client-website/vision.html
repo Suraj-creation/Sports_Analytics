@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031410">
+  <meta name="description" content="Switch between a source image, pose estimates and illustrated movement. Explore how video evidence could travel beyond sport.">
+  <meta property="og:title" content="Vision analytics · Rally">
+  <meta property="og:description" content="Switch between a source image, pose estimates and illustrated movement. Explore how video evidence could travel beyond sport.">
+  <meta property="og:type" content="website">
+  <title>Vision analytics · Rally</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/rally-favicon.svg">
+  <link rel="preload" href="./assets/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/studies.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body id="top" class="vision">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast dark-surface">
+    <div class="wrap mast-row">
+      <a class="brand" href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="112" height="44"></a>
+      <nav class="wide-nav" aria-label="Main">
+        <a href="./vision.html" aria-current="page">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+      </nav>
+      <a class="demo-link" href="./analytics.html">Try the demo <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+      <details class="mobile-nav">
+        <summary aria-label="Site menu"><span></span><span></span></summary>
+        <nav aria-label="Mobile">
+          <a href="./index.html">Home</a>
+          <a href="./vision.html" aria-current="page">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+          <a href="./analytics.html">Interactive demo</a>
+          <a href="./data.html">Data &amp; privacy</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    <section class="dark-surface vision-intro" id="experience">
+      <div class="wrap section">
+        <div class="spread">
+          <h1>Vision<br>analytics.</h1>
+          <div class="prose">
+            <p class="lead">What can you tell from a single frame?</p>
+            <p>Choose a scene and compare the pose layer with the original image. The dots mark where a model placed the player’s joints. To tell whether the racket met the shuttle, we’d need the frames on either side.</p>
+          </div>
+        </div>
+      <div class="evidence-workspace" data-ui>
+        <div class="workspace-bar"><span><img src="./assets/brand/rally-symbol-lime.svg" width="20" height="20" alt=""> Evidence explorer</span><span class="sample-label">Illustrative experience</span></div>
+        <div class="workspace-grid">
+          <div class="source-workspace">
+            <div class="scene-controls" aria-label="Choose a scene"><button data-scene-select="overhead" aria-pressed="true" disabled>Overhead preparation</button><button data-scene-select="net" aria-pressed="false" disabled>Net recovery</button></div>
+            <div class="pose-stage explorer-stage" data-scene="overhead">
+              <img id="explorer-image" src="./assets/contact.webp" alt="A badminton player prepares an overhead shot." width="1672" height="941" fetchpriority="high">
+              <svg class="pose-svg" viewBox="0 0 1672 941" aria-hidden="true"></svg>
+              <svg id="movement-layer" class="movement-svg" viewBox="0 0 1672 941" aria-hidden="true" hidden><path d="M1310 850Q1170 840 1120 780T1200 730"/><circle cx="1200" cy="730" r="12"/></svg>
+              <div id="event-layer" class="event-annotation" hidden><span>Candidate contact window</span><small>Requires temporal footage and review</small></div>
+              <span id="landmark-readout" class="landmark-readout">2D pose estimate</span>
+            </div>
+            <div class="layer-controls" aria-label="Choose an evidence layer"><button data-evidence-layer="source" aria-pressed="false" disabled>Source</button><button data-evidence-layer="pose" aria-pressed="true" disabled>Pose estimate</button><button data-evidence-layer="movement" aria-pressed="false" disabled>Movement</button><button data-evidence-layer="events" aria-pressed="false" disabled>Events</button></div>
+            <p id="layer-explanation" class="layer-explanation">Estimated landmarks locate joints in this image. They do not measure physical speed or technique quality.</p>
+          </div>
+          <aside class="observation-panel"><span id="observation-status" class="data-state">Estimated observation</span><h3 id="observation-heading">A position in context.</h3><p id="observation-body">Look beyond the contact. An estimated shoulder, hip or ankle position is a starting point for review.</p>
+            <dl class="observation-facts"><div><dt>Scene</dt><dd id="observation-source">Overhead preparation</dd></div><div><dt>Record type</dt><dd>Separate visual study</dd></div><div><dt>Coordinates</dt><dd>2D image space</dd></div></dl>
+            <div class="court-preview"><svg viewBox="0 0 180 330" role="img" aria-label="Illustrative movement on a badminton court, not measured positions"><g class="court-lines"><path d="M24 15h132v290H24zM34 15v290M146 15v290M24 160h132M24 117h132M24 203h132M24 31h132M24 289h132M90 15v102M90 203v102"/></g><path class="court-trail" d="M125 266Q139 232 108 224T87 250"/><circle class="court-point" cx="87" cy="250" r="5"/></svg><span>Qualitative movement study<br> Illustrative court positions</span></div>
+            <button id="inspect-source" class="text-link" disabled>View original image</button>
+          </aside>
+        </div>
+        <div class="workspace-note"><p>Pose: estimated from generated images. Movement and event layers: illustrative concepts.</p><button data-toggle-notes="pose-notes" aria-expanded="false" disabled>How to read this</button></div>
+        <div id="pose-notes" class="inline-notes" hidden>The pose layer uses saved estimates from YOLO11n-pose with 17 possible body landmarks. Points below 0.35 confidence are omitted. Single-image estimates are uncertain and do not validate a stroke or a biomechanical claim. These generated stills are independent of the six-rally sample on the demo page.</div>
+      </div>
+      <noscript><p>Enable JavaScript to compare scenes and inspect the layers.</p></noscript>
+      </div>
+    </section>
+    <section class="wrap section spread method">
+      <h2>From frames<br>to answers.</h2>
+      <div class="prose">
+        <h3>Find a player</h3>
+        <p>A camera records a position at a particular instant. A tracker connects positions across frames. If two players cross, the track can switch people. Their identities may need review.</p>
+        <h3>Look for the exchange</h3>
+        <p>A change in shuttle direction near a racket can suggest contact. The surrounding frames help separate a stroke from a miss, a replay or someone on the next court.</p>
+        <h3>Count what qualifies</h3>
+        <p>In our six-rally sample, 54 possible strokes fall inside the rallies. Eight have no shot label. They still count toward rally length, and you can find every one in the record.</p>
+        <a class="line-link" href="./analytics.html#investigation">Ask about the six rallies</a>
+      </div>
+    </section>
+    <section class="dark-surface future" id="platform">
+      <div class="wrap section">
+        <div class="spread">
+          <h2>How the rules<br>change.</h2>
+          <p class="lead">A video timeline can travel from one sport to another. The meaning of a play has to come from the people who know that sport.</p>
+        </div>
+      <div class="platform-film"><div class="film-frame">
+        <video id="tracking-film" muted playsinline preload="none" width="854" height="480"
+          data-optional-clip="./assets/tracking-reference.mp4" poster="./assets/tracking-poster.webp"
+          aria-label="Basketball reference with existing tracking marks" aria-describedby="film-caption">
+          <p>Your browser cannot play this reference video.</p>
+        </video>
+      </div>
+        <div class="film-context"><div><h3>Basketball tracking</h3></div><div><p id="film-caption" class="film-caption">The tracking marks came with this reference clip. Building a basketball version of Rally would require new rules for passes, possession and scoring.</p><div class="film-chapters" aria-label="Seek within the reference film"><button data-film-time="0" disabled><span>00:00</span> Source view</button><button data-film-time="5" disabled><span>00:05</span> Tracking view</button><button data-film-time="11" disabled><span>00:11</span> Follow the play</button></div><p id="film-status" class="film-status" role="status">Basketball reference · Enable JavaScript for playback.</p></div></div>
+      </div>
+      <div class="domain-controls" aria-label="Explore the platform direction"><button data-domain="badminton" aria-pressed="true" disabled><span>First application</span>Badminton</button><button data-domain="sports" aria-pressed="false" disabled><span>Future direction</span>Other sports</button><button data-domain="workflows" aria-pressed="false" disabled><span>Future applications</span>Beyond sport</button></div>
+      <p id="domain-description" class="domain-description" aria-live="polite">Badminton provides the first concrete language: courts, exchanges, candidate strokes, rally boundaries and match context.<span>Each observation still needs suitable footage, explicit scope and reviewable evidence.</span></p>
+      </div>
+    </section>
+    <section class="example">
+      <div class="wrap section duo">
+        <figure><img src="./assets/line.png" width="1536" height="1024" loading="lazy" alt="Concept illustration of bearings passing a camera on a production line."><figcaption>Inspection station · Future concept</figcaption></figure>
+        <div class="prose">
+          <h2>Off the court.</h2>
+          <p class="lead">Imagine asking when a bearing passed an inspection camera, then opening the exact frames for review.</p>
+          <p>The time and the images could share a record. Deciding whether a part meets a tolerance would need a calibrated view, a specification and a separate validation process. Industrial inspection is a research direction for Rally.</p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap section closing">
+      <h2>Have a use case<br>in mind?</h2>
+      <a href="./brief.html" class="button button-forest">Outline the question</a>
+    </section>
+  </main>
+  <footer class="dark-surface end">
+    <div class="wrap">
+      <div class="end-row">
+        <a href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="132" height="51"></a>
+        <nav aria-label="Footer">
+          <a href="./vision.html" aria-current="page">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html">Start a brief</a>
+          <a href="./analytics.html">Demo</a>
+        </nav>
+      </div>
+      <div class="end-note">
+        <span>© <span id="current-year">2026</span> Rally</span>
+        <a href="./data.html">Data, image credits &amp; privacy</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
