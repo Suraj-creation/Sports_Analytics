@@ -1,69 +1,129 @@
-import { setupDemo } from './demo.js';
-import { setupBrief } from './brief.js';
-import { siteConfig } from './site-config.js';
-
-document.querySelectorAll('[data-brand]').forEach(node => {
-  node.textContent = node.classList.contains('footer-wordmark') || node.closest('.brand') ? siteConfig.wordmark : siteConfig.name;
-});
-document.title = `${siteConfig.name} — Your game. Seen clearly.`;
-document.querySelector('.brand').setAttribute('aria-label', siteConfig.name + ' home');
-document.querySelector('.footer-wordmark').setAttribute('aria-label', siteConfig.name);
-document.querySelector('#current-year').textContent = String(new Date().getFullYear());
-setupDemo();
-setupBrief();
-
-const audiences = {
-  players: { title: 'A closer look at your game.', body: 'Find an exchange worth revisiting, explore the context around a shot, or follow your matches over time. Choose the depth that feels useful.', status: 'Player experience' },
-  coaches: { title: 'A shared starting point for review.', body: 'Relevant clips, event context and defined observations can help frame a useful conversation. Dedicated coach workspaces and athlete permissions are development directions.', status: 'Development direction · coach workflows' },
-  venues: { title: 'Make more of the court experience.', body: 'Explore how recorded court video could become a useful service for your players. Venue installations, camera compatibility and commercial workflows need to be assessed together.', status: 'Development direction · venue operations' },
+// Keep links to the original one-page site usable on a subpath.
+const previousSections = {
+  '#experience':'./vision.html#experience',
+  '#analytics':'./analytics.html#analytics',
+  '#conversation':'./brief.html#conversation',
+  '#investigation':'./analytics.html#investigation'
 };
-document.querySelectorAll('[data-audience]').forEach(button => {
-  button.disabled = false;
-  button.addEventListener('click', () => {
-    const audience = audiences[button.dataset.audience];
-    document.querySelector('#audience-subtitle').textContent = audience.title;
-    document.querySelector('#audience-body').textContent = audience.body;
-    document.querySelector('#audience-status').textContent = audience.status;
-    document.querySelectorAll('[data-audience]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  });
-});
-const domains = {
-  badminton: 'Small, fast objects. Continuous movement. Meaningful court geometry. Badminton makes the foundation earn its understanding of the real world.',
-  sports: 'Future direction. Other sports may reuse ingestion, event records and evidence infrastructure. Each needs its own models, rules and evaluation before its capabilities can be claimed.',
-  workflows: 'Future direction. Visual processes could share the foundation for timelines and inspectable evidence. Industrial or operational use requires independent domain validation, permissions and action policies.',
-};
-document.querySelectorAll('[data-domain]').forEach(button => {
-  button.disabled = false;
-  button.addEventListener('click', () => {
-    document.querySelector('#domain-description').textContent = domains[button.dataset.domain];
-    document.querySelectorAll('[data-domain]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  });
-});
-let dialogOpener;
-document.querySelectorAll('[data-open-dialog]').forEach(button => { button.disabled = false; button.addEventListener('click', () => {
-  dialogOpener = button;
-  document.getElementById(button.dataset.openDialog).showModal();
-}); });
-document.querySelectorAll('dialog').forEach(dialog => {
-  dialog.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => dialog.close()));
-  dialog.addEventListener('close', () => dialogOpener?.focus({ preventScroll: true }));
-  dialog.addEventListener('click', event => { if (event.target === dialog) {
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-  } });
-});
-document.querySelectorAll('.mobile-nav a').forEach(link => link.addEventListener('click', () => { document.querySelector('.mobile-nav').open = false; }));
-
-// Entrances run only on elements already visible in the document. No content is hidden pending JS.
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-if (!reducedMotion.matches && 'IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const element = entry.target;
-      element.animate(element.tagName === 'FIGURE' ? [{ opacity: .65 }, { opacity: 1 }] : [{ opacity: .7, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)' });
-      observer.unobserve(element);
-    });
-  }, { threshold: .12 });
-  document.querySelectorAll('.story h2,.story-copy,.story-strip figure,.section-intro,.intelligence-heading,.audience-copy,.foundation-principle,.trust-columns article,.conversation-layout>div').forEach(element => observer.observe(element));
+if (document.body.classList.contains('home') && previousSections[location.hash]) {
+  location.replace(previousSections[location.hash]);
 }
+const menu = document.querySelector('.mobile-nav');
+document.getElementById('current-year').textContent = new Date().getFullYear();
+document.addEventListener('keydown', event => {
+  if (menu.open && event.key === 'Escape') {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+});
+document.addEventListener('focusin', event => {
+  if (!menu.contains(event.target)) menu.open = false;
+});
+
+function choices(selector, key, options, update) {
+  const buttons = document.querySelectorAll(selector);
+  for (const button of buttons) {
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      update(options[button.dataset[key]]);
+    });
+  }
+}
+choices('[data-intent]', 'intent', {
+  relive:'Find the exchange worth watching again, with the surrounding play still in view.',
+  discover:'Look for two strokes that often appear together. Open the rallies to see how each sequence began.',
+  improve:'Choose a late return and watch the shot before it with your coach. Where were you standing when your opponent hit the shuttle?'
+}, copy => { document.getElementById('intent-description').textContent = copy; });
+
+choices('[data-domain]', 'domain', {
+  badminton:['A badminton exchange connects possible contacts, shot labels and rally boundaries on one court.',
+    'Player identity and any disputed point can remain open for review.'],
+  sports:['In basketball, two players might touch the ball without a change of possession. A useful record would have to distinguish a pass from a turnover.',
+    'Future direction. A basketball implementation needs its own rules, labelled video and evaluation.'],
+  workflows:['On a production line, a camera might record a component entering an inspection area. The useful event could be a second pass through the same station.',
+    'Future direction. Each setting requires permission to record, clear event definitions and independent validation.']
+}, ([text, detail]) => {
+  const note = document.createElement('span');
+  note.textContent = detail;
+  document.getElementById('domain-description').replaceChildren(text, note);
+});
+
+const notes = document.querySelector('[data-toggle-notes]');
+if (notes) {
+  const panel = document.getElementById(notes.dataset.toggleNotes);
+  notes.disabled = false;
+  notes.setAttribute('aria-controls',panel.id);
+  notes.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    notes.setAttribute('aria-expanded',String(!panel.hidden));
+  });
+}
+
+const film = document.getElementById('tracking-film');
+if (film) {
+  const status = document.getElementById('film-status');
+  const chapters = document.querySelectorAll('[data-film-time]');
+  film.muted = true;
+  const unavailable = () => {
+    status.textContent = 'This reference clip is unavailable. The poster and description remain available.';
+    film.controls = false;
+    document.querySelector('.film-chapters').hidden = true;
+  };
+  for (const button of chapters) {
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      film.currentTime = Number(button.dataset.filmTime);
+      film.play().catch(() => {
+        if (film.error) unavailable();
+        else status.textContent = 'Use the video controls to start playback.';
+      });
+    });
+  }
+  film.addEventListener('error', unavailable);
+  // The supplied film may be absent from a portable checkout. Load only on demand.
+  film.src = film.dataset.optionalClip;
+  film.controls = true;
+  status.textContent = '17-second supplied reference · Use the player to watch.';
+}
+
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+if (!motion.matches && 'IntersectionObserver' in window) {
+  const entry = new IntersectionObserver(entries => {
+    for (const item of entries) {
+      if (!item.isIntersecting) continue;
+      entry.unobserve(item.target);
+      if (motion.matches) continue;
+      item.target.animate(
+        item.target.matches('figure')
+          ? [{clipPath:'inset(0 0 9% 0)'},{clipPath:'inset(0)'}]
+          : [{transform:'translateY(16px)',opacity:.68},{transform:'none',opacity:1}],
+        {duration:600,easing:'cubic-bezier(.18,.81,.22,1)'});
+    }
+  },{threshold:.1});
+  document.querySelectorAll('.story h2,.duo h2,.horizon h2,.closing h2,.sequence,.wide-photo,.capture,.letter figure,.method h3')
+    .forEach(element => entry.observe(element));
+  motion.addEventListener('change', () => entry.disconnect(), {once:true});
+}
+
+async function hydrate() {
+  const stage = document.querySelector('.opening');
+  if (stage) (await import('./shuttle.js')).setupShuttle(stage);
+  if (document.querySelector('.explorer-stage')) (await import('./vision.js')).setupVision();
+  if (document.getElementById('brief-form')) (await import('./brief.js')).setupBrief();
+  if (document.querySelector('.catalogue')) {
+    const [catalogue, questions] = await Promise.all([import('./catalogue.js'),import('./investigation.js')]);
+    catalogue.setupCatalogue();
+    questions.setupInvestigation();
+  }
+}
+hydrate().catch(() => {
+  const warning = document.createElement('p');
+  warning.className = 'wrap';
+  warning.setAttribute('role','status');
+  warning.textContent = 'Interactive controls could not load. Refresh this page to try again.';
+  document.querySelector('main').prepend(warning);
+});

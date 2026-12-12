@@ -1,64 +1,35 @@
-# Rally client website
+# Rally public website
 
-A portable static introduction and guided product illustration. Rally is a working name. Example frames, event records and movement overlays are illustrative, not an analysed customer session or an accuracy benchmark. The website has no analytics backend, account flow or upload service.
+The site is an independent static introduction to a computer vision platform in development. It uses HTML, CSS, JavaScript and local assets. No backend, login, upload, inference, API key, package installation or live application session is required.
 
-## Run locally
+## Local preview
 
-Use Node.js 22 or later. All tooling uses Node built-ins; there are no packages to install and no environment variables or GPU dependencies.
+With Node.js 22 or later, run `npm run dev` from this directory and open [Rally](http://127.0.0.1:4178/). The static server enumerates public files on startup. Restart it after adding pages or assets. Its default host is loopback. The public root can also be mounted below a path with `npm run dev -- --base /rally/`.
 
-```sh
-npm run dev
-```
+## Pages
 
-Open `http://127.0.0.1:4178/`. Source preview serves only `index.html`, `src/` and `assets/`. It does not expose documentation, tests, package files, hidden files, directory listings or symbolic links. Restart preview after adding or removing public files. Existing file edits are read on each request; refresh the browser to see them.
+| File | Purpose |
+| --- | --- |
+| index.html | Illustrated swing, rotatable shuttle, product capture and wider vision |
+| vision.html | Estimated pose explorer, evidence and future domains |
+| badminton.html | Reviewing singles and doubles, recording guidance and questions |
+| analytics.html | Six synthetic rallies, shot catalogue, local questions and citations |
+| about.html | First-person project note drawn from the product brief |
+| brief.html | Prepare, copy or download a project brief on the device |
+| data.html | Sample boundaries, asset credits, permissions and privacy |
 
-```sh
-npm run dev -- --host 127.0.0.1 --port 4178
-npm test
-npm run check
-npm run build
-npm run preview
-```
+Every page uses the same local shell styles in src/styles.css. Navigation and footer links are present in each document even when scripts are disabled. Update all seven if a route changes. Add new public HTML names explicitly in scripts/build.mjs. The original site’s experience, analytics, investigation and conversation links redirect through src/main.js.
 
-`dev` and `preview` default to `127.0.0.1:4178`. Both accept `--host`, `--port` and `--dir`; paths supplied with `--dir` resolve from the current working directory. Stop with Ctrl+C. The preview server records no request logs, cookies, form contents or user data. It accepts only GET and HEAD.
+## Content and evidence
 
-On the project GPU server, follow the repository runtime instructions before validation:
+The homepage overlay is a drawing. src/shuttle.js renders original three-dimensional geometry with a 2D canvas projection. The Highlights screenshot is from a controlled doubles example in the running app. Its 40-rally example and the interactive six-rally fixture are separate. src/vision.js renders the pre-existing estimates saved in src/pose-data.js on two other generated scenes. See [design decisions](DESIGN.md) and [asset records](docs/asset-provenance.md).
 
-```sh
-cd /home/administrator/Desktop/sport-analytics/Sports_Analytics
-source ../gpu-env.sh
-cd client-website
-npm test
-npm run check
-npm run build
-```
+src/catalogue-data.js contains the local sample and question matching. src/catalogue.js and src/investigation.js render the answers and link to records. No remote AI call is made. Leave contactEmail in src/site-config.js empty unless a public business address has been confirmed. The site has no mail service and never submits a brief.
 
-This website uses its own preview port. Existing analytics service operations on port 8010 are separate.
+## Release notes
 
-## Build and extract
+The current revision has source review only. No tests, build or device checks were run. Any existing dist output and the October verification notes belong to an earlier version. The source preview is current.
 
-`npm run build` checks local references, then creates `dist/` with only the HTML, source modules/styles, local fonts and media required by the website. Private repository files, documentation, scripts and dependencies are excluded. Unsupported or hidden files inside the public trees fail the build. Symbolic links are rejected. Generated output has an ownership marker; the builder refuses to replace a pre-existing `dist/` it does not own. Move or rename that directory first.
+The optional local basketball reference is ignored by Git. Its poster and caption remain available without the clip. Confirm redistribution rights for the supplied film and poster, and review the first-person About text before publication. The six new illustrations retain their generated PNG originals. Consider responsive, compressed renditions when media processing is authorised.
 
-To extract the project, copy this entire `client-website/` directory into an unrelated folder. Run the same commands there. No parent repository files, shared imports, Python environment, API credentials or `node_modules` are needed. Keep `package.json`, `package-lock.json`, `scripts/` and `tests/` with the source package for future builds. Publish only the contents of `dist/`.
-
-The checker validates literal HTML/CSS/module references against the public file set, including fragment targets. Runtime URLs must be local and relative. Local `../assets/` references from `src/` are valid; references leaving this package fail. Outbound HTTP(S), mail and telephone links on anchors are allowed. Computed module imports are deliberately unsupported by the static checker. Browser verification remains necessary for interaction and dynamically created content.
-
-## Static deployment
-
-Use any static host with `dist/` as its document root. This repository does not deploy or publish automatically. Serve JavaScript as `text/javascript`, styles as `text/css`, SVG as `image/svg+xml` and fonts with the appropriate font MIME type. There are no server routes, rewrites, SPA fallback rules or secrets to configure.
-
-All runtime references are relative, so the same output can live at `/` or a folder such as `/rally/`. Preserve the trailing slash at the folder URL. To verify a mounted folder locally:
-
-```sh
-npm run preview -- --base /rally/
-```
-
-Then open `http://127.0.0.1:4178/rally/`. `--base` also works with source preview. The small Node server is a development preview; use the static host's production HTTP service for publication.
-
-## Working name and contact setup
-
-`src/site-config.js` exports `siteConfig` with `name`, `wordmark` and `contactEmail`. Change `name` and `wordmark` to replace the working brand in visible nodes. Before a public launch, also review the page title, description, accessible labels and footer for consistency, and review the capability statements in `docs/`. Keep imagery provenance and the illustrative-example labels visible.
-
-The request flow prepares a brief locally for copying or downloading. Nothing is sent. Leave `contactEmail: ''` until the owner supplies and confirms a public business mailbox. Setting that verified address enables an **Open email draft** link that the visitor chooses to send in their own mail application. Do not add a mailbox, submission endpoint, analytics tracker or third-party collection service by assumption. No passwords or application secrets belong in this package.
-
-See `docs/design.md`, `docs/capabilities.md`, `docs/assets.md` and `docs/verification.md` for the design, claim limits, asset provenance and validation record.
+The static build script is configured to copy allowlisted HTML, src and assets into dist. It includes the film when present. Keep internal documentation, working files, scratch directories and source tooling out of the published root. No deployment was performed.

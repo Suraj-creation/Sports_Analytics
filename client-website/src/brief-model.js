@@ -1,5 +1,5 @@
 const roles = { player: 'Player', coach: 'Coach', venue: 'Club or venue', partner: 'Platform partner' };
-const sources = { fixed: 'Fixed court camera', phone: 'Phone recording', broadcast: 'Broadcast footage', unknown: 'To be discussed' };
+const sources = { fixed: 'Fixed court camera', station: 'Other fixed camera', other: 'Other recording', phone: 'Phone recording', broadcast: 'Broadcast footage', unknown: 'To be discussed' };
 
 export function buildBrief({ role, source, goal }, brandName = 'Rally') {
   if (!Object.hasOwn(roles, role)) throw new Error('Choose a valid role.');

@@ -1,57 +1,57 @@
-# Verification record
+# Revision verification
 
-29 October 2026. Authoritative package: `/home/administrator/Desktop/sport-analytics/Sports_Analytics/client-website/`.
+## 12 December 2026 · Motion studies
 
-## Server checks
+Source review only. The public frontend was opened locally. No tests, builds, device matrix, performance measurements or deployment checks were run. The following historical results apply only to the earlier one-page version.
 
-Executed on the GPU server after sourcing the existing `../gpu-env.sh`; Node 22.23.3 and the existing media environment were preserved.
+## 29 October 2026 · Archived one-page report
 
-- `npm test`: 18 tests passed, zero failures. Includes example evidence/abstention, local brief validation, isolated builds, public-file boundaries, symlinks, traversal, MIME types and subpath serving.
-- `npm run check`: local references in all 19 public files validated.
-- `npm run build`: static output generated successfully, approximately 600 KiB on disk.
-- `node --check` on all source JavaScript modules: passed.
-- Installed design-taste static lint, run against HTML and source on the server: zero failures and zero warnings. The evidence pipeline's structural connector is an explicit, narrowly documented exception to decorative-divider detection.
-- Independent source review accepted after repairs to light-surface focus contrast, initial demo state, citation navigation and no-JavaScript disclosures.
+29 October 2026. Revised source: C:/Users/Govin/Desktop/Badminton_analytics/client-website. This revision was completed locally; no remote GPU operation or deployment was performed.
 
-## Extraction proof
+## Automated checks
 
-Copied the complete source package, excluding prebuilt output, to `/tmp/rally-standalone.eshdL4/client-website/`, outside the project repository. No `node_modules`, parent source, Python package, API credentials or shared imports were supplied.
+- **npm test: 38 passed, 0 failed.** Pure analytics totals, unknown retention, within-rally transitions, evidence IDs, deterministic highlights, supported and unsupported questions, brief validation, pose coordinate bounds and confidence filtering, isolated build behaviour, file boundaries, MIME types, subpaths, symlinks and traversal.
+- **npm run build: passed.** The reference checker validated 33 public files before building the static output. All font/media/module references remain inside the package.
+- Video tests verify actual MP4 bytes for bounded, open-ended and suffix ranges; complete GET, body-free HEAD and invalid/unsatisfiable range responses.
+- The initial “Which rallies had at least 10 shots?” browser wording was added as a regression test: failed before the allowed-scope vocabulary repair, passed afterward.
+- Actual complete source copied outside the repository to C:/Users/Govin/AppData/Local/Temp/rally-standalone-revision-2a457bec62e144edbf733071a03a46cb. Its checker and build passed without installed packages, parent files, Python or credentials.
 
-The isolated copy passed `npm run build`. Its static preview mounted at `/rally/` returned HTTP 200 for the page, main module, CSS, local font and panoramic image. The temporary extraction-check server was closed after verification.
+## Browser validation
 
-This proves that extraction does not require the analytics repository. A Node 22+ executable is needed only for the included tooling; the deployed result is ordinary static HTML/CSS/JavaScript.
-
-## Real browser review
-
-Used the Codex in-app browser through a private SSH loopback forward, with actual rendered page interaction.
+Used the supported native CUA/in-app browser on the local preview at http://127.0.0.1:14178/. Batched desktop/mobile review, a correction batch, then confirmation. A final targeted correction fixed the image's HTML height attribute overriding its responsive proportions and the narrow header labels wrapping.
 
 | Viewport | Result |
 | --- | --- |
-| 1440 x 900 | Desktop masthead, complete title, evidence workspace and platform story inspected |
-| 1280 x 720 | Complete hero title and definition remain on the first screen; no horizontal overflow |
-| 768 x 1024 | Tablet crop selects the original scene; section headings remain at two lines; no horizontal overflow |
-| 390 x 844 | Mobile composition, native menu, stacked demo and citation navigation inspected; no horizontal overflow |
-| 320 x 740 | Small phone text, heading breaks and tile metadata fit; no horizontal overflow |
+| 1440 × 1000 | Hero pose alignment, full page composition, analytics and event record inspected. |
+| 768 × 1024 | Tablet composition inspected; document scroll width equals client width. |
+| 390 × 844 | Mobile menu, stacked evidence workspace, all catalogue categories and patterns inspected. |
+| 320 × 740 | Smallest required layout inspected; no horizontal overflow, title adapts to three lines. |
+| 360 × 800 | Header stays on one line, title breaks correctly, human photo retains 4:3 proportions. Document scroll width equals client width. |
 
-Verified interactions:
+Confirmed:
 
-- Source and Movement buttons change actual SVG visibility. A browser regression caught an SVG `hidden` property issue; the repaired implementation toggles the real attribute, and was verified visible/hidden in both directions.
-- Phase buttons change the local scene, annotation, court marker, answer and citation together.
-- Home and ArrowRight keyboard commands select the expected phase and corresponding answer.
-- Evidence citations select the related scene, restore Source and bring the source into view. At 390px, the source was within the viewport after activation.
-- The speed question supplies no fabricated metric and hides the unavailable citation.
-- Coach/venue and future-domain controls update copy and development-state labels.
-- Native capability and FAQ disclosures work, including the doubles limitation.
-- Brief role/source/goal selection generates the expected plain-text content. Copy, actual text download and Edit were exercised. The QA download was verified and removed afterward.
-- Methodology and data dialogs open, close with Escape and restore focus.
-- Browser console had no warning or error entries during the reviewed final interactions.
+- Hero pose toggles the actual SVG hidden attribute in both directions.
+- Both scene selectors change image and pose coordinates. Source, pose, illustrative movement and event controls change real visible state. Methodology notes open/close.
+- All six catalogue views render. Unknown labels remain visible. Progress is an explicit planned state.
+- Definitions show their formula, denominator, exclusions and evidence; patterns use 48 within-rally pairs and highlights explain their selection rule.
+- Rally bar activation preserves keyboard focus on the replacement selected bar.
+- Citations from the chart, pattern list, highlights and guided answers open the actual synthetic rally record, with duration, stroke IDs/labels, unknowns and an explicit separation from imagery.
+- Initial long-rally question resolves to R2/R4/R6. Active play resolves to 70 seconds and all six records. Speed/biomechanics requests abstain with no invented measurement or source citation.
+- Reference chapter controls seek to the real 5- and 11-second positions. Browser media duration is 16.966667 seconds. Seeking leaves the player paused; native controls govern playback. The complete video keeps its source aspect ratio.
+- Intent and future-domain controls update their associated text and development-state labels.
+- Native navigation and disclosures work. Brief preparation, copy, actual text download and Edit were exercised. The downloaded content matched the chosen Coach/Phone/goal inputs and said it had not been sent.
+- Final browser console: no warnings or errors.
 
-Reduced-motion rules and no-JavaScript content were source-reviewed. The browser-control API did not expose JavaScript or motion-preference emulation, so those two modes were not separately browser-emulated. Native disclosures, baseline content, explicit noscript notes and CSS reduced-motion overrides provide their fallbacks.
+Reduced motion and no-JavaScript fallbacks were source-reviewed. The browser API did not expose those emulation modes. Content is visible by default; controls start disabled until setup; native FAQ/navigation remain usable. CSS disables transitions/animations under prefers-reduced-motion, and the WAAPI observer also honours and reacts to that preference.
 
-Browser screenshots are delivered separately as review artifacts. The scripted design inspector was not used for browser control; browser verification used the supported CUA surface.
+## Design detector and source review
 
-## Boundaries and remaining launch choices
+Impeccable detect ran once over changed UI files. Its findings drove removal of repeated decorative kicker/number labels and a minimum 12px CSS font floor. Coloured full-width section wrapper padding findings were false positives: the actual text is inset by the nested wrap and section rules. The Unknown chart's hatch is a functional distinction, not background decoration.
 
-Rally remains a working name. `src/site-config.js` contains the public name and optional verified contact mailbox. The default brief is local-only; there is no pretend backend submission.
+Independent read-only code review found two important issues: citations originally led to an unrelated visual study, and bar replacement dropped keyboard focus. Both were repaired and verified in the browser. No critical issue was reported.
 
-No deployment or publication was performed. The analytics service, its existing tunnel, training jobs and pre-existing user changes were outside this change. The website uses a separate preview port, 4178, forwarded locally to 14178 for review.
+## Deliverable boundaries
+
+The supplied basketball clip is a labelled reference for the broader direction, not a Rally basketball output. Model estimates, illustrative overlays and synthetic events are identified separately. The deployment contains neither a model nor Python dependencies. The optional contact address remains empty; the brief form has no fake submission success.
+
+No unrelated platform sources, training jobs or tunnel were changed. The working brand and separate publication remain owner decisions. The previous version's archive is preserved separately.

@@ -157,17 +157,109 @@ async function preview(t, root, base = '/') {
   const server = await createPreviewServer({ directory: root, base });
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  return (url, method = 'GET') => new Promise((resolve, reject) => {
-    const req = request({ hostname: '127.0.0.1', port: server.address().port, path: url, method }, (res) => {
-      let body = '';
-      res.setEncoding('utf8');
-      res.on('data', (part) => { body += part; });
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+  return (url, method = 'GET', headers = {}) => new Promise((resolve, reject) => {
+    const req = request({ hostname: '127.0.0.1', port: server.address().port, path: url, method, headers }, (res) => {
+      const chunks = [];
+      res.on('data', (part) => { chunks.push(part); });
+      res.on('end', () => {
+        const bytes = Buffer.concat(chunks);
+        resolve({ status: res.statusCode, headers: res.headers, body: bytes.toString('utf8'), bytes });
+      });
     });
     req.on('error', reject);
     req.end();
   });
 }
+
+async function videoPreview(t) {
+  const root = await fixture(t);
+  const video = await readFile(path.join(packageRoot, 'assets', 'tracking-reference.mp4'));
+  await writeFile(path.join(root, 'assets', 'reference.mp4'), video);
+  return { get: await preview(t, root, '/rally/'), video };
+}
+
+test('preview serves bounded video ranges as the exact requested bytes beneath a subpath', async (t) => {
+  const { get, video } = await videoPreview(t);
+  for (const [range, start, end] of [
+    ['bytes=0-31', 0, 31],
+    ['bytes=65536-65791', 65536, 65791],
+    [`bytes=${video.length - 16}-${video.length + 500}`, video.length - 16, video.length - 1],
+    [`bytes=${video.length - 1}-9999999999999999999999`, video.length - 1, video.length - 1],
+  ]) {
+    const response = await get('/rally/assets/reference.mp4', 'GET', { Range: range });
+    assert.equal(response.status, 206, range);
+    assert.equal(response.headers['accept-ranges'], 'bytes');
+    assert.equal(response.headers['content-type'], 'video/mp4');
+    assert.equal(response.headers['content-range'], `bytes ${start}-${end}/${video.length}`);
+    assert.equal(response.headers['content-length'], String(end - start + 1));
+    assert.deepEqual(response.bytes, video.subarray(start, end + 1));
+  }
+});
+
+test('preview resolves open and suffix ranges against the actual video length', async (t) => {
+  const { get, video } = await videoPreview(t);
+  for (const [range, start] of [
+    [`bytes=${video.length - 73}-`, video.length - 73],
+    ['bytes=-117', video.length - 117],
+    [`bytes=-${video.length + 100}`, 0],
+    ['bytes=-9999999999999999999999', 0],
+  ]) {
+    const response = await get('/rally/assets/reference.mp4', 'GET', { Range: range });
+    assert.equal(response.status, 206, range);
+    assert.equal(response.headers['content-range'], `bytes ${start}-${video.length - 1}/${video.length}`);
+    assert.equal(response.headers['content-length'], String(video.length - start));
+    assert.deepEqual(response.bytes, video.subarray(start));
+  }
+});
+
+test('preview rejects invalid, multiple and unsatisfiable ranges without serving video bytes', async (t) => {
+  const { get, video } = await videoPreview(t);
+  for (const range of ['bytes=', 'bytes=-', 'bytes=two-9', 'bytes=1.5-9', 'bytes=10-2', 'bytes=-0', 'bytes=0-1,4-5', 'items=0-1', `bytes=${video.length}-`, `bytes=${video.length + 1}-${video.length + 50}`, 'bytes=9007199254740993-']) {
+    const response = await get('/rally/assets/reference.mp4', 'GET', { Range: range });
+    assert.equal(response.status, 416, range);
+    assert.equal(response.headers['accept-ranges'], 'bytes');
+    assert.equal(response.headers['content-range'], `bytes */${video.length}`);
+    assert.equal(response.bytes.length, 0);
+  }
+});
+
+test('preview keeps complete GET responses and body-free HEAD responses with range metadata', async (t) => {
+  const { get, video } = await videoPreview(t);
+  const full = await get('/rally/assets/reference.mp4');
+  assert.equal(full.status, 200);
+  assert.equal(full.headers['accept-ranges'], 'bytes');
+  assert.equal(full.headers['content-range'], undefined);
+  assert.equal(full.headers['content-length'], String(video.length));
+  assert.deepEqual(full.bytes, video);
+  const head = await get('/rally/assets/reference.mp4', 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(head.headers['content-length'], String(video.length));
+  assert.equal(head.bytes.length, 0);
+  const partialHead = await get('/rally/assets/reference.mp4', 'HEAD', { Range: 'bytes=100-199' });
+  assert.equal(partialHead.status, 206);
+  assert.equal(partialHead.headers['content-range'], `bytes 100-199/${video.length}`);
+  assert.equal(partialHead.headers['content-length'], '100');
+  assert.equal(partialHead.bytes.length, 0);
+  const rejectedHead = await get('/rally/assets/reference.mp4', 'HEAD', { Range: `bytes=${video.length}-` });
+  assert.equal(rejectedHead.status, 416);
+  assert.equal(rejectedHead.headers['content-range'], `bytes */${video.length}`);
+  assert.equal(rejectedHead.bytes.length, 0);
+});
+
+test('preview returns 416 for ranges over an empty public file', async (t) => {
+  const root = await fixture(t);
+  await writeFile(path.join(root, 'assets', 'empty.mp4'), Buffer.alloc(0));
+  const get = await preview(t, root);
+  const full = await get('/assets/empty.mp4');
+  assert.equal(full.status, 200);
+  assert.equal(full.headers['content-length'], '0');
+  for (const range of ['bytes=0-0', 'bytes=0-', 'bytes=-1']) {
+    const response = await get('/assets/empty.mp4', 'GET', { Range: range });
+    assert.equal(response.status, 416, range);
+    assert.equal(response.headers['content-range'], 'bytes */0');
+    assert.equal(response.bytes.length, 0);
+  }
+});
 
 test('preview serves local pages and MIME types beneath an explicit subpath', async (t) => {
   const root = await fixture(t);

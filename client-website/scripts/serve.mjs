@@ -9,6 +9,26 @@ function basePath(value) {
   return base;
 }
 
+function byteRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(value.trim());
+  if (!match || (!match[1] && !match[2]) || size === 0) return null;
+  // Parse decimal offsets exactly before bounding them to the in-memory file.
+  const length = BigInt(size);
+  let start;
+  let end = length - 1n;
+  if (match[1]) {
+    start = BigInt(match[1]);
+    const requestedEnd = match[2] ? BigInt(match[2]) : end;
+    if (start >= length || requestedEnd < start) return null;
+    if (requestedEnd < end) end = requestedEnd;
+  } else {
+    const suffix = BigInt(match[2]);
+    if (suffix === 0n) return null;
+    start = suffix >= length ? 0n : length - suffix;
+  }
+  return { start: Number(start), end: Number(end) };
+}
+
 export async function createPreviewServer({ directory = packageRoot, base = '/' } = {}) {
   const root = path.resolve(directory);
   const mount = basePath(base);
@@ -47,8 +67,22 @@ export async function createPreviewServer({ directory = packageRoot, base = '/' 
         if (info.isSymbolicLink()) return reply(403, 'Symbolic links are not served.');
       }
       const body = await readFile(absolute);
-      response.writeHead(200, { 'Content-Type': mimeTypes[path.extname(relative).toLowerCase()], 'Content-Length': body.length });
-      response.end(request.method === 'HEAD' ? undefined : body);
+      response.setHeader('Accept-Ranges', 'bytes');
+      response.setHeader('Content-Type', mimeTypes[path.extname(relative).toLowerCase()]);
+      let content = body;
+      let status = 200;
+      if (request.headers.range !== undefined) {
+        const range = byteRange(request.headers.range, body.length);
+        if (!range) {
+          response.writeHead(416, { 'Content-Range': `bytes */${body.length}`, 'Content-Length': 0 });
+          return response.end();
+        }
+        content = body.subarray(range.start, range.end + 1);
+        status = 206;
+        response.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${body.length}`);
+      }
+      response.writeHead(status, { 'Content-Length': content.length });
+      response.end(request.method === 'HEAD' ? undefined : content);
     } catch (error) {
       reply(error.code === 'ENOENT' || error.code === 'ENOTDIR' ? 404 : 500, 'File unavailable.');
     }

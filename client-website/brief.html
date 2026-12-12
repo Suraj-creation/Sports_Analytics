@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031410">
+  <meta name="description" content="Prepare a brief about your recording on your own device. Copy or download it to share yourself.">
+  <meta property="og:title" content="Start a project brief · Rally">
+  <meta property="og:description" content="Prepare a brief about your recording on your own device. Copy or download it to share yourself.">
+  <meta property="og:type" content="website">
+  <title>Start a project brief · Rally</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/rally-favicon.svg">
+  <link rel="preload" href="./assets/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/studies.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body id="top" class="brief">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mast dark-surface">
+    <div class="wrap mast-row">
+      <a class="brand" href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="112" height="44"></a>
+      <nav class="wide-nav" aria-label="Main">
+        <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html" aria-current="page">Start a brief</a>
+      </nav>
+      <a class="demo-link" href="./analytics.html">Try the demo <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+      <details class="mobile-nav">
+        <summary aria-label="Site menu"><span></span><span></span></summary>
+        <nav aria-label="Mobile">
+          <a href="./index.html">Home</a>
+          <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html" aria-current="page">Start a brief</a>
+          <a href="./analytics.html">Interactive demo</a>
+          <a href="./data.html">Data &amp; privacy</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    <section id="conversation" class="conversation section"><div class="wrap conversation-layout"><div><h1>Start a brief.</h1><p class="lead">A match you want to understand.<br> A coaching question. A different kind of footage.</p><p>Describe the moment you want to find. You’ll get a short brief with questions about setup, permissions and evidence to share with a coach or project partner.</p><p class="local-note">Your answers stay on this device. Copy or download the brief to share it yourself.</p></div>
+      <div class="brief-builder"><h3>Your project</h3><form id="brief-form"><div class="form-pair"><div><label for="brief-role">I’m exploring as a</label><select id="brief-role" name="role"><option value="player">Player</option><option value="coach">Coach</option><option value="venue">Venue or academy</option><option value="partner">Potential partner</option></select></div><div><label for="brief-source">My footage is</label><select id="brief-source" name="source"><option value="fixed">Fixed court camera</option><option value="station">Other fixed camera</option><option value="phone">Phone recording</option><option value="broadcast">Broadcast footage</option><option value="other">Other recording</option><option value="unknown">Still figuring that out</option></select></div></div><label for="brief-goal">What would you like to understand?</label><textarea id="brief-goal" name="goal" aria-describedby="brief-error" rows="4" minlength="10" maxlength="1200" placeholder="For example, I’d like to find our longest exchanges and review how we recover after them." required></textarea><p id="brief-error" role="alert" hidden></p><button id="prepare-brief" class="button button-forest" type="submit" disabled>Prepare my brief <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button></form>
+      <div id="brief-result" hidden><p class="brief-success">Your brief is ready.</p><label for="brief-output" class="sr-only">Your prepared brief</label><textarea id="brief-output" readonly rows="8"></textarea><div class="brief-actions"><button id="copy-brief" class="button button-forest">Copy brief</button><button id="download-brief" class="button button-outline">Download</button><a id="email-brief" class="text-link" hidden>Open email draft</a></div><button id="edit-brief" class="text-link">Edit my answers</button><p id="brief-feedback" role="status"></p></div><noscript><p>Enable JavaScript to prepare a local brief.</p></noscript></div>
+    </div></section>
+  </main>
+  <footer class="dark-surface end">
+    <div class="wrap">
+      <div class="end-row">
+        <a href="./index.html" aria-label="Rally home"><img src="./assets/brand/rally-lockup-on-dark.svg" alt="Rally" width="132" height="51"></a>
+        <nav aria-label="Footer">
+          <a href="./vision.html">Vision analytics</a>
+        <a href="./badminton.html">Badminton</a>
+        <a href="./about.html">About</a>
+        <a href="./brief.html" aria-current="page">Start a brief</a>
+          <a href="./analytics.html">Demo</a>
+        </nav>
+      </div>
+      <div class="end-note">
+        <span>© <span id="current-year">2026</span> Rally</span>
+        <a href="./data.html">Data, image credits &amp; privacy</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

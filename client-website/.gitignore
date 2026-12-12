@@ -1,4 +1,6 @@
 dist/
+.100x/
+.taste-skill/
 .dist-build-*/
 node_modules/
 .env

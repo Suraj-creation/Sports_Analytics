@@ -1,103 +1,32 @@
-# Rally client website: design and build contract
-Date: 29 October 2026. Brand: Rally, a replaceable working name.
-Canonical destination: /home/administrator/Desktop/sport-analytics/Sports_Analytics/client-website/
+# Rally public website · Motion studies
 
-## Brief
-What: a standalone public introduction to an evidence-grounded video intelligence platform.
-Who: badminton players first, then coaches, venues and prospective platform partners.
-Goal: understand the product through an interactive example and explore a product conversation.
-Tone: cinematic, personal, exact.
-Constraints: no imports or runtime dependency on the analytics platform; all assets local; honest capability states.
+The visitor is a player trying to find one exchange on a phone, a coach looking for context or a potential platform partner. The first screen must show what Rally can do with a video. Reward the person who remembers a recovery even if the other side won.
 
-## Approach
-Recommended: show one sporting moment becoming an inspectable record, then reveal the underlying engine.
-Alternatives considered: a consumer-only highlights site (clear but undersells the platform) and a partner-first infrastructure site (deep but remote from player value).
-Use the existing app's Rally name provisionally; isolate brand/contact settings for replacement.
+## Visual argument
 
-## Narrative and complete section plan
-1. Your game. Seen clearly.
-   A photographic masthead followed by an oversized two-line title and a concise product definition.
-   Supporting copy: Turn badminton footage into replayable moments, movement patterns and answers you can inspect.
-   Primary action: Explore a rally. Navigation: Experience, Intelligence, Foundation, Questions.
-   A visible caption identifies generated imagery and the illustrative nature of overlays.
+On this site, the arc swept by a racket becomes the connection between the athlete, a joint, a shuttle and a question. The hero is an illustrated study. A real screenshot of the Highlights example carries product proof. The interactive record has its own six synthetic rallies. Never join these sources into a fictional match.
 
-2. The point is only part of it.
-   A human story: a recovery you did not notice, an exchange worth remembering, a pattern to revisit.
-   Playing can be valuable without every session becoming an examination.
-   One considered text composition and a sport image; no invented customers or testimonials.
+1. **Vision in motion.** Open with the player at the top of the swing. Let a visitor remove the drawn pose and rotate the shuttle.
+2. **The rally you remember.** Show the example session's 28-shot highlight and its rally number. A visitor can follow a separate sample answer into its records.
+3. **Vision analytics.** Move from a still to a sequence, then show which evidence each interpretation needs. The scene selector and pose layer use the existing exports.
+4. **Badminton.** Start overhead with four people. A separate look at partners, uncertain identity and camera setup leads into the demo.
+5. **Beyond the court.** A runner and an inspection line share a direction of travel. Explain how the event and its definition change. Keep the supplied basketball reference available on request.
+6. **About.** Tell the story from courtside, in the maker’s voice. Use the project’s stated motivations, no invented biography, sales claims or personal contact information.
 
-3. Follow the evidence.
-   A functional guided product illustration: source view, estimated movement view, and an evidence-linked answer.
-   Controls switch the visual layer, select one of three event phases and answer fixed example questions.
-   Selecting an evidence citation selects its phase and reveals the related source view.
-   Sample values are visibly identified as illustrative, never advertised as a measured product benchmark.
-   Include an insufficient-evidence answer for speed or precise physical measurement.
-   No fake live upload, playback, chatbot, account, analytics API, or submission success.
+## Source decisions
 
-4. Built to show its work.
-   Six connected capabilities in a varied editorial layout:
-   - Practical footage ingestion: recorded match uploads and supported media inputs.
-   - Scene and player perception: people, court geometry and tracking observations.
-   - Temporal understanding: contacts and rallies assembled across time.
-   - Defined analytics: calculations from structured records, with availability conditions.
-   - Evidence-linked investigation: frame references, source clips and metric definitions.
-   - Correction and evaluation: inspect, correct and evaluate rather than hiding ambiguity.
-   Shot naming remains a preview. Movement requires valid calibration and usable tracks.
-   These are mechanisms and product areas, not universal accuracy promises.
+Studied [VoltAgent’s catalogue](https://github.com/voltagent/awesome-design-md) and three profiles as design criticism. No third-party interface code, graphics or fonts copied.
 
-5. Depth, on your terms.
-   Players can revisit a moment and explore their matches.
-   Coaches and venues can see the collaboration/installation vision, explicitly described as a development direction.
-   Avoid claims that coach permissions, venue packages or commercial pricing are already available.
+- [Runway](https://getdesign.md/runwayml/design-md) gives a photograph the scale of the viewport, then opens onto paper. The full-width plate stays legible even before scripts load.
+- [Apple](https://getdesign.md/apple/design-md) isolates a single physical detail. Our 16-feather shuttle can turn in place and the light follows its geometry.
+- [Linear](https://linear.app/) uses the product itself as evidence. Show a single authentic, readable panel with surrounding context and let the user see the unmodified capture.
+- Design Taste chose One motif, seed 666014383, over colour chapters and inline media. The joint and shuttle arcs serve as the motif. Replace customer marks and generic architecture with our own motion study and live product capture because there are no endorsed customers or appropriate building photos.
 
-6. Badminton first. A wider foundation.
-   A clear visual sequence: Video > Perception > Events > Defined metrics > Evidence > Explanation.
-   Explain reusable ingestion, event records, deterministic computation and provenance in plain language.
-   Other sports and visual workflows are future domain opportunities requiring their own models and validation.
-   Efficient orchestration is an architectural principle; do not invent cost or latency savings.
+## System
 
-7. Trust you can inspect.
-   Explain source conditions, estimated versus observed outputs, incomplete evidence, player identity limits and corrections.
-   Four-player individual attribution and cross-session identity are not advertised as completed.
-   No precise biomechanics, injury prevention, universal live support or made-up accuracy numbers.
-
-8. Questions, answered.
-   What footage is suitable? What can it show today? Is doubles supported?
-   Is this live? How do estimates work? Will other sports be supported?
-   Plain native disclosures with concrete, qualified answers.
-
-9. See what your footage could reveal.
-   A working contact-preparation flow with role and goal choices.
-   Until a verified business contact is supplied, generate/copy/download a request brief locally and state that it has not been sent.
-   Never invent a mailbox, submit to an unknown service, or collect data silently.
-   Designed footer with a large Rally wordmark and a methodology note.
-
-## Visual contract
-Primary reference: ElevenLabs Refero style 031056ff-7af1-46db-8daa-115f731c5d26, borrowing warm paper/ink hierarchy and restrained product exposition.
-Composition: design-taste editorial-report, a photographic masthead and repeated 42% editorial axis that collapses on mobile.
-Secondary references: Linear (close product evidence), Lightspark (modular platform explanation), Freshman (cinematic image treatment only).
-Palette: paper #F3F3EC, ink #182C25, dark field #14251F, accent #DBF268.
-Type: locally bundled Archivo variable sans, at most five primary size roles; large tight headings and readable 17-20px body.
-Strong media, flat fields and deliberate section changes. No decorative gradients, floating icon cards, fake logos or ornamental charts.
-Images: a coherent generated badminton scene family, clearly described as illustrations; HTML/SVG overlays remain editable and accessible.
-Motion: short state transitions and purposeful event/path changes. No autoplay, perpetual animation, scroll lock or hidden essential content.
-Respect reduced motion and keyboard use.
-
-## Standalone architecture
-Use standards-based HTML, CSS and small JavaScript modules with zero runtime packages.
-Own package.json, independent lockfile, local assets/fonts, scripts for preview/build/check, README and deployment instructions.
-Copy only client-website/ to extract. No symlinks, parent paths, shared source imports, GPU runtime, analytics routes, private video, API or secrets.
-Build produces static dist/ suitable for independent static hosting, including relative URLs for subpath portability.
-No deployment or public publication in this task; user has requested separate deployment later.
-The running analytics service on 8010, its tunnel and unrelated GPU jobs remain untouched.
-
-## Validation and acceptance
-Run standalone source checks and build on the GPU server after sourcing ../gpu-env.sh.
-Test example layers, phases, citations, unavailable answers, request brief, keyboard navigation and native disclosures.
-Inspect desktop, tablet and mobile, including 390px and 320px, with reduced motion.
-Check no horizontal overflow, missing local assets, console errors or external runtime requests.
-Build an isolated copy outside the repository to prove extraction works without parent files or node_modules.
-Document the claim matrix, sources, asset provenance, verification and remaining brand/contact decisions inside the package.
-
-## Approval and delivery
-User approved the complete direction and full build on 29 October 2026. Implementation completed in this standalone package; current verification is in verification.md.
+- Deep pine #031410 comes from the shadow of the hall. Paper #f5f6ef and ink #10251f support daylight reading. Acid lime #dbf268 picks out the main action and the joints under inspection. Use slate green only for secondary copy. Apply a neutral dark mask where the full-bleed frame meets type. Never recolour the app capture or pose coordinates.
+- Use the local OFL Archivo variable family. A near-solid display weight, tight spacing and short lines give motion a firm edge. Body type is 16–21px with 1.5 leading. Numeric evidence uses tabular figures. Preserve the outlined Rally lockup.
+- One pair of fluid gutters, capped text width and consistent reading order. At narrow widths give the player a separate stage, keep layer controls in reach and stack the product and text without horizontal scrolling. All images reserve space. Use captioned full frames for geometry, never a cropped court diagram.
+- Round primary actions echo the cork and joint outlines. Field controls stay compact and rectangular. Use generous paper between stories, tighter steps inside a single demonstration. No decoration behind paragraphs.
+- Rhythm 3, motion 2, expression 3. Shutter reveals only on entry. Transform or redraw the shuttle on demand. Change button state by shape or underline as well as colour. Use 44px tap targets, visible focus, native links and Escape for the mobile menu. Reduced motion keeps the full resting composition. No automatic audio.
+- Single-source calculations, explicit scope, missing evidence and review notes remain visible. Anonymous on-device demo, no upload or API. Subpath-safe HTML pages and assets. Production clearance of the supplied film and application claims is separate from local preview.
