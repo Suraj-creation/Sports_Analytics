@@ -1,12 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ErrorNote, Spinner } from "@/components/ui";
+import { playEventEvidence } from "@/features/player/clip";
 import { PairAnalytics } from "@/features/session/PairAnalytics";
 import { AskTab } from "@/features/session/tabs/AskTab";
 import { HeatmapsTab } from "@/features/session/tabs/HeatmapsTab";
 import { HighlightsTab } from "@/features/session/tabs/HighlightsTab";
 import { RalliesTab } from "@/features/session/tabs/RalliesTab";
 import { StatsTab, useAnalytics } from "@/features/session/tabs/StatsTab";
-import { fps as fpsOf, STROKE_LABEL, shortName } from "@/lib/format";
+import { clock, fps as fpsOf, rallyLabel, STROKE_LABEL, shortName } from "@/lib/format";
 import type { Analytics, PlayerId, Session } from "@/lib/types";
 import { useSession } from "@/stores/session";
 import { AnalysisPanel, AnalysisStat, Unavailable, Watch } from "./components";
@@ -112,20 +113,21 @@ function Overview({
   const stats = a.players[player];
   const movement = useMeasuredMovement(session, player);
   const counted = rows.filter((r) => r.official);
-  const longest = counted.reduce<EvidenceRally | undefined>(
-    (best, r) => ((r.shotCount ?? 0) > (best?.shotCount ?? 0) ? r : best),
-    undefined,
-  );
+  const slot = session.roster?.match_format === "singles" ? shortName(session, player) : `Slot ${player}`;
   const basis = `Server analytics over ${a.rallies} counted rallies. Live event details may arrive incrementally.`;
   return (
     <>
       <div className="analysis-metrics">
-        <AnalysisStat value={a.rallies} label="Counted rallies" note="Only exchanges established as official play" />
+        <AnalysisStat
+          value={a.rallies}
+          label="Counted rallies"
+          note="Only exchanges established as official play"
+        />
         <AnalysisStat
           value={a.longest_rally_shots || (a.rallies ? 0 : null)}
           label="Shots in the longest rally"
         />
-        <AnalysisStat value={stats?.points_won} label={`${shortName(session, player)} · points won`} />
+        <AnalysisStat value={stats?.points_won} label={`${slot} · points won`} />
         <AnalysisStat
           value={
             stats?.distance_m != null && movement.data && movement.data.total > 0
@@ -137,26 +139,8 @@ function Overview({
         />
       </div>
       <div className="analysis-grid">
-        <AnalysisPanel
-          title="The rally to watch first"
-          hint={
-            longest
-              ? `Rally ${longest.no} lasted ${longest.shotCount} recorded shots. Open the original footage to see the sequence.`
-              : "Rally evidence will appear here when the event log is available."
-          }
-          basis={basis}
-        >
-          {longest ? (
-            <div className="flex items-center gap-4">
-              <span className="text-5xl font-bold">{longest.shotCount}</span>
-              <span className="text-sm text-line-2">shots</span>
-              <Watch start={longest.start} end={longest.end} label={`Rally ${longest.no}`} />
-            </div>
-          ) : (
-            <p className="text-sm text-line-2">No completed rally evidence yet.</p>
-          )}
-        </AnalysisPanel>
-        <AnalysisPanel title={`What ${shortName(session, player)} brought to this match`} basis={basis}>
+        <RallyLengths session={session} rows={counted} />
+        <AnalysisPanel title={`${slot} · Match statistics`} basis={basis}>
           {stats ? (
             <dl className="grid grid-cols-2 gap-5">
               {[
@@ -188,6 +172,62 @@ function Overview({
         </AnalysisPanel>
       </div>
     </>
+  );
+}
+
+function RallyLengths({ session, rows }: { session: Session; rows: EvidenceRally[] }) {
+  const [highlight, setHighlight] = useState<string>();
+  const longest = rows.reduce<EvidenceRally | undefined>(
+    (best, row) => (row.shotCount != null && (!best || row.shotCount > (best.shotCount ?? 0)) ? row : best),
+    undefined,
+  );
+  const current = rows.find((row) => row.id === highlight) ?? longest;
+  const peak = Math.max(1, longest?.shotCount ?? 0);
+  return (
+    <AnalysisPanel
+      title="Rally length"
+      hint="Shots per counted rally, in playback order. Select a bar to watch."
+      basis="Based on recorded exchanges in the event log. A dash indicates a missing shot count."
+    >
+      {current ? (
+        <>
+          <div className="rally-length-reading">
+            <span>
+              <strong>
+                {rallyLabel(current.no)} · {current.shotCount ?? "—"} shots
+              </strong>
+              <small>
+                {clock(current.start, session.media)} – {clock(current.end, session.media)}
+                {current.id === longest?.id ? " · Longest recorded" : ""}
+              </small>
+            </span>
+            <Watch start={current.start} end={current.end} label={rallyLabel(current.no)} />
+          </div>
+          <div className="rally-length-plot" onMouseLeave={() => setHighlight(undefined)}>
+            {rows.map((row) => (
+              <button
+                type="button"
+                key={row.id}
+                data-highlight={current.id === row.id}
+                aria-label={`Watch ${rallyLabel(row.no)}, ${row.shotCount == null ? "shot count unavailable" : `${row.shotCount} shots`}, ${clock(row.start, session.media)}`}
+                onClick={() => playEventEvidence(row.event, session.media)}
+                onFocus={() => setHighlight(row.id)}
+                onBlur={() => setHighlight(undefined)}
+                onMouseEnter={() => setHighlight(row.id)}
+              >
+                {row.shotCount ? (
+                  <span style={{ height: `${(100 * row.shotCount) / peak}%` }} />
+                ) : (
+                  (row.shotCount ?? "—")
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-line-2">No rally lengths have been recorded yet.</p>
+      )}
+    </AnalysisPanel>
   );
 }
 

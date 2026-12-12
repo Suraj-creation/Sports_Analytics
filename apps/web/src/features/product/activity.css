@@ -1,0 +1,214 @@
+.rally-card.activity-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+.activity-card .rally-section-heading {
+  margin-bottom: 0;
+}
+.activity-measure {
+  display: flex;
+  position: relative;
+  align-items: center;
+}
+.activity-measure svg {
+  position: absolute;
+  pointer-events: none;
+  color: var(--c-muted);
+}
+.activity-measure svg:first-child {
+  left: 11px;
+}
+.activity-measure svg:last-child {
+  right: 10px;
+}
+.activity-measure select {
+  appearance: none;
+  color: var(--c-ink);
+  padding: 7px 30px 7px 34px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--c-edge);
+  border-radius: 8px;
+  background: var(--c-field);
+  cursor: pointer;
+}
+.activity-card .rally-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 24px 32px;
+}
+.activity-card .rally-figure {
+  font-size: 30px;
+}
+.activity-figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.activity-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  min-height: 195px;
+  position: relative;
+}
+.activity-scale {
+  position: absolute;
+  inset: 0 0 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.activity-scale span {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 32px 1fr;
+  height: 0;
+  line-height: 0;
+}
+.activity-scale span::after {
+  content: "";
+  border-top: 1px dashed var(--c-edge);
+}
+.activity-scale span:last-child::after {
+  border-top-style: solid;
+}
+.activity-plot {
+  grid-column: 2;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 36px;
+  scroll-snap-type: x proximity;
+  min-width: 0;
+}
+.activity-plot > div {
+  scroll-snap-align: start;
+  min-width: 43px;
+  flex: 1;
+}
+.activity-plot a {
+  display: flex;
+  position: relative;
+  align-items: end;
+  justify-content: center;
+  height: 100%;
+}
+.activity-plot a:focus-visible {
+  outline-offset: -2px;
+}
+.activity-bar {
+  width: min(65%, 50px);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--c-chart) 80%, var(--c-surface));
+  transition: background-color var(--duration-fast);
+}
+.is-inspected .activity-bar {
+  background: var(--c-primary);
+}
+.activity-plot small {
+  position: absolute;
+  top: calc(100% + 10px);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.activity-figure figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-edge);
+}
+.activity-figure figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.activity-figure figcaption span::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--c-primary);
+  border-radius: 2px;
+}
+.activity-figure figcaption strong {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+@container (max-width: 550px) {
+  .activity-card .rally-stats > .rally-stat {
+    padding-inline: 10px;
+    grid-column: auto;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .activity-card .activity-totals > .rally-stat + .rally-stat {
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid var(--c-edge);
+  }
+  .activity-card .rally-stats > .rally-stat:first-child {
+    padding-left: 0;
+  }
+  .activity-card .rally-stats > .rally-stat:last-child {
+    padding-right: 0;
+  }
+  .activity-card .rally-figure {
+    font-size: clamp(19px, 6.5cqw, 24px);
+    overflow-wrap: anywhere;
+  }
+  .activity-plot > div {
+    min-width: 25px;
+  }
+  .activity-plot > div:last-child small {
+    right: 0;
+  }
+  .activity-plot > div:first-child small {
+    left: 0;
+  }
+  .activity-plot > div:nth-last-child(2n) small {
+    display: none;
+  }
+}
+@container (max-width: 375px) {
+  .dashboard-lead .activity-plot > div {
+    min-width: 0;
+  }
+  .dashboard-lead .activity-plot > div small {
+    display: none;
+  }
+  .dashboard-lead .activity-plot > div:nth-last-child(3n + 1) small {
+    display: block;
+  }
+  .activity-card .rally-stats {
+    margin-block: 16px 22px;
+  }
+  .activity-grid {
+    min-height: 160px;
+  }
+  .activity-card .rally-stat-label {
+    min-height: 36px;
+    text-wrap: balance;
+  }
+  .activity-card .rally-section-heading h2 {
+    font-size: 16px;
+  }
+  .activity-measure svg:first-child {
+    display: none;
+  }
+  .activity-measure select {
+    padding-left: 10px;
+  }
+}
+@media (pointer: coarse) {
+  .activity-measure select {
+    min-height: 44px;
+  }
+}

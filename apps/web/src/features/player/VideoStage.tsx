@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { IconButton, Spinner } from "@/components/ui";
+import { spriteStyle, useSprite } from "@/features/library/Thumb";
 import { clock, fps as fpsOf, PLAYER_HEX, shortName } from "@/lib/format";
 import { frameClock, timeToFrame } from "@/lib/frameClock";
 import type { Session } from "@/lib/types";
@@ -319,6 +320,9 @@ export function VideoStage({
 
   const noTracksYet = status === "analysing" && frontier < 1;
   const failedWithoutMedia = status === "failed" && session.media == null;
+  const waiting = !failedWithoutMedia && (hls === "loading" || hls === "waiting" || hls === "idle");
+  const sprite = useSprite(session.session_id, waiting && !!session.media);
+  const still = waiting && sprite.data ? spriteStyle(session.session_id, sprite.data, 0) : null;
 
   return (
     <div className="video-stage-shell">
@@ -395,15 +399,15 @@ export function VideoStage({
             </div>
           </div>
         )}
-        {!failedWithoutMedia && (hls === "loading" || hls === "waiting" || hls === "idle") && (
-          <div className="absolute inset-0 grid place-items-center bg-mat-deep/80">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <Spinner className="size-6" />
-              <p className="text-sm text-line-2">
-                {status === "ingesting" || status === "created"
-                  ? "Preparing the video — playback starts with the first seconds"
+        {waiting && (
+          <div className="video-loading" style={still ?? undefined}>
+            <div role="status">
+              <Spinner className="size-4" />
+              {status === "ingesting" || status === "created"
+                ? "Preparing the video"
+                : still
+                  ? "Recording preview · Waiting for video"
                   : "Loading video"}
-              </p>
             </div>
           </div>
         )}

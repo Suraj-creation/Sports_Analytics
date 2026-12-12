@@ -253,3 +253,56 @@
     padding: 16px;
   }
 }
+.rally-length-reading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.rally-length-reading strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.rally-length-reading small {
+  display: block;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.rally-length-plot {
+  display: flex;
+  height: 130px;
+  margin-top: 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--c-edge);
+}
+.rally-length-plot button {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: center;
+  min-width: 14px;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.rally-length-plot button:focus-visible {
+  outline-offset: -2px;
+}
+.rally-length-plot button span {
+  width: min(75%, 40px);
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--c-chart) 57%, var(--c-surface));
+}
+.rally-length-plot button[data-highlight="true"] span {
+  background: var(--c-primary);
+}
+@media (pointer: coarse) {
+  .rally-length-plot button {
+    min-width: 44px;
+  }
+  .analysis-watch {
+    min-height: 44px;
+  }
+}

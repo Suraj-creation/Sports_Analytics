@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Play } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { ArrowRight, Check, Play } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Thumb } from "@/features/library/Thumb";
+import { clock } from "@/lib/format";
 import type { Highlight } from "@/lib/types";
 import { useOverview } from "./api";
-import { dateLabel, processingPercent, strokeLabel } from "./model";
+import { dateLabel, matchNames, processingPercent, strokeLabel } from "./model";
 import type { MatchSummary, Overview } from "./types";
 import "./product.css";
 
@@ -172,89 +173,112 @@ export function Status({ match }: { match: MatchSummary }) {
   };
   return (
     <span className="rally-status" data-status={session.status}>
+      {session.status === "analysed" && <Check size={13} aria-hidden />}
       {labels[session.status] ?? session.status}
       {session.status === "analysing" && progress != null ? ` ${progress}%` : ""}
     </span>
   );
 }
+export function RecordingThumb({ match }: { match: MatchSummary }) {
+  const { session } = match;
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (visible || !ref.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setVisible(true);
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [visible]);
+  return (
+    <div ref={ref} className="recording-thumb">
+      <Thumb
+        sessionId={session.session_id}
+        durationS={(session.media?.duration_us ?? 0) / 1e6}
+        ready={visible && !!session.media}
+      />
+      {session.media && <time>{clock(session.media.n_frames, session.media)}</time>}
+    </div>
+  );
+}
+
 export function MatchCard({ match, hero = false }: { match: MatchSummary; hero?: boolean }) {
   const { session, analytics } = match;
-  const lastScore = analytics?.score_timeline.at(-1)?.score;
+  const lastPoint = analytics?.score_timeline.at(-1);
+  const id = session.session_id;
   return (
     <Card className={hero ? "rally-match-hero" : "rally-match-card"}>
-      {hero && (
-        <MatchLink id={session.session_id} className="rally-match-preview">
-          <Thumb
-            sessionId={session.session_id}
-            durationS={(session.media?.duration_us ?? 0) / 1e6}
-            ready={!["created", "ingesting"].includes(session.status)}
-          />
-          <span>
-            <Play size={16} aria-hidden /> Open recording
-          </span>
-        </MatchLink>
-      )}
+      <MatchLink id={id} className="rally-match-preview">
+        <RecordingThumb match={match} />
+        {hero && <span className="preview-label">Latest analysis</span>}
+        <span className="preview-play">
+          <Play size={18} fill="currentColor" aria-hidden />
+          <span className="sr-only">Open recording · {session.title}</span>
+        </span>
+      </MatchLink>
       <div className="rally-match-content">
         <div className="product-card-heading">
           <div>
             <h2>
-              <MatchLink id={session.session_id}>{session.title}</MatchLink>
+              <MatchLink id={id}>{session.title}</MatchLink>
             </h2>
-            <p className="rally-muted rally-match-players">
-              {session.players.map((p) => p.name || p.player_id).join(" vs ") || "Players not named"}
-              {lastScore ? ` · ${lastScore.P1}–${lastScore.P2}` : ""}
-            </p>
-            <div className="rally-match-meta">
-              <span>{dateLabel(session.created_at)}</span>
-              <Status match={match} />
-              {match.availability.partial && <span>Partial analysis</span>}
-            </div>
+            <p className="rally-muted rally-match-players">{matchNames(session)}</p>
           </div>
-          <MatchLink id={session.session_id} className="rally-text-action">
+          <MatchLink id={id} className="rally-text-action">
             Review match <ArrowRight size={16} aria-hidden />
           </MatchLink>
         </div>
+        <div className="rally-match-meta">
+          <span>{dateLabel(session.created_at)}</span>
+          <span>
+            {session.roster?.match_format ? strokeLabel(session.roster.match_format) : "Format unconfirmed"}
+          </span>
+          <Status match={match} />
+          {match.availability.partial && <span>Partial analysis</span>}
+          {lastPoint && (
+            <MatchLink id={id} frame={lastPoint.frame} tab="rallies" className="rally-inline-link">
+              Game {lastPoint.game_no} · P1 {lastPoint.score.P1}–{lastPoint.score.P2} P2 · {lastPoint.winner}{" "}
+              point · View evidence
+            </MatchLink>
+          )}
+        </div>
         {analytics ? (
           <div className="rally-stats">
-            <MatchLink id={session.session_id} tab="rallies">
-              <Stat value={analytics.rallies} label="Counted rallies" />
+            <MatchLink id={id} tab="rallies">
+              <Stat value={analytics.rallies} label="Rallies" />
             </MatchLink>
-            <MatchLink id={session.session_id} tab="rallies">
+            <MatchLink id={id} tab="rallies">
               <Stat
                 value={analytics.rallies ? analytics.longest_rally_shots : null}
                 unit="shots"
-                label="Longest rally"
+                label="Longest"
               />
             </MatchLink>
-            <MatchLink id={session.session_id} tab="rallies">
-              <Stat value={analytics.avg_rally_shots} unit="shots" label="Average rally" />
+            <MatchLink id={id} tab="rallies">
+              <Stat value={analytics.avg_rally_shots} unit="shots" label="Average" />
             </MatchLink>
-            <MatchLink id={session.session_id} tab="moments">
-              <Stat
-                value={match.highlights.length}
-                label="Moments to watch"
-                detail="Up to 10 ranked moments"
-              />
+            <MatchLink id={id} tab="moments">
+              <Stat value={match.highlights.length} label="Moments" />
             </MatchLink>
           </div>
         ) : (
-          <p className="rally-muted">
+          <p className="rally-muted mt-3">
             {match.availability.reason ||
               session.status_detail ||
               "Analytics will appear when processing is complete."}
           </p>
         )}
       </div>
-      {hero && match.highlights[0] && (
-        <div className="rally-match-highlight">
-          <MomentRow match={match} highlight={match.highlights[0]} />
-        </div>
-      )}
     </Card>
   );
 }
+
 export function MomentRow({ match, highlight }: { match: MatchSummary; highlight: Highlight }) {
-  const fps = match.session.media ? match.session.media.fps_num / match.session.media.fps_den : null;
+  const media = match.session.media;
   return (
     <MatchLink
       id={match.session.session_id}
@@ -271,9 +295,7 @@ export function MomentRow({ match, highlight }: { match: MatchSummary; highlight
         </strong>
         <span className="rally-caption">
           {match.session.title}
-          {fps
-            ? ` · ${(highlight.frame_start / fps).toFixed(1)}s–${(highlight.frame_end / fps).toFixed(1)}s`
-            : ""}
+          {media ? ` · ${clock(highlight.frame_start, media)}–${clock(highlight.frame_end, media)}` : ""}
         </span>
       </span>
       <ArrowRight size={16} aria-hidden />

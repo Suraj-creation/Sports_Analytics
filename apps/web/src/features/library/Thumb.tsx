@@ -31,6 +31,13 @@ export function spriteStyle(sessionId: string, m: SpriteMeta, t: number): React.
   const perSheet = m.tile * m.tile;
   const sheet = m.sheets[Math.floor(idx / perSheet)];
   if (!sheet) return null;
+  if (m.tile === 1) {
+    return {
+      backgroundImage: `url(/api/sessions/${sessionId}/sprite/${sheet})`,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    };
+  }
   const cell = idx % perSheet;
   const col = cell % m.tile;
   const row = Math.floor(cell / m.tile);

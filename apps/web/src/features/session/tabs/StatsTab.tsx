@@ -47,14 +47,14 @@ export function StatsTab({ session }: { session: Session }) {
   const p1 = a.players.P1;
   const p2 = a.players.P2;
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-      <section aria-labelledby="h2h" className="space-y-3">
-        <div className="flex items-baseline justify-between">
+    <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+      <section aria-labelledby="h2h" className="min-w-0 space-y-3 overflow-x-auto">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="h2h" className="font-semibold">
             Head to head
           </h3>
           <span className="text-xs text-line-3">
-            {a.rallies} rallies · {a.avg_rally_shots ?? "—"} shots on average · longest{" "}
+            {a.rallies} rallies · {a.avg_rally_shots?.toFixed(1) ?? "—"} shots on average · longest{" "}
             {a.longest_rally_shots}
           </span>
         </div>
@@ -138,7 +138,7 @@ function Momentum({ a, session }: { a: Analytics; session: Session }) {
 
   return (
     <div className="relative">
-      <div className="mb-1 flex gap-4 text-xs text-line-2">
+      <div className="mb-1 flex flex-wrap gap-x-4 gap-y-2 text-xs text-line-2">
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-sm bg-p1" aria-hidden /> {shortName(session, "P1")} ahead
         </span>

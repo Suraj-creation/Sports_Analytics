@@ -42,7 +42,7 @@ function Overview({ session }: { session: Session }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const events = useSession((s) => s.events);
   const eventsVersion = useSession((s) => s.eventsVersion);
-  const liveSession = useSession((s) => s.session?.session_id === session.session_id ? s.session : null);
+  const liveSession = useSession((s) => (s.session?.session_id === session.session_id ? s.session : null));
   const activeSession = liveSession ?? session;
   const status = activeSession.status;
   const seekFrame = usePlayback((s) => s.seekFrame);
@@ -134,7 +134,7 @@ function Overview({ session }: { session: Session }) {
       <div className="mb-1 flex items-center justify-between gap-3 text-xs">
         <p className="font-medium text-line-2">Full match</p>
         <p className="tabular text-line-2">
-          {clock(uiFrame, session.media)} / {clock(n - 1, session.media)}
+          {clock(uiFrame, session.media)} / {clock(n, session.media)}
         </p>
       </div>
       <div
@@ -220,9 +220,11 @@ function Overview({ session }: { session: Session }) {
           {data.rallies.length} rally {data.rallies.length === 1 ? "candidate" : "candidates"} · select a
           moment to seek
         </p>
-        <p>{session.media && session.media.n_frames > 0
-          ? `${Math.round((analysedTo / n) * 100)}% of analysis proxy frames processed`
-          : "Analysis coverage unavailable"}</p>
+        <p>
+          {session.media && session.media.n_frames > 0
+            ? `${Math.round((analysedTo / n) * 100)}% of analysis proxy frames processed`
+            : "Analysis coverage unavailable"}
+        </p>
       </div>
       {hover != null && (
         <div
@@ -258,7 +260,7 @@ function Detail({ session }: { session: Session }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const events = useSession((s) => s.events);
   const eventsVersion = useSession((s) => s.eventsVersion);
-  const liveSession = useSession((s) => s.session?.session_id === session.session_id ? s.session : null);
+  const liveSession = useSession((s) => (s.session?.session_id === session.session_id ? s.session : null));
   const activeSession = liveSession ?? session;
   const frontier = activeSession.frontier_frame;
   const status = activeSession.status;
@@ -280,9 +282,9 @@ function Detail({ session }: { session: Session }) {
   const shotSummary =
     shots.length === 0
       ? status === "analysed"
-        ? "No shot events were detected in this recording."
+        ? "Individual shot timings unavailable."
         : status === "failed"
-          ? "No shot events are available from this partial analysis."
+          ? "Individual shot timings unavailable for this partial analysis."
           : "Shot events appear as analysis progresses."
       : classified === 0
         ? `${shots.length} shot ${shots.length === 1 ? "event" : "events"} · classification unavailable`
@@ -369,7 +371,22 @@ function Detail({ session }: { session: Session }) {
       g.fillStyle = "#ffffff";
       g.fillRect(X(f) - 1, 4, 2, H - 20);
     });
-  }, [width, events, shots, activeSession.analysed_frames, frontier, status, fps, span, n, session.media, name1, name2, H, unassigned]);
+  }, [
+    width,
+    events,
+    shots,
+    activeSession.analysed_frames,
+    frontier,
+    status,
+    fps,
+    span,
+    n,
+    session.media,
+    name1,
+    name2,
+    H,
+    unassigned,
+  ]);
 
   const frameAtX = (clientX: number, el: Element) => {
     const r = el.getBoundingClientRect();

@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  ClipboardList,
   Crosshair,
   Download,
   Keyboard,
   LayoutTemplate,
   Maximize2,
   PanelTopClose,
+  Pencil,
   RotateCcw,
   Video,
 } from "lucide-react";
@@ -19,10 +21,11 @@ import { type AnalysisSearch, SessionAnalytics } from "@/features/analytics/Sess
 import { playEvidence } from "@/features/player/clip";
 import { EvidenceDetails } from "@/features/player/EvidenceDetails";
 import { VideoStage } from "@/features/player/VideoStage";
+import { matchNames } from "@/features/product/model";
 import { Timeline } from "@/features/timeline/Timeline";
 import { analysisRevision } from "@/lib/analysisQuery";
 import { api } from "@/lib/api";
-import { clock, fps as fpsOf, rallyLabel, STATUS_LABEL, shortName } from "@/lib/format";
+import { clock, fps as fpsOf, rallyLabel, STATUS_LABEL } from "@/lib/format";
 import { frameClock } from "@/lib/frameClock";
 import type { PlayerId, Session } from "@/lib/types";
 import { usePlayback } from "@/stores/playback";
@@ -32,6 +35,7 @@ import { IndividualAnalytics } from "./IndividualAnalytics";
 import { LiveFeed } from "./LiveFeed";
 import { ParticipantRoster } from "./ParticipantRoster";
 import { PlayerSelector } from "./PlayerSelector";
+import { RallyNavigator } from "./RallyNavigator";
 import { ReanalysisFeedback } from "./ReanalysisFeedback";
 import { RecordingQuality } from "./RecordingQuality";
 import { ExportTab } from "./tabs/ExportTab";
@@ -197,6 +201,7 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       const target = event.target as HTMLElement;
       if (event.key === "Escape" && videoMode === "focus" && !target.closest("[role=dialog]")) {
         event.preventDefault();
@@ -255,13 +260,10 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
   return (
     <div className="match-workspace" data-video-mode={videoMode}>
       <div className="match-context" hidden={videoMode === "focus"}>
-        <div className="match-back">
-          <Link to="/matches" className="inline-flex min-h-9 items-center gap-2 text-sm text-line-2">
-            <ArrowLeft className="size-4" aria-hidden />
-            Your matches
-          </Link>
-        </div>
         <header className="match-heading">
+          <Link to="/matches" className="match-back" aria-label="Your matches" title="Your matches">
+            <ArrowLeft size={18} aria-hidden />
+          </Link>
           <div>
             <h1>{session.title}</h1>
             <p className="match-subtitle">
@@ -270,7 +272,7 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
                 month: "long",
                 year: "numeric",
               })}{" "}
-              · {availablePlayers.map((p) => shortName(session, p.player_id)).join(" vs ")}
+              · {matchNames(session)}
             </p>
             <p className="match-subtitle">
               {STATUS_LABEL[session.status] ?? session.status}
@@ -280,7 +282,7 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
           </div>
           <div className="match-actions">
             <button type="button" className="rally-action" onClick={() => setEditing(true)}>
-              Edit match details
+              <Pencil size={15} aria-hidden /> Edit match details
             </button>
             <button
               type="button"
@@ -289,7 +291,7 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
               aria-controls="recording-quality"
               onClick={() => setShowQuality((v) => !v)}
             >
-              Recording & quality
+              <ClipboardList size={16} aria-hidden /> Recording & quality
             </button>
             <button type="button" className="rally-action" onClick={() => setShowExports((v) => !v)}>
               <Download className="size-4" aria-hidden />
@@ -374,88 +376,93 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
           </section>
         )}
       </div>
-      <section
-        className="match-video video-theme"
-        data-match-player
-        data-theme="dark"
-        aria-label="Source recording"
-      >
-        <header className="video-workspace-header">
-          <div className="video-workspace-label">
-            <Video className="size-4" aria-hidden />
-            <h2>Source recording</h2>
-            <span className="video-workspace-status">
-              {videoMode === "collapsed"
-                ? `Paused at ${clock(frame, session.media, true)}`
-                : videoMode === "focus"
-                  ? "Focus view"
-                  : "Video & evidence"}
-            </span>
-          </div>
-          <fieldset className="video-mode-controls" aria-label="Video workspace mode">
-            {videoMode === "collapsed" ? (
-              <button
-                ref={restoreControl}
-                type="button"
-                onClick={(event) => changeVideoMode("standard", event.detail > 0)}
-                aria-controls={videoBodyId}
-                aria-expanded="false"
-              >
-                <Maximize2 className="size-4" aria-hidden /> Restore video
-              </button>
-            ) : (
-              <>
+      <div className="review-desk">
+        <section
+          className="match-video video-theme"
+          data-match-player
+          data-theme="dark"
+          aria-label="Source recording"
+        >
+          <header className="video-workspace-header">
+            <div className="video-workspace-label">
+              <Video className="size-4" aria-hidden />
+              <h2>Source recording</h2>
+              <span className="video-workspace-status">
+                {videoMode === "collapsed"
+                  ? `Paused at ${clock(frame, session.media, true)}`
+                  : videoMode === "focus"
+                    ? "Focus view"
+                    : "Video & evidence"}
+              </span>
+            </div>
+            <fieldset className="video-mode-controls" aria-label="Video workspace mode">
+              {videoMode === "collapsed" ? (
                 <button
-                  ref={standardControl}
+                  ref={restoreControl}
                   type="button"
-                  aria-pressed={videoMode === "standard"}
-                  aria-controls={videoBodyId}
                   onClick={(event) => changeVideoMode("standard", event.detail > 0)}
-                >
-                  <LayoutTemplate className="size-4" aria-hidden /> Standard view
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={videoMode === "focus"}
                   aria-controls={videoBodyId}
-                  onClick={(event) => changeVideoMode("focus", event.detail > 0)}
+                  aria-expanded="false"
                 >
-                  <Maximize2 className="size-4" aria-hidden /> Focus video
+                  <Maximize2 className="size-4" aria-hidden /> Restore video
                 </button>
-                <button
-                  type="button"
-                  aria-controls={videoBodyId}
-                  aria-expanded="true"
-                  onClick={(event) => changeVideoMode("collapsed", event.detail > 0)}
-                >
-                  <PanelTopClose className="size-4" aria-hidden /> Collapse video
-                </button>
-              </>
-            )}
-          </fieldset>
-        </header>
-        <div id={videoBodyId} className="video-workspace-body" hidden={videoMode === "collapsed"}>
-          <div className="match-video-stage">
-            <VideoStage
-              session={session}
-              controlsVisible={videoMode !== "collapsed"}
-              suspended={videoMode === "collapsed"}
-            />
+              ) : (
+                <>
+                  <button
+                    ref={standardControl}
+                    type="button"
+                    aria-pressed={videoMode === "standard"}
+                    aria-controls={videoBodyId}
+                    onClick={(event) => changeVideoMode("standard", event.detail > 0)}
+                  >
+                    <LayoutTemplate className="size-4" aria-hidden /> Standard
+                    <span className="sr-only"> view</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={videoMode === "focus"}
+                    aria-controls={videoBodyId}
+                    onClick={(event) => changeVideoMode("focus", event.detail > 0)}
+                  >
+                    <Maximize2 className="size-4" aria-hidden /> Focus<span className="sr-only"> video</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-controls={videoBodyId}
+                    aria-expanded="true"
+                    onClick={(event) => changeVideoMode("collapsed", event.detail > 0)}
+                  >
+                    <PanelTopClose className="size-4" aria-hidden /> Collapse
+                    <span className="sr-only"> video</span>
+                  </button>
+                </>
+              )}
+            </fieldset>
+          </header>
+          <div id={videoBodyId} className="video-workspace-body" hidden={videoMode === "collapsed"}>
+            <div className="match-video-stage">
+              <VideoStage
+                session={session}
+                controlsVisible={videoMode !== "collapsed"}
+                suspended={videoMode === "collapsed"}
+              />
+            </div>
+            <div className="video-workspace-timeline">
+              <Timeline session={session} />
+            </div>
+            <footer className="video-workspace-footer">
+              <p>
+                Analysis proxy frame <span className="tabular">{frame.toLocaleString()}</span> · Select a
+                moment to inspect its evidence
+              </p>
+              <button type="button" onClick={() => setShortcuts(true)}>
+                <Keyboard className="size-4" aria-hidden /> Keyboard shortcuts
+              </button>
+            </footer>
           </div>
-          <div className="video-workspace-timeline">
-            <Timeline session={session} />
-          </div>
-          <footer className="video-workspace-footer">
-            <p>
-              Analysis proxy frame <span className="tabular">{frame.toLocaleString()}</span> · Select a moment
-              to inspect its evidence
-            </p>
-            <button type="button" onClick={() => setShortcuts(true)}>
-              <Keyboard className="size-4" aria-hidden /> Keyboard shortcuts
-            </button>
-          </footer>
-        </div>
-      </section>
+        </section>
+        {videoMode === "standard" && <RallyNavigator session={session} />}
+      </div>
       <EvidenceDetails session={session} />
       <div className="match-secondary" hidden={videoMode === "focus"}>
         <PlayerSelector session={session} selected={selected} onSelect={(who) => patch({ who })} />
@@ -484,12 +491,14 @@ function SessionWorkspace({ session, search }: { session: Session; search: Analy
           <IndividualAnalytics session={session} />
           <EstimatedIndividualAnalytics session={session} />
           <VisualObservations session={session} />
-          <details className="analysis-panel mt-5">
-            <summary className="cursor-pointer text-sm font-medium">Live event feed</summary>
-            <div className="mt-4 max-h-64 overflow-y-auto">
-              <LiveFeed session={session} />
-            </div>
-          </details>
+          {videoMode === "collapsed" && (
+            <details className="analysis-panel mt-5">
+              <summary>Live event feed</summary>
+              <div className="mt-4 max-h-64 overflow-y-auto">
+                <LiveFeed session={session} />
+              </div>
+            </details>
+          )}
         </div>
       </div>
       <MetadataDialog session={session} open={editing} onOpenChange={setEditing} />

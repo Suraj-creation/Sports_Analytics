@@ -2,14 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
+  ArrowUpRight,
   ChevronRight,
   Clapperboard,
   Film,
   HelpCircle,
-  House,
+  LayoutDashboard,
   LibraryBig,
   LogOut,
   Moon,
+  RefreshCw,
   Settings,
   Sun,
   TrendingUp,
@@ -20,10 +22,11 @@ import { useEffect, useRef, useState } from "react";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { applyDisplay, readDisplay } from "@/features/product/Settings";
 import { api, setCsrf } from "@/lib/api";
+import { RecordingSearch } from "./RecordingSearch";
 import { Spinner } from "./ui";
 
 const NAV = [
-  { to: "/", label: "Home", icon: House },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/matches", label: "Matches", icon: LibraryBig },
   { to: "/highlights", label: "Highlights", icon: Film },
   { to: "/moments", label: "Moments", icon: Clapperboard },
@@ -54,7 +57,7 @@ export function Logo({ compact = false, className = "" }: { compact?: boolean; c
   );
 }
 
-function NavItem({ to, label, icon: Icon }: { to: string; label: string; icon: typeof House }) {
+function NavItem({ to, label, icon: Icon }: { to: string; label: string; icon: typeof LayoutDashboard }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active =
     to === "/" ? path === "/" : path.startsWith(to) || (to === "/matches" && path.startsWith("/sessions/"));
@@ -68,6 +71,7 @@ function NavItem({ to, label, icon: Icon }: { to: string; label: string; icon: t
     >
       <Icon className="size-5 shrink-0" aria-hidden />
       <span>{label}</span>
+      {to === "/" && <span className="rally-phone-home">Home</span>}
     </Link>
   );
 }
@@ -126,24 +130,38 @@ export function AppShell() {
 
   if (me.isPending && !localHighlights)
     return (
-      <div className="grid h-full place-items-center">
+      <div className="grid min-h-svh place-items-center" role="status" aria-label="Connecting to Rally">
         <Spinner className="size-6" />
       </div>
     );
   if (me.isError && !localHighlights)
     return (
-      <div className="rally-offline">
+      <main className="rally-offline">
         <div>
-          <h1 className="text-xl font-semibold">We couldn't reach the server</h1>
-          <p className="mt-2 text-line-2">Check your connection, then try again.</p>
-          <button type="button" className="rally-action mt-4" onClick={() => void me.refetch()}>
-            Try again
+          <Logo />
+          <h1>We couldn't reach the server</h1>
+          <p className="mt-2 text-line-2">
+            Your recordings and analysis need a connection to the Rally server. Check your connection and try
+            again.
+          </p>
+          <button
+            type="button"
+            className="rally-action rally-action-primary mt-5"
+            onClick={() => void me.refetch()}
+          >
+            <RefreshCw size={15} aria-hidden /> Try again
           </button>
-          <Link to="/highlights" className="rally-action mt-4 ml-2">
-            Explore example highlights
-          </Link>
+          <div className="rally-offline-example">
+            <Film size={20} aria-hidden />
+            <div>
+              <Link to="/highlights" className="rally-text-action">
+                Explore example highlights <ArrowUpRight size={16} aria-hidden />
+              </Link>
+              <p>Browse sample rallies for singles and doubles offline.</p>
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
     );
   if (me.data?.auth_required && !me.data.authenticated) return <LoginPage onDone={() => me.refetch()} />;
 
@@ -158,13 +176,14 @@ export function AppShell() {
           <Logo compact className="rally-logo-symbol" />
         </Link>
         <p className="rally-sidebar-context">Badminton analytics</p>
+        <div className="rally-sidebar-rule" />
         <nav aria-label="Main">
           {NAV.map((item) => (
             <NavItem key={item.to} {...item} />
           ))}
         </nav>
         <div className="rally-sidebar-bottom">
-          <NavItem to="/library" label="Add a recording" icon={Upload} />
+          <NavItem to="/help" label="Help" icon={HelpCircle} />
           <NavItem to="/system" label="System" icon={Activity} />
           <button
             type="button"
@@ -196,18 +215,24 @@ export function AppShell() {
             <Logo />
           </Link>
           <div className="rally-breadcrumb">
-            <span>Analytics</span>
+            {path.startsWith("/matches/") || path.startsWith("/sessions/") ? (
+              <Link to="/matches">Matches</Link>
+            ) : (
+              <span>Workspace</span>
+            )}
             <ChevronRight size={14} aria-hidden />
             <strong>{pageLabel}</strong>
           </div>
           <div className="rally-header-actions">
-            <Link to="/library" className="rally-header-link rally-header-add">
-              <Upload className="size-4" aria-hidden />
-              <span>Add recording</span>
-            </Link>
-            <Link to="/help" className="rally-header-link rally-header-help" aria-label="Help">
+            <RecordingSearch />
+            {path !== "/library" && (
+              <Link to="/library" className="rally-header-link rally-header-add" aria-label="Add a recording">
+                <Upload className="size-4" aria-hidden />
+                <span>Add recording</span>
+              </Link>
+            )}
+            <Link to="/help" className="rally-header-link rally-mobile-settings" aria-label="Help">
               <HelpCircle className="size-4" aria-hidden />
-              <span>Help</span>
             </Link>
             <Link to="/settings" className="rally-header-link rally-mobile-settings" aria-label="Settings">
               <Settings className="size-4" aria-hidden />

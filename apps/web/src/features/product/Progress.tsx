@@ -1,5 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { MatchActivity } from "./MatchActivity";
 import { dateLabel, strokeLabel } from "./model";
 import { Card, Catalogue, Empty, MatchLink, Stat } from "./ui";
 
@@ -12,7 +14,20 @@ export function ProgressPage() {
     <Catalogue title="Progress" lead="Recording-level trends and the history of your named players.">
       {(data) => {
         const person = data.people.find((entry) => entry.person_id === personId) ?? data.people[0];
-        const maxAverage = Math.max(1, ...data.progress.history.map((entry) => entry.avg_rally_shots ?? 0));
+        const titles = new Map(data.matches.map(({ session }) => [session.session_id, session.title]));
+        const playerPicker = (
+          <label className="rally-person-select">
+            Player history
+            <select value={person?.person_id ?? ""} onChange={(event) => setPersonId(event.target.value)}>
+              {!data.people.length && <option value="">No named player</option>}
+              {data.people.map((entry) => (
+                <option key={entry.person_id} value={entry.person_id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
         return (
           <div className="rally-stack">
             <div
@@ -57,17 +72,6 @@ export function ProgressPage() {
                 </button>
               ))}
             </div>
-            <label className="rally-person-select">
-              Player
-              <select value={person?.person_id ?? ""} onChange={(event) => setPersonId(event.target.value)}>
-                {!data.people.length && <option value="">No named player</option>}
-                {data.people.map((entry) => (
-                  <option key={entry.person_id} value={entry.person_id}>
-                    {entry.name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <div
               role="tabpanel"
               id="progress-panel"
@@ -76,64 +80,38 @@ export function ProgressPage() {
             >
               {tab === "overview" && (
                 <>
-                  <section className="rally-summary" aria-label="Completed analysis totals">
-                    <div className="rally-stats">
-                      <Stat value={data.progress.analysed_matches} label="Analysed matches" />
-                      <Stat value={data.progress.total_rallies} label="Counted rallies" />
-                      <Stat
-                        value={data.progress.analysed_matches ? data.progress.active_play_s / 60 : null}
-                        unit="min"
-                        label="Recorded active play"
-                      />
-                    </div>
-                    <p className="rally-caption">
-                      These totals include every completed analysis in the current selection.
-                    </p>
-                  </section>
-                  <Card title="Rally length by recording">
-                    <p className="rally-muted">
-                      Rally length across completed analyses. These are match-level observations; individual
-                      player history is listed below.
-                    </p>
+                  <MatchActivity progress={data.progress} />
+                  <Card title="Recording history">
                     {data.progress.history.length ? (
-                      <>
-                        <figure className="rally-bars" aria-label="Average shots per counted rally">
-                          {data.progress.history.map((entry) => (
-                            <MatchLink key={entry.session_id} id={entry.session_id} tab="rallies">
-                              <strong>{entry.avg_rally_shots?.toFixed(1) ?? "Unavailable"}</strong>
-                              {entry.avg_rally_shots != null && (
-                                <span style={{ height: `${(entry.avg_rally_shots / maxAverage) * 144}px` }} />
-                              )}
-                              <small>{dateLabel(entry.created_at)}</small>
-                            </MatchLink>
-                          ))}
-                        </figure>
-                        <div className="rally-table-wrap">
-                          <table>
-                            <caption>Match-level trends and evidence</caption>
-                            <thead>
-                              <tr>
-                                <th>Match date</th>
-                                <th>Rallies</th>
-                                <th>Average shots</th>
-                                <th>Active play</th>
+                      <div className="rally-table-wrap">
+                        <table>
+                          <caption>Match-level trends and evidence</caption>
+                          <thead>
+                            <tr>
+                              <th>Recording</th>
+                              <th>Match date</th>
+                              <th>Rallies</th>
+                              <th>Average shots</th>
+                              <th>Active play</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {data.progress.history.map((entry) => (
+                              <tr key={entry.session_id}>
+                                <td>
+                                  <MatchLink id={entry.session_id} className="rally-inline-link">
+                                    {titles.get(entry.session_id) ?? "Open recording"}
+                                  </MatchLink>
+                                </td>
+                                <td>{dateLabel(entry.created_at)}</td>
+                                <td>{entry.rallies}</td>
+                                <td>{entry.avg_rally_shots?.toFixed(1) ?? "—"}</td>
+                                <td>{(entry.active_play_s / 60).toFixed(1)} min</td>
                               </tr>
-                            </thead>
-                            <tbody>
-                              {data.progress.history.map((entry) => (
-                                <tr key={entry.session_id}>
-                                  <td>
-                                    <MatchLink id={entry.session_id}>{dateLabel(entry.created_at)}</MatchLink>
-                                  </td>
-                                  <td>{entry.rallies}</td>
-                                  <td>{entry.avg_rally_shots?.toFixed(1) ?? "—"}</td>
-                                  <td>{(entry.active_play_s / 60).toFixed(1)} min</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     ) : (
                       <p className="rally-caption mt-4">No completed analyses to compare yet.</p>
                     )}
@@ -163,6 +141,7 @@ export function ProgressPage() {
                   </p>
                 </Card>
               )}
+              {tab === "shots" && playerPicker}
               {tab === "shots" && (
                 <Card title="Recorded shot types">
                   <p className="rally-caption">
@@ -196,7 +175,7 @@ export function ProgressPage() {
                     .map((match) => (
                       <p key={match.session.session_id}>
                         <MatchLink id={match.session.session_id} tab="tactics" className="rally-text-action">
-                          Explore {match.session.title} →
+                          Explore {match.session.title} <ArrowRight size={16} aria-hidden />
                         </MatchLink>
                       </p>
                     ))}
@@ -215,6 +194,7 @@ export function ProgressPage() {
                   </p>
                 </Card>
               )}
+              {person && tab !== "shots" && playerPicker}
               {person && (
                 <Card title={`${person.name} · match history`}>
                   <ul className="rally-list">

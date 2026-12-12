@@ -12,19 +12,25 @@
 }
 
 .match-back {
-  margin-bottom: 16px;
-}
-.match-back a {
+  display: grid;
+  place-items: center;
   min-height: 40px;
+  width: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--c-edge);
+  background: var(--c-surface);
+}
+.match-back:hover {
+  background: var(--c-primary-soft);
 }
 .match-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px 24px;
+  gap: 12px 16px;
 }
-.match-heading > div:first-child {
+.match-heading > div:first-of-type {
   min-width: 0;
   flex: 1 1 280px;
 }
@@ -37,7 +43,7 @@
   overflow-wrap: anywhere;
 }
 .match-subtitle {
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--c-muted);
   font-size: 14px;
   line-height: 1.5;
@@ -53,15 +59,24 @@
   margin-left: auto;
 }
 .match-actions .rally-action {
+  font-size: 13px;
+  border-color: var(--c-edge);
   min-height: 40px;
   padding: 8px 12px;
   font-weight: 500;
 }
 
+.review-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 20px;
+}
+.match-workspace[data-video-mode="focus"] .review-desk {
+  margin-top: 0;
+}
 .match-video {
   width: 100%;
   min-width: 0;
-  margin-top: 24px;
   overflow: hidden;
   border: 1px solid var(--c-edge);
   border-radius: 12px 12px 0 0;
@@ -76,8 +91,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  min-height: 60px;
-  padding: 8px 16px;
+  min-height: 52px;
+  padding: 6px 12px 6px 16px;
   border-bottom: 1px solid var(--c-edge);
   background: var(--c-surface);
 }
@@ -263,7 +278,7 @@
   background: var(--c-primary-soft);
 }
 .video-workspace-timeline {
-  padding: 16px 16px 8px;
+  padding: 12px 16px 4px;
 }
 .video-timeline {
   display: grid;
@@ -375,10 +390,10 @@
   font-weight: 600;
 }
 .match-person-glyph {
-  color: var(--c-you);
+  color: var(--c-p1);
 }
 .match-person-glyph.other {
-  color: var(--c-other);
+  color: var(--c-p2);
 }
 .match-tabs {
   display: flex;
@@ -454,8 +469,8 @@
   .match-heading h1 {
     font-size: 26px;
   }
-  .match-heading > div:first-child {
-    flex-basis: 100%;
+  .match-heading > div:first-of-type {
+    flex-basis: 180px;
   }
   .match-actions {
     width: 100%;
@@ -463,11 +478,12 @@
     gap: 8px;
   }
   .match-actions .rally-action {
+    padding-inline: 6px;
     flex: 1 1 auto;
     min-height: 44px;
   }
-  .match-video {
-    margin-top: 20px;
+  .review-desk {
+    margin-top: 16px;
   }
   .video-workspace-header {
     padding: 12px;
