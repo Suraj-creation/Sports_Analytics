@@ -10,6 +10,23 @@ error to an interval is zero inside, otherwise nearest endpoint. Match events
 one-to-one before scoring. Report eligible-only, coverage and unconditional
 end-to-end results separately. Do not count unreviewed labels as correct.
 
+## Current Test 1 result — iteration 2
+
+The metric rules and frozen reference below did not change. The same complete
+video was evaluated after a fresh backend run on the opt-in candidate:
+contact F1 **69.0% → 88.9%** and best reviewed rally IoU **44.2% → 84.0%**;
+one correct shot family out of 12 matched contacts; observed score coverage
+**34/56 → 38/56** appearance clusters, no accepted points. Full-video
+approximate anchors rise **234/362 → 267/362** but cannot supply an exhaustive
+negative population. The three frames with ambiguous shuttle visibility
+remain excluded. Perception scene quality metrics remain unchanged, not
+proven elsewhere. The two latest runs are explicitly compared in the
+[measured spec](measured-matrix.md), [paired CSV](measured-matrix-iteration2.csv)
+and [updated Word report](02_Test1_Evaluation_Matrix_Results.docx).
+The [frame trace](../vision-pipeline/test1-tuning-iteration-2.md) identifies the
+remaining failures and local evidence. No new claim of full-match gold,
+accurate scoring, GPU/live latency, or production promotion is made.
+
 ## Metrics by component
 
 | Component | Independent label / unit | Metrics, denominators and failure categories |

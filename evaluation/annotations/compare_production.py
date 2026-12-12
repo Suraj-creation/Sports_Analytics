@@ -374,14 +374,22 @@ def trace_metrics(run, prefix=None):
                     resources.append(json.loads(line))
                 except json.JSONDecodeError:
                     continue
-    return {
+    summary = {
         "component_host_wall_spans_ms": result,
         "warning": "Nested spans overlap, so component sums must not be added. Offline VOD host timings, not live publication latency.",  # noqa: E501
         "process_peak_rss_kib_from_sampled_kernel_hwm": max(
-            (x["kernel_high_water_rss_kib"] for x in resources), default=None
+            (x["kernel_high_water_rss_kib"] for x in resources if x.get("kernel_high_water_rss_kib") is not None),
+            default=None,
         ),
         "resource_sample_count": len(resources),
     }
+    # Some isolated runs sampled current RSS without retaining the kernel
+    # high-water mark. The maximum sampled RSS is a lower bound, not HWM.
+    if resources and summary["process_peak_rss_kib_from_sampled_kernel_hwm"] is None:
+        summary["process_max_sampled_rss_kib"] = max(
+            (x["rss_kib"] for x in resources if x.get("rss_kib") is not None), default=None
+        )
+    return summary
 
 
 def verify_freeze(run, reference):
@@ -450,6 +458,24 @@ def run_compare(run, reference, output, prefix_snapshot=False):
         actual = [Event.model_validate(x) for x in lines(run / "events-current.jsonl")]
         assert {x.event_id for x in live} == {x.event_id for x in actual}
     assert receipt["annotation_input"] is False
+    request_path = run / "tuning-request.json"
+    if request_path.is_file():
+        request = load(request_path)
+        for key in (
+            "sha",
+            "branch",
+            "source_sha256",
+            "profile_name",
+            "profile_sha256",
+            "core_source_sha256",
+            "runner_sha256",
+        ):
+            if key not in request or request[key] != receipt.get(key):
+                raise ValueError(f"prepared trial identity changed: {key}")
+        if request["annotation_freeze_sha256"] != digest(run / "annotation-freeze.sha256") or request[
+            "metric_protocol_sha256"
+        ] != digest(run / "metric-protocol.json"):
+            raise ValueError("prepared trial reference policy changed")
     binding = timeline(run, receipt, reference)
     put(output / "timebase-validation.json", binding)
     assert all(e.session_id == "Test1IndependentComparison" for e in all_events)

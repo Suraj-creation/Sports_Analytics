@@ -28,6 +28,31 @@ def save(p, data):
     p.write_text(json.dumps(data, indent=2, default=str, allow_nan=False) + "\n")
 
 
+def core_source_hashes():
+    """Pin actual worktree bytes, including an uncommitted tuning candidate."""
+    paths = [ROOT / "models/manifest.yaml"]
+    for root in (ROOT / "engine/src", ROOT / "sports/badminton/src"):
+        paths.extend(root.rglob("*.py"))
+    return {path.relative_to(ROOT).as_posix(): digest(path) for path in sorted(paths)}
+
+
+def execution_pins(video, profile_name):
+    if Path(profile_name).name != profile_name:
+        raise ValueError("profile must be a configured profile name")
+    git = shutil.which("git")
+    if git is None:
+        raise RuntimeError("Git is required to record the tested revision")
+    return {
+        "sha": subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),  # noqa: S603
+        "branch": subprocess.check_output([git, "branch", "--show-current"], cwd=ROOT, text=True).strip(),  # noqa: S603
+        "source_sha256": digest(video),
+        "profile_name": profile_name,
+        "profile_sha256": digest(ROOT / "config/profiles" / f"{profile_name}.yaml"),
+        "core_source_sha256": core_source_hashes(),
+        "runner_sha256": digest(Path(__file__)),
+    }
+
+
 def run(video, output, model_source, profile_name):
     import cv2
     import onnxruntime
@@ -45,6 +70,13 @@ def run(video, output, model_source, profile_name):
 
     video = video.resolve(strict=True)
     output = output.resolve(strict=True)
+    pins = execution_pins(video, profile_name)
+    request = output / "tuning-request.json"
+    if request.is_file():
+        prepared = json.loads(request.read_text())
+        for key, expected in pins.items():
+            if prepared.get(key) != expected:
+                raise ValueError(f"prepared tuning run no longer matches actual {key}")
     models = output / "models"
     models.mkdir(exist_ok=False)
     shutil.copyfile(ROOT / "models/manifest.yaml", models / "manifest.yaml")
@@ -87,7 +119,7 @@ def run(video, output, model_source, profile_name):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(orig, dest)
         model_receipts[choice.model] = {"sha256": digest(dest), "bytes": dest.stat().st_size}
-    sha = digest(video)
+    sha = pins["source_sha256"]
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "8")))
     torch.set_num_interop_threads(1)
     cv2.setNumThreads(1)
@@ -114,15 +146,9 @@ def run(video, output, model_source, profile_name):
         opencv_threads=1,
     )
     runner = SessionRunner(sid, repo, LocalBus(), settings, registry)
-    git = shutil.which("git")
-    if git is None:
-        raise RuntimeError("Git is required to record the tested revision")
     fingerprint = {
-        "sha": subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),  # noqa: S603 - fixed Git arguments, no shell
-        "branch": subprocess.check_output([git, "branch", "--show-current"], cwd=ROOT, text=True).strip(),  # noqa: S603 - fixed Git arguments, no shell
-        "source_sha256": sha,
+        **pins,
         "source": str(video),
-        "profile_sha256": digest(profile_path),
         "profile": profile.model_dump(mode="json"),
         "sources": {"runner": str(runner_module.__file__), "badminton": str(badminton_module.__file__)},
         "artifact_receipts": model_receipts,
@@ -146,6 +172,12 @@ def run(video, output, model_source, profile_name):
                 runner._analyse()
         if runner._transcode_thread is not None:
             runner._transcode_thread.join()
+        if core_source_hashes() != fingerprint["core_source_sha256"]:
+            raise RuntimeError("production source changed during tuning inference")
+        if digest(profile_path) != fingerprint["profile_sha256"]:
+            raise RuntimeError("profile changed during tuning inference")
+        if digest(Path(__file__)) != fingerprint["runner_sha256"]:
+            raise RuntimeError("runner changed during tuning inference")
         state = repo.get(sid)
         live = repo.events(sid).query()
         all_events = repo.events(sid).query(live_only=False)

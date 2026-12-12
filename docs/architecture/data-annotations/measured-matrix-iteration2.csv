@@ -1,0 +1,46 @@
+Component,Metric,Frozen incumbent,Fresh challenger,Scope
+Media,Analysed canonical frames,17268/17268,17268/17268,Complete backend run
+Media,Exactly aligned source timestamps,17268/17268,17268/17268,All source/proxy frames; rational PTS
+Runtime,Execution time (seconds),2344.6,3513.6,Offline CPU with trace; not live latency
+Runtime,Throughput (frames/s),7.36,4.91,"Same video, actual CPU execution"
+Court,Mean corner error (native px),4.84,4.84,Four corners in one reviewed frame
+Court,Valid vs independent court proposals,16941/16984,16941/16984,"Conditional diagnostic, not dense gold"
+Court,Valid court frames,16941/17268,16941/17268,"Coverage, not accuracy"
+Player,Far player box IoU,96.7%,96.7%,One reviewed frame
+Player,Near player box IoU,89.7%,89.7%,One reviewed frame
+Player,Fresh detector frames,4294/17268,14241/17268,Coverage; not detection accuracy
+Pose,Visible joints within 10 native px,17/23,17/23,23 reviewed joints in one frame
+Pose,Fresh pose frames,4277/17268,4876/17268,Coverage; not pose accuracy
+Racket,Far racket head at frame 1200,Not detected,Not detected,One approximate reviewed head; dense accuracy N/A
+Racket,Current racket observations,4084/17268,4669/17268,Coverage; not verified racket contacts
+Shuttle,Raw localization within 10 native px,95.5%,95.5%,44 visible reviewed frames; 3 ambiguous excluded
+Shuttle,Mean raw localization error (px),2.59,2.59,Conditional on observed visible reviewed positions
+Shuttle,Raw detection coverage,11723/17268,11723/17268,"Presence of model output, not dense recall"
+Shuttle,Selected association within 10 native px,N/A,95.5%,Same 44 points; not physical identity
+Shuttle,Current associated observations,0/17268,11622/17268,Coverage; association may be unavailable
+Movement,Comparable foot-projection rows,4702/17799,16620/17799,Model-to-model diagnostic only
+Movement,Mean foot-projection disagreement (m),0.68,0.67,Not physical ground truth or speed
+Contact,All live candidate contact events,364,382,Unreviewed full-video events cannot be called false
+Contact,TP / FP / FN (±3 frames),10 / 6 / 3,12 / 2 / 1,13 directly reviewed impacts in one rally
+Contact,Precision (±3 frames),62.5%,85.7%,One reviewed rally
+Contact,Recall (±3 frames),76.9%,92.3%,One reviewed rally
+Contact,F1 (±3 frames),69.0%,88.9%,One reviewed rally
+Impact,Physically supported TP / FP / FN,0 / 0 / 13,5 / 0 / 8,Probable or confirmed; same 13 references
+Hitter,Joint timing + geometric side,4/13,11/13,"Side hypothesis only, not named identity"
+Hitter,Named hitter accuracy,N/A (no binding),N/A (no binding),No independent episode/name binding
+Shot class,Correct on matched known families,0/10,1/12,Unknowns are not correct
+Shot class,Resolved on matched known families,0/10,4/12,"Coverage, not accuracy"
+Shot class,Joint timing + correct family,0/13,1/13,All independently reviewed known families
+Shot class,Unknown stroke events,364,265,Explicit abstentions; full video
+Rally,Best reviewed rally IoU,44.2%,84.0%,One reference interval: 831–1251
+Rally,Overlapping predicted rally intervals,891–1023; 1066–1251,891–1260,Inclusive canonical frame numbers
+Contact,Matched approximate external anchors,234/362,267/362,"±10 frames, not exhaustive negatives"
+OCR,Exact direct representative reads,N/A,1/1,Only exact-frame observations; N/A if none
+OCR,Exact eligible propagated reads,241/241,490/490,"Conditional on emitted reads, not full score accuracy"
+OCR,Recovered appearance clusters,34/56,38/56,Same 56 reviewed clusters
+OCR,Distinct displayed score states,32/39,33/39,"Supplemental: unique (game, score pair)"
+OCR,Reviewed rally post-score seen,No,No,Not evidence of an accepted point
+Score,Visible broadcast-score events,215,473,May repeat or omit states; not accepted points
+Score,Rally winner slots assigned,0,0,Requires supported slot binding
+Score,Accepted points,0,0,No full-match accepted-score denominator
+Dense evaluation,Identity / masks / physical speed / live latency,N/A,N/A,Insufficient independent reference

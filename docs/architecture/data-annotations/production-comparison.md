@@ -5,6 +5,17 @@ current main application VOD path has now executed on the exact same source
 video, with a fresh isolated session and no annotation inputs. The result is
 a **measured baseline**, not a fully independently adjudicated golden dataset.
 
+## Follow-up: iteration 2 (2026-12-11)
+
+The historical baseline below was left intact and paired with a new
+17,268-frame normal backend inference run on the same Test 1 video and frozen
+reference. The opt-in challenger used the same model files. It improved
+reviewed contact F1 by 19.9 percentage points and reviewed rally IoU by
+39.8 points; shot recognition and accepted scoring are still unresolved.
+Read the [new measured comparison](measured-matrix.md) and the
+[engineering and artifact record](../vision-pipeline/test1-tuning-iteration-2.md).
+The default production configuration was not changed.
+
 ## Identity and execution
 
 - Main production pin and Data-annotations base:

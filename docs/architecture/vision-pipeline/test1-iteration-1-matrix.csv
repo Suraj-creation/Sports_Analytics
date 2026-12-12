@@ -1,0 +1,21 @@
+component,metric,incumbent_full,association_prefix_1500,resolved_motion_full_replay,resolved_motion_fresh_prefix_1500,association_contact_evidence_cached_prefix_1500,association_contact_rally_cached_prefix_1500,scope
+Contact,TP within 3 frames,10,11,11,11,11,11,13 direct reviewed contacts
+Contact,FP within reviewed rally,6,6,2,2,6,6,Exhaustive single reviewed rally only
+Contact,FN within 3 frames,3,2,2,2,2,2,13 direct reviewed contacts
+Contact,Precision,0.625,0.6470588235294118,0.8461538461538461,0.8461538461538461,0.6470588235294118,0.6470588235294118,Direct reviewed rally
+Contact,Recall,0.7692307692307693,0.8461538461538461,0.8461538461538461,0.8461538461538461,0.8461538461538461,0.8461538461538461,Direct reviewed rally
+Contact,F1,0.6896551724137931,0.7333333333333333,0.8461538461538461,0.8461538461538461,0.7333333333333333,0.7333333333333333,Direct reviewed rally
+Shuttle,Raw within 10 native px,42/44,42/44,42/44,42/44,42/44,42/44,Reviewed visible samples only; full cached raw packets unchanged
+Shuttle,Association selected within 10 native px,N/A,42/44,N/A,N/A,42/44,42/44,Selected associations only in association arm; not physical identity proof
+Court,Valid court frames,16941/17268,1464/1500,16941/17268,1464/1500,1464/1500,1464/1500,Same per-frame geometry relative to corresponding incumbent
+Contact,External anchor matches within 10 frames,234/362,23/31,232/362,19/31,23/31,23/31,Approximate anchors; prefix incumbent 19/31; not exhaustive negatives
+Rally,Best reviewed interval IoU,0.4418052256532066,0.4418052256532066,0.4325581395348837,0.4325581395348837,0.4418052256532066,0.8574821852731591,One reviewed rally
+Rally,Second segment end frame,1251,1251,1260,1260,1251,1251 (single merged rally),Reference terminal interval 1250-1251
+Impact,Probable or confirmed direct contacts,0,0,0,0,2/13 probable; 0 confirmed; 0 reviewed FP,2/13 probable; 0 confirmed; 0 reviewed FP,Physical evidence remains insufficient or ambiguous
+Stroke,Resolved directly matched shot family,0,0,0,0,0,0,Unknown is an abstention
+Identity,Named hitter accuracy,N/A,N/A,N/A,N/A,N/A,N/A,No independent name-episode binding
+Point,Accepted points,0,0,0,0,0,0,No fabricated scoring
+Impact,Probable trajectory on the 13 reviewed contacts,0/13,0/13,0/13,0/13,5/13,5/13,Separate physical-evidence gate; not contact confirmation
+Person/pose,Current detector frames,4294/17268,384/1500,4294/17268,331/1500,384/1500,384/1500,Full replay uses archived perception; fresh prefix incumbent 320/1500
+Person/pose,Current pose frames,4277/17268,382/1500,4277/17268,329/1500,382/1500,382/1500,Full replay uses archived perception; fresh prefix incumbent 318/1500
+Rally,Reviewed intersecting fragments,2,2,2,2,2,1,Single reviewed rally; first 60-frame start delay persists

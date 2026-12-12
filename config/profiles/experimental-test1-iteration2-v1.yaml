@@ -1,0 +1,63 @@
+# Diagnostic profile, not a deployment default; compare independently on matched sources.
+description: Test 1 iteration 2 — CPU, typed association, resolved motion and independent contact evidence, bounded rally exit/reentry
+device: cpu
+analysis_height: 720
+chunk_frames: 64
+lead_buffer_s: 8.0
+
+shuttle:
+  model: tracknetv3
+  backend: torch-cpu
+  precision: fp32
+  batch: 1
+  input_size: [512, 288]
+  params: {seq_len: 8, bg_mode: concat, threshold: 0.5, step: 8}
+player_detector:
+  model: rfdetr_nano
+  backend: onnx-cpu
+  precision: fp32
+  input_size: [384, 384]
+  params: {score_threshold: 0.35, court_roi: true}
+pose:
+  model: rtmpose_m_body7
+  backend: onnx-cpu
+  precision: fp32
+  batch: 2
+  input_size: [192, 256]
+racket:
+  model: racket_geometry_v1
+  backend: opencv-cpu
+# The active baseline is the rule classifier, not an installed BST checkpoint.
+components:
+  # Historical evidence-aware rally provider; only this component differs
+  # from experimental-test1-association-contact-evidence-v1.
+  rally:
+    implementation: rally-evidence-tracklets-v1
+    model: none
+    backend: none
+    params:
+      use_reconstruction: false
+      motion_guard: false
+      use_exit_recovery: true
+      use_curve_exit: false
+      use_short_exchange_evidence: true
+      use_terminal_contact_evidence: false
+  # One declared lattice sensitivity; not a calibrated measurement covariance.
+  contact: {implementation: contact-resolved-motion-evidence-v1, model: none, backend: none, params: {observation_cell_px: 2.5, spatial_sigma_px: 0.7216878364870323}}
+  shuttle_association: {implementation: coobserved-static-hypotheses-v1, model: none, backend: none}
+  stroke: {implementation: stroke-rules-v0, model: none, backend: none}
+stroke: {model: none, backend: none}
+contact:
+  model: contact_fusion_v2
+  backend: none
+ocr:
+  model: rapidocr_v4
+  backend: onnx-cpu
+
+detector_rates: {in_play: 3, idle: 15, replay: 0}
+pose_rates:     {in_play: 3, idle: 15, replay: 0}
+shuttle_rates:  {in_play: 1, idle: 1, replay: 0}
+ocr_every_s: 2.0
+court_verify_every_s: 5.0
+escalation_budget: 0.0
+racket_window: 0

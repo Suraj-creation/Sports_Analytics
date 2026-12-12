@@ -1,10 +1,25 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
-from compare_production import compare_person, decode_ocr, matching, project_h, score_events
+from compare_production import compare_person, decode_ocr, matching, project_h, score_events, trace_metrics
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_sampled_rss_is_not_reported_as_a_kernel_high_water_mark(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            samples = root / "resource-samples.jsonl"
+            samples.write_text('{"rss_kib":120}\n{"rss_kib":150}\n')
+            result = trace_metrics(root)
+            self.assertIsNone(result["process_peak_rss_kib_from_sampled_kernel_hwm"])
+            self.assertEqual(result["process_max_sampled_rss_kib"], 150)
+            samples.write_text('{"rss_kib":120,"kernel_high_water_rss_kib":180}\n{"rss_kib":140}\n')
+            result = trace_metrics(root)
+            self.assertEqual(result["process_peak_rss_kib_from_sampled_kernel_hwm"], 180)
+            self.assertNotIn("process_max_sampled_rss_kib", result)
+
     def test_interval_matching_one_to_one(self):
         p = [
             {"frame_idx": 3, "family": "drop"},

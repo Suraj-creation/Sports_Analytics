@@ -19,6 +19,7 @@ from bai_badminton.events.activity import ActivityEstimate, ActivityInterval, Ac
 from bai_badminton.events.contact import (
     ContactCandidate,
     ContactMotionReliability,
+    ContactResolvedMotionGuard,
     build_contact_evidence,
     detect_contacts,
 )
@@ -338,6 +339,41 @@ class _ContactEvidence(_Contact):
         params = dict(params)
         if "spatial_sigma_px" not in params:
             raise ValueError("contact evidence requires an explicit spatial sensitivity")
+        self.policy = ContactMotionReliability(params.pop("spatial_sigma_px"))
+        super().__init__(params)
+
+    def detect(self, window: WindowObs, **kwargs: Any) -> list[ContactCandidate]:
+        return [
+            replace(c, evidence=build_contact_evidence(window, c, motion_reliability=self.policy))
+            for c in super().detect(window, **kwargs)
+        ]
+
+
+class _ResolvedMotionContact(_Contact):
+    """Opt-in candidate eligibility guard, separate from physical reliability."""
+
+    def __init__(self, params: dict[str, Any]) -> None:
+        params = dict(params)
+        if "observation_cell_px" not in params:
+            raise ValueError("resolved-motion contact requires an explicit observation-cell scale")
+        self.guard = ContactResolvedMotionGuard(params.pop("observation_cell_px"))
+        super().__init__(params)
+
+    def detect(self, window: WindowObs, **kwargs: Any) -> list[ContactCandidate]:
+        return detect_contacts(window, **{**self.params, **kwargs}, motion_guard=self.guard)
+
+
+class _ResolvedMotionEvidenceContact(_ResolvedMotionContact):
+    """Combine pre-NMS eligibility with independently assessed motion evidence.
+
+    The declared sensitivity is used only to describe the selected candidate,
+    not to attenuate its original numerical score or change its selection.
+    """
+
+    def __init__(self, params: dict[str, Any]) -> None:
+        params = dict(params)
+        if "spatial_sigma_px" not in params:
+            raise ValueError("resolved-motion evidence requires an explicit spatial sensitivity")
         self.policy = ContactMotionReliability(params.pop("spatial_sigma_px"))
         super().__init__(params)
 
@@ -686,6 +722,49 @@ def register_domain_components(registry: ComponentRegistry) -> None:
         }
         return _TrackletEvidenceRally(RallyParams(fps=context.fps, **params), use_curve_exit=curve, **options)
 
+    registry.register(
+        ComponentContract(
+            kind="contact",
+            implementation="contact-resolved-motion-evidence-v1",
+            version="1",
+            input_schema="badminton-contact-input:v1",
+            output_schema="badminton-contact-output:v3",
+            interface=ContactInference,
+            context_type=DomainContext,
+            supported_formats=frozenset({"singles", "doubles", "unknown"}),
+            failure_policy="abstain",
+            stateful=False,
+            declaration={
+                **CONTRACT_DETAILS["contact"],
+                "optional_evidence": [
+                    "declared_observation_cell_px", "current_racket_overlap",
+                    "declared_image_localization_sensitivity", "typed_shuttle_association",
+                ],
+                "score_semantics": "legacy_candidate_support;pre_nms_motion_eligibility;separate_physical_evidence",
+            },
+        ),
+        lambda context, configuration: _ResolvedMotionEvidenceContact(configuration.get("params", configuration)),
+    )
+    registry.register(
+        ComponentContract(
+            kind="contact",
+            implementation="contact-resolved-motion-v1",
+            version="1",
+            input_schema="badminton-contact-input:v1",
+            output_schema="badminton-contact-output:v3",
+            interface=ContactInference,
+            context_type=DomainContext,
+            supported_formats=frozenset({"singles", "doubles", "unknown"}),
+            failure_policy="abstain",
+            stateful=False,
+            declaration={
+                **CONTRACT_DETAILS["contact"],
+                "optional_evidence": ["declared_observation_cell_px", "current_racket_overlap"],
+                "score_semantics": "legacy_candidate_support;pre_nms_motion_eligibility;experimental",
+            },
+        ),
+        lambda context, configuration: _ResolvedMotionContact(configuration.get("params", configuration)),
+    )
     registry.register(
         ComponentContract(
             kind="contact",

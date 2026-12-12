@@ -11,7 +11,15 @@ import argparse
 import hashlib
 import json
 import math
+import re
+import shutil
+import sqlite3
+import subprocess
 import sys
+import tempfile
+import time
+from collections import Counter
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,8 +37,10 @@ from bai_badminton.plugin import BadmintonSession  # noqa: E402
 from bai_badminton.rules.bwf import MatchConfig  # noqa: E402
 from bai_engine.components import ComponentRegistry  # noqa: E402
 from bai_engine.config import ModelChoice, Profile  # noqa: E402
-from bai_engine.schema import Session  # noqa: E402
+from bai_engine.schema import Event, Session  # noqa: E402
+from bai_engine.schema.events import current_view  # noqa: E402
 from bai_engine.store import EventStore  # noqa: E402
+from bai_engine.trace import trace_session  # noqa: E402
 from evaluation.tools.production_external_reference_report import validate_coverage, validate_finished  # noqa: E402
 from evaluation.tools.production_replay_parity_audit import compare_live  # noqa: E402
 
@@ -45,7 +55,8 @@ REPLAY_OUTPUT_ARTIFACTS = (
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def read(path):
@@ -58,9 +69,11 @@ def dump(path, value):
         stream.write("\n")
 
 
-def replay_output_hashes(output, *, trace):
+def replay_output_hashes(output, *, trace, guard_trace=False):
     """Bind completed diagnostic bytes, excluding the manifest and mutable SQLite."""
     names = (*REPLAY_OUTPUT_ARTIFACTS, "bounded_fsm_trace.jsonl") if trace else REPLAY_OUTPUT_ARTIFACTS
+    if guard_trace:
+        names = (*names, "contact_guard_trace.jsonl", "guard_execution_trace.jsonl")
     hashes = {}
     for name in names:
         path = output / name
@@ -102,7 +115,11 @@ def verify_core_source_snapshot(output, receipt):
 
 def verify_replay_output_artifacts(output, manifest):
     expected = manifest.get("output_artifact_sha256")
-    actual = replay_output_hashes(output, trace=bool(manifest.get("trace_ranges_telemetry_only")))
+    actual = replay_output_hashes(
+        output,
+        trace=bool(manifest.get("trace_ranges_telemetry_only")),
+        guard_trace=bool(manifest.get("contact_guard_trace")),
+    )
     if not expected or actual != expected:
         raise ValueError("replay output artifact bytes or population changed")
     if manifest.get("core_source_snapshot") is not None:
@@ -205,6 +222,31 @@ def require_source_intervention(manifest, proof, *, report_sha, proof_sha, curre
         or any(type(value) is not bool for value in options.values())
     ):
         raise ValueError("controlled rally options require explicit supported boolean evidence policies")
+    # The resolved-motion provider is a separate experimental arm, not a
+    # silent change to the incumbent or to rally/association configuration.
+    contact_override = manifest.get("contact_provider_override")
+    if contact_override is not None:
+        params = contact_override.get("params") if isinstance(contact_override, dict) else None
+        cell = params.get("observation_cell_px") if isinstance(params, dict) else None
+        allowed_changes = {
+            "sports/badminton/src/bai_badminton/events/contact.py",
+            "sports/badminton/src/bai_badminton/components.py",
+        }
+        if (
+            not isinstance(contact_override, dict)
+            or set(contact_override) != {"implementation", "params"}
+            or contact_override["implementation"] != "contact-resolved-motion-v1"
+            or not isinstance(params, dict)
+            or set(params) != {"observation_cell_px"}
+            or type(cell) not in (int, float)
+            or not math.isfinite(cell)
+            or cell <= 0
+            or set(changes) != allowed_changes
+            or options
+        ):
+            raise ValueError(
+                "resolved-motion override requires one explicit provider/cell and its exact two-file delta"
+            )
     if (
         proof.get("schema") != REPLAY_SCHEMA
         or proof.get("baseline_parity") is not True
@@ -239,6 +281,189 @@ class FinishedInput:
     cache_digest_scope: str
     input_paths: tuple[Path, ...]
     cache_catalogue_receipt: dict | None = None
+
+
+def committed_core_source_hashes(commit):
+    """Recover exact production bytes from the recorded Git revision."""
+    git = shutil.which("git")
+    if git is None or not isinstance(commit, str) or re.fullmatch(r"[a-f0-9]{40}", commit) is None:
+        raise ValueError("independent comparison requires an available full recorded Git commit")
+    paths = (
+        subprocess.check_output(
+            [git, "ls-tree", "-r", "--name-only", "-z", commit, "--", "engine/src", "sports/badminton/src"],
+            cwd=ROOT,
+        )
+        .decode()
+        .split("\0")
+    )
+    result = {
+        name: hashlib.sha256(subprocess.check_output([git, "show", f"{commit}:{name}"], cwd=ROOT)).hexdigest()
+        for name in paths
+        if name.endswith(".py")
+    }
+    if not result:
+        raise ValueError("recorded production code population unavailable")
+    return result
+
+
+def load_independent_comparison(run, sid):
+    """Read the completed independent-annotation runner layout, never its labels.
+
+    The original run has a final export checksum receipt but no publication-time
+    packet catalogue. Packet hashes are therefore a post-completion frozen
+    observation record, not a claim of pre-inference capture.
+    """
+    import msgpack
+
+    if not isinstance(sid, str) or not sid.isalnum():
+        raise ValueError("invalid independent-comparison session identity")
+    preflight_path, report_path = run / "preflight.json", run / "inference.json"
+    session_path, events_path = run / "session.json", run / "events-all.jsonl"
+    current_path = run / "events-current.jsonl"
+    pin_path, status_path = run / "code-pin.txt", run / "worktree-status.txt"
+    final_receipt = run / "final-output.sha256"
+    preflight, info, session = read(preflight_path), read(report_path), read(session_path)
+    media = info["media"]
+    n = media["n_frames"]
+    if (
+        type(n) is not int
+        or n <= 0
+        or info.get("status") != "analysed"
+        or session.get("status") != "analysed"
+        or info.get("annotation_input") is not False
+        or session.get("session_id") != sid
+        or session.get("media") != media
+        or info.get("analysed_frames") != n
+        or session.get("analysed_frames") != n
+        or info.get("frontier_frame") != n - 1
+        or session.get("frontier_frame") != n - 1
+        or any(info.get(key) != value for key, value in preflight.items())
+    ):
+        raise ValueError("independent comparison lacks a complete, preflight-bound analysed frontier")
+    source = Path(info["source"])
+    source_sha = info["source_sha256"]
+    if (
+        session["source"]["kind"] != "upload"
+        or session["source"]["sha256"] != source_sha
+        or Path(session["source"]["uri"]).resolve() != source.resolve()
+        or not isinstance(source_sha, str)
+        or re.fullmatch(r"[a-f0-9]{64}", source_sha) is None
+        or sha(source) != source_sha
+    ):
+        raise ValueError("independent comparison source bytes or source binding changed")
+    proxy = run / "runtime/media" / source_sha / "proxy.mp4"
+    if sha(proxy) != info["proxy_sha256"]:
+        raise ValueError("independent comparison proxy bytes changed")
+    # Verify completion receipts without accessing any label/scorer artifacts.
+    export_names = {"preflight.json", "inference.json", "events-all.jsonl", "events-current.jsonl"}
+    expected_exports = {}
+    for line in final_receipt.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if name in export_names:
+            if name in expected_exports or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+                raise ValueError("invalid independent comparison export digest catalogue")
+            expected_exports[name] = digest
+    if set(expected_exports) != export_names or any(
+        sha(run / name) != digest for name, digest in expected_exports.items()
+    ):
+        raise ValueError("independent comparison export bytes changed or missing")
+    # The session export was not covered by final-output.sha256. Bind it to a
+    # private copy of the closed store (WAL can contain its final session).
+    session_database = run / "runtime/sessions.sqlite"
+    db_inputs = [session_database]
+    wal = session_database.with_suffix(".sqlite-wal")
+    if wal.exists():
+        db_inputs.append(wal)
+    with tempfile.TemporaryDirectory(prefix="semantic-replay-") as temporary:
+        directory = Path(temporary)
+        for path in db_inputs:
+            shutil.copyfile(path, directory / path.name)
+        with sqlite3.connect(f"{(directory / session_database.name).as_uri()}?mode=ro", uri=True) as db:
+            row = db.execute("SELECT body FROM sessions WHERE session_id=?", (sid,)).fetchone()
+        if row is None or json.loads(row[0]) != session:
+            raise ValueError("independent comparison session export differs from saved completed session")
+    all_events = [Event.model_validate_json(line) for line in events_path.read_text().splitlines() if line]
+    current_events = [Event.model_validate_json(line) for line in current_path.read_text().splitlines() if line]
+    if (
+        any(event.session_id != sid for event in all_events)
+        or len({event.event_id for event in all_events}) != len(all_events)
+        or current_events != current_view(all_events)
+        or dict(Counter(event.type for event in current_events)) != info.get("event_counts")
+    ):
+        raise ValueError("independent comparison complete/current event exports or counts disagree")
+    profile_name = session["profile"]
+    if not isinstance(profile_name, str) or Path(profile_name).name != profile_name:
+        raise ValueError("invalid independent comparison profile name")
+    profile_path = run / "profiles" / (profile_name + ".yaml")
+    if (
+        info["profile"].get("name") != profile_name
+        or info["effective_profile"] != info["profile"]
+        or sha(profile_path) != info["profile_sha256"]
+    ):
+        raise ValueError("independent comparison effective profile differs from recorded input")
+    commit = info["sha"]
+    pins = pin_path.read_text().splitlines()
+    status_lines = status_path.read_text().splitlines()
+    if (
+        not pins
+        or any(pin != commit for pin in pins)
+        or any(not line.startswith("?? ") or line[3:].startswith(("engine/src/", "sports/")) for line in status_lines)
+    ):
+        raise ValueError("independent comparison recorded production revision is not clean/pinned")
+    code_files = committed_core_source_hashes(commit)
+    cache_directory = run / "runtime/sessions" / sid / "perception"
+    expected_caches = {}
+    cursor = 0
+    for path in sorted(cache_directory.glob("*.msgpack")):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("independent comparison requires regular perception packets")
+        data = path.read_bytes()
+        wire = msgpack.unpackb(data, raw=False)
+        identity = wire.get("ci", {})
+        if (
+            wire["start"] != cursor
+            or not cursor <= wire["end"] < n
+            or [row["f"] for row in wire["frames"]] != list(range(cursor, wire["end"] + 1))
+            or identity.get("frame_size") != [media["width"], media["height"]]
+            or identity.get("fps") != media["fps_num"] / media["fps_den"]
+            or identity.get("profile") != info["effective_profile"]
+            or identity.get("loaded_models") != info["perception_models"]
+            or identity.get("runtimes") != info["perception_runtimes"]
+            or wire.get("models") != info["perception_models"]
+        ):
+            raise ValueError("independent comparison perception packet chronology or identity mismatch")
+        expected_caches[path.name] = hashlib.sha256(data).hexdigest()
+        cursor = wire["end"] + 1
+    if not expected_caches or cursor != n:
+        raise ValueError("independent comparison perception cache does not cover the full frontier")
+    return FinishedInput(
+        "completed-independent-annotation-comparison",
+        preflight_path,
+        report_path,
+        session_path,
+        events_path,
+        cache_directory,
+        media,
+        info["effective_profile"],
+        code_files,
+        commit,
+        expected_caches,
+        "captured read-only after completion; independent comparison has no inference-time cache catalogue",
+        (
+            preflight_path,
+            report_path,
+            session_path,
+            events_path,
+            current_path,
+            pin_path,
+            status_path,
+            final_receipt,
+            profile_path,
+            source,
+            proxy,
+            *db_inputs,
+        ),
+    )
 
 
 def load_finished_input(run, sid, *, completion_recovery: Path | None = None):
@@ -282,6 +507,8 @@ def load_finished_input(run, sid, *, completion_recovery: Path | None = None):
             (manifest_path, report_path),
         )
     report_path, executor_path = run / "inference.json", run.with_suffix(".executor.json")
+    if not executor_path.exists() and (run / "preflight.json").is_file() and (run / "events-all.jsonl").is_file():
+        return load_independent_comparison(run, sid)
     info, executor = read(report_path), read(executor_path)
     if (
         info.get("status") != "completed"
@@ -462,6 +689,7 @@ def replay(
     *,
     bracket=False,
     motion=False,
+    motion_spatial_sigma_px=None,
     baseline_proof=None,
     focus=(),
     trace_ranges=(),
@@ -470,6 +698,11 @@ def replay(
 ):
     import msgpack
 
+    started = time.monotonic()
+    if motion_spatial_sigma_px is not None and (
+        not motion or not math.isfinite(motion_spatial_sigma_px) or motion_spatial_sigma_px <= 0
+    ):
+        raise ValueError("explicit contact motion sensitivity requires a positive finite value and motion arm")
     harness_bytes, harness_before = capture_harness_sources()
     before = source_hashes()
     recorded = (
@@ -507,6 +740,18 @@ def replay(
             current_sources=before,
             recorded_sources=recorded.code_files,
         )
+        if intervention.get("contact_provider_override") is not None and (
+            recorded.layout != "completed-independent-annotation-comparison"
+            or proof.get("input_artifacts_sha256") != input_before
+            or proof.get("executed_source_sha256") != recorded.code_files
+            or set(proof["harness_source_sha256"]) != set(harness_before)
+            or any(
+                digest != harness_before[name]
+                for name, digest in proof["harness_source_sha256"].items()
+                if name != "evaluation/tools/production_external_semantic_replay.py"
+            )
+        ):
+            raise ValueError("resolved-motion override requires original independent input/core/helper proof")
         input_before[str(source_intervention)] = sha(source_intervention)
     elif any(path.startswith("sports/") for path in changes):
         raise ValueError("sport semantics changed from frozen neural run")
@@ -520,6 +765,8 @@ def replay(
         require_baseline_proof(
             proof, report_sha=sha(report_path), engine_sources=before, harness_sources=harness_before
         )
+        if proof.get("cache_sha256") != recorded.expected_caches or proof.get("input_artifacts_sha256") != input_before:
+            raise ValueError("optional experiment requires baseline proof on exactly the frozen input artifacts")
     if output.exists() or run.resolve() in output.resolve().parents:
         raise ValueError("new output outside inference run required")
     output.mkdir(parents=True)
@@ -548,6 +795,7 @@ def replay(
     registry = ComponentRegistry()
     register_domain_components(registry)
     handles = {}
+    choices = {}
     for kind, implementation in DOMAIN_BASELINES.items():
         legacy = getattr(profile, kind, None)
         params = legacy.params if legacy is not None and kind == "contact" else {}
@@ -555,9 +803,31 @@ def replay(
             kind, ModelChoice(model="none", backend="none", implementation=implementation, params=params)
         )
         if kind == "contact" and motion:
-            if choice.implementation != "contact-evidence-v1" or "spatial_sigma_px" not in choice.params:
-                raise ValueError("explicit existing contact-evidence sensitivity required")
-            choice = choice.model_copy(update={"implementation": "contact-motion-reliability-v1"}, deep=True)
+            if motion_spatial_sigma_px is None:
+                if choice.implementation != "contact-evidence-v1" or "spatial_sigma_px" not in choice.params:
+                    raise ValueError("explicit existing contact-evidence sensitivity required")
+                choice = choice.model_copy(update={"implementation": "contact-motion-reliability-v1"}, deep=True)
+            else:
+                if (
+                    recorded.layout != "completed-independent-annotation-comparison"
+                    or choice.implementation != "contact-fusion-v1"
+                    or choice.params
+                ):
+                    raise ValueError(
+                        "explicit motion sensitivity arm requires the independent baseline contact provider"
+                    )
+                choice = choice.model_copy(
+                    update={
+                        "implementation": "contact-motion-reliability-v1",
+                        "params": {"spatial_sigma_px": motion_spatial_sigma_px},
+                    },
+                    deep=True,
+                )
+        if kind == "contact" and source_intervention is not None and intervention.get("contact_provider_override"):
+            if choice.implementation != "contact-fusion-v1" or choice.params:
+                raise ValueError("resolved-motion override requires original unparameterized contact-fusion-v1")
+            choice = choice.model_copy(update=intervention["contact_provider_override"], deep=True)
+        choices[kind] = choice
         handles[kind] = registry.create(
             kind,
             choice.implementation or implementation,
@@ -688,40 +958,44 @@ def replay(
     cache_paths = sorted(recorded.cache_directory.glob("*.msgpack"))
     if {path.name for path in cache_paths} != set(expected_caches):
         raise ValueError("retained cache population differs from completed inference")
+    guard_trace = source_intervention is not None and intervention.get("contact_provider_override") is not None
+    trace_directory = output / "guard_trace"
+    trace_context = trace_session(trace_directory, sid, session.source.sha256) if guard_trace else nullcontext()
     try:
-        for path in cache_paths:
-            payload = path.read_bytes()
-            cache_hashes[path.name] = hashlib.sha256(payload).hexdigest()
-            if cache_hashes[path.name] != expected_caches[path.name]:
-                raise ValueError("own-cache bytes differ from completed inference")
-            wire = msgpack.unpackb(payload, raw=False)
-            if [row["f"] for row in wire["frames"]] != list(range(wire["start"], wire["end"] + 1)):
-                raise ValueError("cache observations must cover each source frame exactly")
-            for row in wire["frames"]:
-                if any(lo <= row["f"] < hi for lo, hi in trace_ranges):
-                    raw_trace_frames[row["f"]] = {
-                        key: row.get(key)
-                        for key in ("s", "c", "r", "sh", "g", "l", "v", "cs", "do", "ps", "sa", "ce", "cc", "cd")
-                    }
-                    raw_trace_frames[row["f"]]["people"] = [
-                        {key: person.get(key) for key in ("t", "b", "dm", "pf", "rf")} for person in row["p"]
-                    ]
-            receiver = SimpleNamespace(
-                perception=SimpleNamespace(ref_id=wire["cr"]), _isolation_id=lambda wire=wire: wire["ci"]
-            )
-            chunk = BadmintonSession.decode_perception(receiver, payload, diagnostic=True)
-            cursor = chunk.start
-            for event in sorted(
-                (e for e in formats if chunk.start <= e["frame_start"] <= chunk.end), key=lambda e: e["frame_start"]
-            ):
-                frame = event["frame_start"]
-                if cursor < frame:
-                    engine.ingest(BadmintonSession._slice_perception(chunk, cursor, frame - 1))
-                apply_recorded_format(engine, event)
-                cursor = frame
-            engine.ingest(BadmintonSession._slice_perception(chunk, cursor, chunk.end))
-            engine.drain_tracks()
-        engine.flush()
+        with trace_context:
+            for path in cache_paths:
+                payload = path.read_bytes()
+                cache_hashes[path.name] = hashlib.sha256(payload).hexdigest()
+                if cache_hashes[path.name] != expected_caches[path.name]:
+                    raise ValueError("own-cache bytes differ from completed inference")
+                wire = msgpack.unpackb(payload, raw=False)
+                if [row["f"] for row in wire["frames"]] != list(range(wire["start"], wire["end"] + 1)):
+                    raise ValueError("cache observations must cover each source frame exactly")
+                for row in wire["frames"]:
+                    if any(lo <= row["f"] < hi for lo, hi in trace_ranges):
+                        raw_trace_frames[row["f"]] = {
+                            key: row.get(key)
+                            for key in ("s", "c", "r", "sh", "g", "l", "v", "cs", "do", "ps", "sa", "ce", "cc", "cd")
+                        }
+                        raw_trace_frames[row["f"]]["people"] = [
+                            {key: person.get(key) for key in ("t", "b", "dm", "pf", "rf")} for person in row["p"]
+                        ]
+                receiver = SimpleNamespace(
+                    perception=SimpleNamespace(ref_id=wire["cr"]), _isolation_id=lambda wire=wire: wire["ci"]
+                )
+                chunk = BadmintonSession.decode_perception(receiver, payload, diagnostic=True)
+                cursor = chunk.start
+                for event in sorted(
+                    (e for e in formats if chunk.start <= e["frame_start"] <= chunk.end), key=lambda e: e["frame_start"]
+                ):
+                    frame = event["frame_start"]
+                    if cursor < frame:
+                        engine.ingest(BadmintonSession._slice_perception(chunk, cursor, frame - 1))
+                    apply_recorded_format(engine, event)
+                    cursor = frame
+                engine.ingest(BadmintonSession._slice_perception(chunk, cursor, chunk.end))
+                engine.drain_tracks()
+            engine.flush()
         if engine._last_frame + 1 != media["n_frames"]:
             raise ValueError("replay did not reach the full source frontier")
         if trace_ranges and trace_counts["steps"] != media["n_frames"]:
@@ -744,6 +1018,22 @@ def replay(
             with (output / "bounded_fsm_trace.jsonl").open("x") as stream:
                 for row in fsm_trace:
                     stream.write(json.dumps(row, allow_nan=False) + "\n")
+        if guard_trace:
+            traces = list(trace_directory.glob("*.jsonl"))
+            if len(traces) != 1:
+                raise ValueError("resolved-motion trace must contain actual session spans")
+            traces[0].rename(output / "guard_execution_trace.jsonl")
+            with (
+                (output / "guard_execution_trace.jsonl").open() as src,
+                (output / "contact_guard_trace.jsonl").open("x") as dst,
+            ):
+                count = 0
+                for line in src:
+                    if json.loads(line)["component"] == "contact_motion_eligibility":
+                        dst.write(line)
+                        count += 1
+            if not count:
+                raise ValueError("resolved-motion trace has no eligibility decisions")
         if source_hashes() != before:
             raise ValueError("core source changed during replay")
         verify_harness_sources(harness_before)
@@ -751,6 +1041,9 @@ def replay(
             raise ValueError("own-cache changed during replay")
         if any(sha(Path(path)) != expected for path, expected in input_before.items()):
             raise ValueError("source metadata/catalogue/events changed during replay")
+        actual_profile = profile.model_dump(mode="json")
+        if motion or (source_intervention is not None and intervention.get("contact_provider_override")):
+            actual_profile["components"]["contact"] = choices["contact"].model_dump(mode="json")
         evidence = {
             "schema": REPLAY_SCHEMA,
             "mode": "controlled source intervention on recorded perception; NOT fresh inference"
@@ -769,14 +1062,7 @@ def replay(
             "source_intervention": intervention if source_intervention is not None else None,
             "geometry_bracket": bracket,
             "contact_motion_reliability": motion,
-            "actual_contact_configuration": handles["contact"].configuration
-            if hasattr(handles["contact"], "configuration")
-            else {
-                "implementation": "contact-motion-reliability-v1"
-                if motion
-                else profile.components["contact"].implementation,
-                "params": profile.components["contact"].params,
-            },
+            "actual_contact_configuration": choices["contact"].model_dump(mode="json"),
             "geometry_policy": asdict(GeometryBracketPolicy()) if bracket else None,
             "baseline_parity": baseline_parity,
             "baseline_proof_sha256": sha(baseline_proof / "replay_manifest.json") if baseline_proof else None,
@@ -784,10 +1070,12 @@ def replay(
             "cache_digest_scope": recorded.cache_digest_scope,
             "source_perception_cache_catalogue": recorded.cache_catalogue_receipt,
             "frames": engine._last_frame + 1,
+            "elapsed_seconds": time.monotonic() - started,
             "trace_ranges_telemetry_only": trace_ranges,
             "trace_step_count": trace_counts["steps"],
+            "contact_guard_trace": bool(guard_trace),
             "profile": recorded.profile,
-            "actual_profile": profile.model_dump(mode="json"),
+            "actual_profile": actual_profile,
             "no_GT_or_neural_model_input": True,
             "format_decision_replay": {
                 "mode": "reapplied source-bound recorded decisions with original validated producer provenance",
@@ -797,7 +1085,9 @@ def replay(
             },
             "frontier_checks": "geometry source frames <= recorded actual emission frontier",
             "input_artifacts_sha256": input_before,
-            "output_artifact_sha256": replay_output_hashes(output, trace=bool(trace_ranges)),
+            "output_artifact_sha256": replay_output_hashes(
+                output, trace=bool(trace_ranges), guard_trace=bool(guard_trace)
+            ),
         }
         for name, data in harness_bytes.items():
             destination = output / "executed_helpers" / name
@@ -822,6 +1112,11 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--geometry-bracket", action="store_true")
     p.add_argument("--contact-motion-reliability", action="store_true")
+    p.add_argument(
+        "--contact-motion-spatial-sigma-px",
+        type=float,
+        help="Explicit existing sensitivity for an independent contact-fusion-v1 baseline arm only",
+    )
     p.add_argument("--baseline-proof", type=Path)
     p.add_argument("--source-intervention", type=Path)
     p.add_argument("--completion-recovery", type=Path, help="Explicit independently verified finalization recovery")
@@ -834,6 +1129,7 @@ def main():
         a.output.resolve(),
         bracket=a.geometry_bracket,
         motion=a.contact_motion_reliability,
+        motion_spatial_sigma_px=a.contact_motion_spatial_sigma_px,
         baseline_proof=a.baseline_proof.resolve(strict=True) if a.baseline_proof else None,
         focus=tuple(int(value) for value in a.focus.split(",") if value),
         trace_ranges=a.trace_ranges,

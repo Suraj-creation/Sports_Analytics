@@ -10,8 +10,11 @@ slice is [shuttle observation and flight masking](shuttle-observation.md).
 CUDA remains blocked by the driver/module mismatch; CPU evidence is explicitly
 separated from GPU inference and full-match validation. A diagnostic
 [association trace](shuttle-association.md) found the existing optional
-provider does not resolve competing-peak switches. Local evidence has been
-consolidated; see [workspace layout](workspace-layout.md).
+provider does not resolve competing-peak switches. The [Test 1 measured tuning iteration](test1-tuning-iteration-1.md) follows the
+contact/acquisition loss funnel and records an opt-in, development-only
+contact candidate. [Test 1 iteration 2](test1-tuning-iteration-2.md) records the
+fresh full-backend paired run, exact-frame checks and remaining evidence gaps.
+Local evidence has been consolidated; see [workspace layout](workspace-layout.md).
 
 [Resume on the GPU server](resume-on-gpu.md) · [Main publication validation](publication-validation.md).
 

@@ -14,8 +14,10 @@ Start with these two editable Word documents:
 |---|---|
 | [Reviewed reference dataset](../../../evaluation/annotations/reference/test1/) | Exact authored court, rally, contact, shot, shuttle, pose, racket and scoreboard review records; source identity and integrity checks. |
 | [Annotation/evaluation scripts](../../../evaluation/annotations/) | Independent annotation, source-aligned materialization, isolated production comparison and tests. |
-| [Measured evaluation matrix (CSV)](measured-matrix.csv) | Actual production baseline metrics, denominators and limits. |
-| [Measured evaluation matrix (Markdown)](measured-matrix.md) | Readable detailed results of the completed comparison. |
+| [Full paired evaluation (CSV)](measured-matrix-iteration2.csv) | Iteration 2 against the frozen incumbent, with scope per row. |
+| [Historical production matrix (CSV)](measured-matrix.csv) | Original production baseline retained unchanged. |
+| [Measured evaluation matrix (Markdown)](measured-matrix.md) | Current measured iteration 2 and historical baseline, with interpretation. |
+| [Exact-frame diagnosis](../vision-pipeline/test1-tuning-iteration-2.md) | Reference audit, implemented changes, remaining problems and local receipts. |
 | [Coverage counts](coverage.json) | Full annotation pilot counts, separating proposals and review evidence. |
 | [Dataset manifest](dataset-manifest.json) | Exact source fingerprint, source timebase, review status and local run layout. |
 | [Validation receipt](validation.json) | Source-bound structural validation; not accuracy certification. |

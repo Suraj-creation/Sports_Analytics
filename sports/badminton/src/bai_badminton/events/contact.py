@@ -33,9 +33,11 @@ from bai_badminton.events.contact_evidence import (
 )
 from bai_badminton.observations import PlayerSeries, WindowObs
 from bai_badminton.perception.keypoints import KP
+from bai_engine.trace import trace_span
 
 CONTACT_MODEL = "contact_fusion_v2"
 CONTACT_RELIABILITY_MODEL = "contact_motion_reliability_v1"
+CONTACT_RESOLVED_MOTION_MODEL = "contact_resolved_motion_v1"
 
 # Hand-set logistic fusion weights; no fitted calibration is supplied in this repository.
 W_BIAS = -4.2
@@ -104,6 +106,36 @@ class ContactMotionReliability:
     def __post_init__(self) -> None:
         if not math.isfinite(self.spatial_sigma_px) or self.spatial_sigma_px <= 0:
             raise ValueError("spatial_sigma_px must be positive and finite")
+
+
+@dataclass(frozen=True)
+class ContactResolvedMotionGuard:
+    """Explicit model observation-cell sensitivity; not calibrated error or a speed law.
+
+    The caller declares one cell of the actual shuttle observation grid in
+    analysis-image pixels per canonical sample. A direction change entirely
+    within that scale can be a smooth flight apex or localization jitter.
+    Preserve the legacy scores for resolvable motion, and do not discard an
+    independently observed racket overlap on the basis of slow motion alone.
+    Neither an admitted nor a rejected candidate establishes physical impact.
+    """
+
+    observation_cell_px: float
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.observation_cell_px) not in (int, float)
+            or not math.isfinite(self.observation_cell_px)
+            or self.observation_cell_px <= 0
+        ):
+            raise ValueError("observation_cell_px must be positive and finite")
+
+    def decision(self, candidate: ContactCandidate) -> str:
+        if max(candidate.scores["speed_before"], candidate.scores["speed_after"]) > self.observation_cell_px:
+            return "resolved_motion"
+        if candidate.scores.get("racket_overlap", 0.0) >= 0.5:
+            return "current_racket_overlap"
+        return "motion_at_or_below_cell_without_racket"
 
 
 def _velocity_reliability(
@@ -487,6 +519,7 @@ def detect_contacts(
     enforce_alternation: bool = True,
     proximity_split: float | None = None,
     motion_reliability: ContactMotionReliability | None = None,
+    motion_guard: ContactResolvedMotionGuard | None = None,
 ) -> list[ContactCandidate]:
     """Return local score peaks in ``[start, stop)`` using observations outside it.
 
@@ -506,7 +539,14 @@ def detect_contacts(
     turns form separate groups BEFORE peak selection. A stronger unsupported
     turn cannot suppress a supported hit and then be discarded by the caller.
     Peaks from both groups are returned for separate contact/diagnostic handling.
+
+    An opt-in observation-cell guard filters unresolved-motion candidates
+    before peak selection without changing the baseline scoring equation.
+    Low-motion candidates with actual current racket overlap remain eligible;
+    the physical-evidence gate is independent.
     """
+    if motion_guard is not None and motion_reliability is not None:
+        raise ValueError("select a single contact-motion intervention")
     stop = w.n if stop is None else stop
     nms = max(1, int(round(nms_s * w.fps)))
     assert w.break_before is not None
@@ -517,11 +557,60 @@ def detect_contacts(
             return score_frame(w, i)
         return score_frame(w, i, motion_reliability=motion_reliability)
 
-    cands = [
-        c
-        for i in range(max(0, start - nms), min(w.n, stop + nms))
-        if not w.replay[i] and (c := score(i)) is not None and c.p >= p_min
-    ]
+    indices = range(max(0, start - nms), min(w.n, stop + nms))
+    if motion_guard is None:
+        cands = [c for i in indices if not w.replay[i] and (c := score(i)) is not None and c.p >= p_min]
+    else:
+        cands = []
+        # Trace the actual pre-NMS boundary. The candidate policy is stateless;
+        # raw observations, scores and later physical-gate inputs are unchanged.
+        # Keep each trace record below the generic trace-span size limit.
+        for offset in range(0, len(indices), 32):
+            batch = indices[offset:offset + 32]
+            with trace_span(
+                "contact_motion_eligibility",
+                implementation="contact-resolved-motion-v1",
+                version="1",
+                window_start=w.frame0,
+                selection_start=w.frame0 + start,
+                selection_stop=w.frame0 + stop,
+                observation_cell_px=motion_guard.observation_cell_px,
+                p_min=p_min,
+                considered_frames=[w.frame0 + batch.start, w.frame0 + batch.stop],
+            ) as trace:
+                first = len(cands)
+                decisions = []
+                for i in batch:
+                    row = {"frame": w.frame0 + i}
+                    candidate = score(i) if not w.replay[i] else None
+                    if candidate is None:
+                        row["reason"] = "replay" if w.replay[i] else "no_current_motion_candidate"
+                    elif candidate.p < p_min:
+                        row.update(reason="below_candidate_score", score=candidate.p)
+                    else:
+                        reason = motion_guard.decision(candidate)
+                        row.update(
+                            reason=reason,
+                            score=candidate.p,
+                            speed_before=candidate.scores["speed_before"],
+                            speed_after=candidate.scores["speed_after"],
+                            racket_overlap=candidate.scores.get("racket_overlap", 0.0),
+                        )
+                        if reason != "motion_at_or_below_cell_without_racket":
+                            cands.append(
+                                replace(
+                                    candidate,
+                                    model=CONTACT_RESOLVED_MOTION_MODEL,
+                                    scores={
+                                        **candidate.scores,
+                                        "observation_cell_px": motion_guard.observation_cell_px,
+                                        "racket_overlap_exception": float(reason == "current_racket_overlap"),
+                                    },
+                                )
+                            )
+                    decisions.append(row)
+                trace["decisions"] = decisions
+                trace["eligible_frames"] = [c.frame for c in cands[first:]]
     peaks = _local_peak_indices(
         cands, frame0=w.frame0, segments=segments, radius=nms, proximity_split=proximity_split,
     )
