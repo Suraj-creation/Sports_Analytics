@@ -12,7 +12,10 @@ reviewed files and the external labels are distinct, source-bound layers.
 Run root: `artifacts/benchmarking/test1-ground-truth-20261210/` (ignored).
 The accompanying [Word guides, measured reports and research](../../docs/architecture/data-annotations/README.md)
 are committed, along with the [portable reviewed reference](reference/test1/README.md).
-The original dense outputs remain in the private run. Use this map for those files:
+The [Test 1 dataset ZIP](../../docs/architecture/data-annotations/test1-ground-truth-20261210.zip)
+contains the reviewed records, exact frame index and supporting evaluation tables.
+The original run retains the source images, raw proposals and intermediate
+artifacts. Use this map to find the complete set of run files:
 
 | Path relative to run root | Use |
 |---|---|

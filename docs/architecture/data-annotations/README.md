@@ -12,6 +12,7 @@ Start with these two editable Word documents:
 
 | File or directory | Purpose |
 |---|---|
+| [Test 1 ground-truth dataset (ZIP)](test1-ground-truth-20261210.zip) | Reviewed labels, source-frame index and supporting evaluation tables. 34 files, 3.48 MB. [SHA-256](test1-ground-truth-20261210.zip.sha256) |
 | [Reviewed reference dataset](../../../evaluation/annotations/reference/test1/) | Exact authored court, rally, contact, shot, shuttle, pose, racket and scoreboard review records; source identity and integrity checks. |
 | [Annotation/evaluation scripts](../../../evaluation/annotations/) | Independent annotation, source-aligned materialization, isolated production comparison and tests. |
 | [Full paired evaluation (CSV)](measured-matrix-iteration2.csv) | Iteration 2 against the frozen incumbent, with scope per row. |
@@ -38,11 +39,15 @@ unavailable or unreviewed is not a confirmed negative.
 The two Word guides include visual examples and refer to the local run layout:
 `artifacts/benchmarking/test1-ground-truth-20261210/` and
 `artifacts/benchmarking/test1-production-comparison-20261210T061455Z/`.
-Git includes only the compact authored review dataset, scripts, documentation,
-and portable report summaries. The paths in the manifest and the guide are
-relative to the original private run, not to this documentation directory.
-The complete generated frames, raw model predictions, source MP4, runtime
-stores, and historical archives are preserved locally, not uploaded to Git.
-The measured CPU comparison was performed on production revision
-`b0446e9bb0607d1c2deb241d4ff7fe2c8b9dc1b9`, before this documentation and
-evaluation-only change.
+The ZIP preserves the folder structure of the annotation run. Its README
+identifies the directly reviewed labels, approximate alignments and
+machine-generated proposals. Extract it and run `sha256sum -c SHA256SUMS`
+inside the dataset folder. Evidence-image paths can be resolved by
+regenerating frames from the source listed in the manifest. Full frame
+images, raw intermediate model outputs, source video, runtime stores and
+historical archives remain in the local evidence folders.
+
+The archived CPU baseline used production revision
+`b0446e9bb0607d1c2deb241d4ff7fe2c8b9dc1b9`. The
+[iteration 2 comparison](measured-matrix.md) records the separately tested
+opt-in profile and its result.
