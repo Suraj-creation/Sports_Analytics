@@ -6,7 +6,8 @@ Start with these two editable Word documents:
    plain-language methodology, dataset inventory, example records, field meanings
    and evidence limitations.
 2. [Evaluation matrix and results (.docx)](02_Test1_Evaluation_Matrix_Results.docx) —
-   metric definitions, measured production results and the current failure modes.
+   original baseline, Tune Vision Pipeline workflow, frame-level fixes, screenshots,
+   final full-video matrix and the player-tracking follow-up.
 
 ## Portable data and reports
 
@@ -17,7 +18,7 @@ Start with these two editable Word documents:
 | [Annotation/evaluation scripts](../../../evaluation/annotations/) | Independent annotation, source-aligned materialization, isolated production comparison and tests. |
 | [Full paired evaluation (CSV)](measured-matrix-iteration2.csv) | Iteration 2 against the frozen incumbent, with scope per row. |
 | [Historical production matrix (CSV)](measured-matrix.csv) | Original production baseline retained unchanged. |
-| [Measured evaluation matrix (Markdown)](measured-matrix.md) | Current measured iteration 2 and historical baseline, with interpretation. |
+| [Evaluation report (Markdown)](measured-matrix.md) | Illustrated diagnosis, trial decisions, full paired matrix and player-only follow-up. |
 | [Exact-frame diagnosis](../vision-pipeline/test1-tuning-iteration-2.md) | Reference audit, implemented changes, remaining problems and local receipts. |
 | [Coverage counts](coverage.json) | Full annotation pilot counts, separating proposals and review evidence. |
 | [Dataset manifest](dataset-manifest.json) | Exact source fingerprint, source timebase, review status and local run layout. |
